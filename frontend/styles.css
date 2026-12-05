@@ -234,6 +234,7 @@ svg.grafico .punto-anio.activo text { fill: var(--texto); font-weight: 700; }
   border-radius: 999px; padding: .35rem 1rem .35rem .45rem; display: flex; align-items: center; gap: .6rem; font-size: .8rem;
   box-shadow: 0 2px 8px rgba(0,0,0,.25); pointer-events: none;
 }
+.sello-anio.oculto { display: none; }
 .sello-anio b { background: #fff; color: var(--texto); border-radius: 999px; padding: .15rem .6rem; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
 .leyenda {
   position: absolute; bottom: 28px; left: 12px; background: rgba(255,255,255,.96); border-radius: 10px;
@@ -376,3 +377,26 @@ fieldset.campo legend { padding: 0; margin-bottom: .4rem; }
 .sugerencia b { text-align: right; font-variant-numeric: tabular-nums; }
 .vision-caja .fuente, .vision-caja .aviso { margin: .2rem 0 0; font-size: .74rem; }
 #c-vision > .fuente { margin: .4rem 0 0; }
+
+/* Territorio · modo Dibujar */
+.maplibregl-canvas.dibujando { cursor: crosshair !important; }
+.senales { border: 1px solid var(--borde); border-radius: 10px; padding: .5rem .7rem; margin: .6rem 0; font-size: .82rem; }
+.senales summary { cursor: pointer; font-weight: 600; }
+.senales ul { margin: .4rem 0; padding-left: 1.1rem; }
+.senales li { margin: .2rem 0; }
+.senales li.no { color: var(--alerta); }
+.dib-fila { display: flex; flex-direction: column; gap: .3rem; margin: .6rem 0 .2rem; font-size: .8rem; color: var(--suave); }
+.segmentos { display: flex; flex-wrap: wrap; gap: .3rem; }
+.segmentos button { border: 1px solid var(--borde); background: #fff; border-radius: 8px; padding: .35rem .6rem; font: inherit; font-size: .8rem; cursor: pointer; min-height: 32px; color: var(--texto); }
+.segmentos button.activa { background: var(--verde); color: #fff; border-color: var(--verde); }
+.dib-estado { font-size: 1.05rem; margin: .7rem 0 .4rem; }
+.dib-botones { display: flex; gap: .4rem; margin-bottom: .6rem; }
+.dib-botones button { flex: 1; padding: .5rem; }
+.dib-seguro { display: flex; gap: .5rem; align-items: flex-start; font-size: .8rem; margin: .4rem 0 .7rem; }
+.dib-seguro input { margin-top: .2rem; width: 18px; height: 18px; flex: none; }
+#dib-guardar { width: 100%; }
+#dib-guardar:disabled { opacity: .5; cursor: not-allowed; }
+.equipo-ok { border: 1px solid #ffb04d; background: #fff6ea; border-radius: 10px; padding: .5rem .7rem; font-size: .82rem; margin-bottom: .5rem; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.equipo-ok .enlace { margin-left: auto; background: none; border: none; color: var(--alerta); cursor: pointer; font: inherit; text-decoration: underline; }
+.enlace-osm { display: inline-block; margin-top: .5rem; font-size: .8rem; color: var(--verde); }
+button.boton-principal { width: 100%; border: none; cursor: pointer; font: inherit; }

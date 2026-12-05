@@ -26,3 +26,6 @@ data/raw/
 # Sistema
 .DS_Store
 *.log
+
+# Registro local de Conecta (reportes de plantas y entregas de la demo)
+data/conecta/registro_local.json

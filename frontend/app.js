@@ -478,14 +478,9 @@ function pintarDetalle() {
     el(
       "div",
       { class: "accion" },
-      el("a", { class: "boton-principal", href: urlEditor(lat, lon), target: "_blank", rel: "noopener" }, p.osm ? "Revisar el contorno en OpenStreetMap ↗" : "Dibujar el contorno en OpenStreetMap ↗"),
-      el(
-        "p",
-        { class: "fuente" },
-        p.osm
-          ? "Este sitio ya tiene un contorno dibujado por personas: sirve de referencia para medir la IA."
-          : "Dibujar a mano el borde visible del botadero permite medir la IA en este sitio. Guía: docs/territorio-dibujo.md.",
-      ),
+      ...bloqueEquipo(),
+      p.osm ? el("p", { class: "fuente" }, "Este sitio ya tiene un contorno dibujado por personas en OpenStreetMap. Si dibujas uno, se usa el tuyo.") : null,
+      el("a", { class: "enlace-osm", href: urlEditor(lat, lon), target: "_blank", rel: "noopener" }, p.osm ? "Ver el contorno en OpenStreetMap ↗" : "O dibujarlo en OpenStreetMap ↗"),
     ),
     el("p", { class: "fuente", id: "d-fuente" }),
     ]
@@ -530,6 +525,7 @@ function detenerReproduccion() {
 async function abrirSitio(id, { volar = true } = {}) {
   const f = POR_ID[id];
   if (!f) return;
+  if (DIBUJO.activo) salirDibujo();
   detenerReproduccion();
   estado.sitio = id;
   estado.comparar = false;
@@ -546,6 +542,7 @@ async function abrirSitio(id, { volar = true } = {}) {
 }
 
 function cerrarSitio() {
+  if (DIBUJO.activo) salirDibujo();
   detenerReproduccion();
   estado.sitio = null;
   $("#t-detalle").classList.add("oculto");
@@ -579,12 +576,17 @@ function actualizarMapa() {
   const ref = !id || estado.capas.ref;
   ver("ref-relleno", ref && !comparar);
   ver("ref-borde", ref && !comparar);
+  if (mapa.getLayer("equipo-borde")) {
+    ver("equipo-relleno", (ref && !comparar) || DIBUJO.activo);
+    ver("equipo-borde", (ref && !comparar) || DIBUJO.activo);
+  }
 
   mapa.setFilter("sitio-activo", ["==", ["get", "id"], id || ""]);
   const sello = $("#sello-anio");
   sello.classList.toggle("oculto", !id || !estado.anio);
   const texto = comparar ? "personas (naranja) · IA (morado) · sin IA (punteado)" : "contorno estimado por IA";
   if (id && estado.anio) sello.replaceChildren(el("b", {}, estado.anio), el("span", {}, conImagen ? `Sentinel-2 · ${texto}` : texto));
+  if (DIBUJO.activo) ocultarIA();
 }
 
 function cercaDePoligono(lon, lat, poligonos) {
@@ -637,6 +639,7 @@ function crearMapa(referencia, contornos) {
       mapa.addLayer({ id: "c-rf", type: "line", source: "contornos", filter: capa("rf"), layout: { visibility: "none" }, paint: { "line-color": "#9b59ff", "line-width": 2.4 } });
       mapa.addLayer({ id: "c-ref", type: "line", source: "contornos", filter: capa("referencia"), layout: { visibility: "none" }, paint: { "line-color": "#ff8c00", "line-width": 2.6 } });
 
+      prepararCapasDibujo();
       mapa.addSource("sitios", { type: "geojson", data: { type: "FeatureCollection", features: SITIOS } });
       const opacidad = ["interpolate", ["linear"], ["zoom"], 12, 1, 14.5, 0.2];
       mapa.addLayer({
@@ -662,6 +665,7 @@ function crearMapa(referencia, contornos) {
 
       const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12, className: "tip" });
       mapa.on("mousemove", "sitios", (e) => {
+        if (DIBUJO.activo) return;
         const p = e.features[0].properties;
         const r = resumenSerie(p.id);
         mapa.getCanvas().style.cursor = "pointer";
@@ -672,6 +676,7 @@ function crearMapa(referencia, contornos) {
         tip.remove();
       });
       mapa.on("click", "sitios", (e) => {
+        if (DIBUJO.activo) return;
         tip.remove();
         abrirSitio(e.features[0].properties.id);
       });

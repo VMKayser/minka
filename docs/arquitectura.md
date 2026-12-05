@@ -171,13 +171,18 @@ Swagger interactivo local: `http://localhost:8000/docs`.
 | `GET /api/territorio/evaluacion` | Activo | — | `evaluacion.json`: `por_sitio[]`, `resumen` (IoU mediana, error área %, IC 95 %, Wilcoxon, nota) y `descartadas[]`. Sin archivo: `{"disponible": false}`. |
 | `GET /api/territorio/contornos` | Activo | — | GeoJSON `FeatureCollection` con capas `referencia`, `umbral`, `rf` y `estimado` (con propiedad `anio`). Sin archivo: colección vacía. |
 | `GET /api/territorio/crecimiento` | Activo | — | `crecimiento.json`: `error_area_mediano_pct`, `nota` y `sitios[id]` con `municipio`, `tipo`, `area_ha_por_anio`, `revisar` (`str \| null`), `esquinas` (4 pares `[lon, lat]` para `image` source de MapLibre) y `escenas`. |
+| `GET /api/territorio/equipo` | Activo | — | GeoJSON de los contornos que dibujó el equipo en el modo Dibujar (`sitio_id`, `municipio`, `anio_imagen`, `fondo`, `fecha_fondo`, `area_ha`, `fuente`, `fecha`). |
+| `PUT /api/territorio/equipo/{sitio_id}` | Activo | `anio_imagen` (2018…2026, años pares), `fondo` (`Esri World Imagery` o `Sentinel-2`), `coordenadas[[lon, lat]]` (3 a 500), `fecha_fondo?` | Guarda o reemplaza el contorno del sitio en `data/referencia/poligonos_equipo.geojson`. `422` si se cruza consigo mismo, mide menos de 0,1 ha o más de 200 ha, o está a más de 3 km del sitio. |
+| `DELETE /api/territorio/equipo/{sitio_id}` | Activo | — | Borra el contorno del equipo de ese sitio. `404` si no hay. |
 | `GET /imagenes/{sitio_id}/{anio}.jpg` | Activo | — | Imagen Sentinel-2 color natural (`320 × 320` px) con estiramiento `1–99 %` común por sitio. |
 | `GET /api/conecta/plantas` | Activo | — | `nota` + plantas reales (`id`, `nombre`, `lat`, `lon`, `capacidad_libre_kg`, `stock`, `operador`, `metodo`, `capacidad_nota`, `fuentes`). `PUT /api/conecta/plantas/{id}/reporte` guarda lo que la planta reporta hoy. |
-| `GET /api/conecta/mercados` | Activo | — | GeoJSON `FeatureCollection` de los 54 mercados de Santa Cruz de la Sierra (OpenStreetMap, ODbL). |
+| `GET /api/conecta/mercados` | Activo | — | GeoJSON `FeatureCollection` de los 55 mercados de Santa Cruz de la Sierra (OpenStreetMap, ODbL). |
 | `POST /api/conecta/asignar` | Activo | `material`, `kg (0..100000]`, `lat`, `lon`, `origen?` | Evalúa cada planta con `mezcla.optimizar` y reparte por distancia: `opciones[]`, `plan[]`, `aceptado_kg`, `sobrante_kg`, `km_totales`, `un_solo_viaje`, `linea_base`, `mejora_kg`. Error `422` si material desconocido. |
-| `GET /api/conecta/entregas` | Activo | — | Lista de entregas registradas en memoria (`id`, `origen`, `material`, `kg`, `planta_id`, `planta`, `distancia_km`, `estado`, `kg_recibidos`, `creada`). |
+| `GET /api/conecta/entregas` | Activo | — | Lista de entregas registradas (se guardan con los reportes de las plantas en `data/conecta/registro_local.json`, ignorado por git) (`id`, `origen`, `material`, `kg`, `planta_id`, `planta`, `distancia_km`, `estado`, `kg_recibidos`, `creada`). |
 | `POST /api/conecta/entregas` | Activo | `origen`, `material`, `kg`, `planta_id`, `planta?`, `distancia_km?` | Registra entrega con `estado="pendiente"` y `kg_recibidos=null`. |
 | `POST /api/conecta/entregas/{id_entrega}/recibir` | Activo | `kg_recibidos >= 0` | Confirma recepción (`estado="recibida"`) con peso real de balanza. Error `404` si no existe. |
+| `POST /api/vision/sugerir` | Activo (requiere `requirements-vision.txt`) | `imagen` (data URL o base64) | `sugerencias[3]{clave, nombre, probabilidad}`, `posible_plastico` (`bool`), `modelo`. `503` si Visión no está instalada; `422` si la imagen no se lee. |
+| `GET /api/vision/evaluacion` | Activo | — | Resultado de `scripts/evaluar_vision.py` sin el detalle por foto. Además carga CLIP en segundo plano. |
 
 ### Reglas de consumo para clientes (frontend y otros módulos)
 
@@ -194,7 +199,7 @@ Los equipos/agentes que implementen los módulos pendientes deben adoptar estos 
 
 ### 5.1 Minka Conecta — Extensiones futuras (ya tiene núcleo activo en `/api/conecta/*`)
 
-Los endpoints de reparto y registro de entregas ya están activos en la sección 4. Para evolución a piloto: persistir `ENTREGAS` en SQLite con `evento_id` idempotente, descontar cupo al reservar y registrar motivos de rechazo/cancelación.
+Los endpoints de reparto y registro de entregas ya están activos en la sección 4. Hoy los reportes y las entregas se guardan en un archivo local. Para evolución a piloto: pasarlos a SQLite con `evento_id` idempotente, descontar cupo al reservar y registrar motivos de rechazo/cancelación.
 
 ### 5.2 Minka Lab (`backend/minka/lab/router.py`)
 
@@ -217,11 +222,9 @@ Los endpoints de reparto y registro de entregas ya están activos en la sección
 |---|---|---|
 | `GET /api/territorio/agricultura?sitio_id=<id>` | Resumen orientativo de suelo agrícola en radio de 20 km | `sitio_id`, `radio_km`, `area_agricola_ha`, `soc_mediana_g_kg`, `soc_q05`, `soc_q95`, `demanda_potencial_t_anio`, `fuentes: ["SoilGrids (CC BY 4.0)", "ESA WorldCover (CC BY 4.0)"]`, `nota: "Estimación orientativa a 250 m; no reemplaza análisis de laboratorio ni confirma compra."` |
 
-### 5.5 Minka Visión (`backend/minka/vision/router.py`)
+### 5.5 Minka Visión (`backend/minka/vision/router.py`) — Activo
 
-| Método y ruta | Acción | Contrato de salida |
-|---|---|---|
-| `POST /api/vision/analizar` | Recibe imagen del lote y sugiere clasificación | `candidatos[{material_clave, confianza}]`, `contaminantes_detectados[]`, `requiere_confirmacion: true`, `model_version` |
+Ya está activo como `POST /api/vision/sugerir` (sección 4). Para el piloto: sumar el peso de la báscula, marcar vidrio, metal y aceite, y evaluar con fotos locales.
 
 ### 5.6 Minka Impacto (`backend/minka/impacto/router.py`)
 

@@ -19,11 +19,14 @@ async function reducirFoto(archivo, lado = 512) {
 
 function textoEvalVision() {
   const e = EVAL_VISION;
-  if (!e?.ia) return null;
+  const m = e?.ia_combinada || e?.ia;
+  if (!m) return null;
+  const a = e.alerta_plastico;
   return el(
     "p",
     { class: "fuente" },
-    `En ${e.n_fotos} fotos de prueba (Wikimedia Commons, etiquetadas por personas) la IA acierta ${fmt(e.ia.acierto * 100)} % y el tipo correcto está entre sus 3 sugerencias el ${fmt(e.ia.top3 * 100)} %. Sin IA (por color): ${fmt(e.sin_ia.acierto * 100)} %.`,
+    `En ${e.n_fotos} fotos de prueba (Wikimedia Commons, etiquetadas por personas, no usadas para entrenar) la IA acierta ${fmt(m.acierto * 100)} % y el tipo correcto está entre sus 3 sugerencias el ${fmt(m.top3 * 100)} %. Sin IA (por color): ${fmt(e.sin_ia.acierto * 100)} %.`,
+    a ? ` El aviso de plástico marcó ${a.plasticos_detectados} de ${a.plasticos} fotos de plástico y dio ${a.falsas_alarmas} falsas alarmas en ${a.organicos} fotos orgánicas.` : "",
   );
 }
 
@@ -75,7 +78,10 @@ async function analizarFoto(archivo) {
           ),
           plastico
             ? el("p", { class: "aviso" }, "Parece plástico: no es orgánico. Sepáralo antes de entregar.")
-            : el("p", { class: "fuente" }, "Toca el tipo correcto para confirmarlo. La IA sugiere; la persona decide."),
+            : r.posible_plastico
+              ? el("p", { class: "aviso" }, "⚠ Puede haber plástico en la foto. Revísalo y sepáralo antes de entregar.")
+              : null,
+          plastico ? null : el("p", { class: "fuente" }, "Toca el tipo correcto para confirmarlo. La IA sugiere; la persona decide."),
         ),
       ),
       textoEvalVision() || "",
