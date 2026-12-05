@@ -777,6 +777,13 @@ const VACIO = { type: "FeatureCollection", features: [] };
 
 const nombreMaterial = (clave) => MATERIALES.find((m) => m.clave === clave)?.nombre || clave;
 const PARA_MEZCLAR = ["hojas_secas", "poda_arbustos", "cascarilla_arroz", "aserrin", "residuo_tomate", "pasto"];
+// Distancia: por carretera (ruta OSRM) si se calculó; si no, estimada desde la línea recta.
+const textoDist = (o) =>
+  o.distancia_fuente !== "ruta"
+    ? `≈ ${fmt(o.distancia_km, 1)} km (estimado)`
+    : o.distancia_km < 0.1
+      ? "en el mismo mercado"
+      : `${fmt(o.distancia_km, 1)} km por carretera · ${fmt(o.minutos)} min`;
 const listaKg = (obj) =>
   Object.entries(obj)
     .map(([c, kg]) => `${fmt(kg)} kg de ${nombreMaterial(c).toLowerCase()}`)
@@ -863,12 +870,12 @@ function crearMapaC() {
   mapaC.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-right");
   mapaCListo = new Promise((listo) =>
     mapaC.on("load", () => {
-      mapaC.addSource("rutas", { type: "geojson", data: VACIO });
+      mapaC.addSource("rutas", { type: "geojson", data: VACIO, attribution: "Rutas: OSRM sobre OpenStreetMap (ODbL)" });
       mapaC.addLayer({
         id: "rutas",
         type: "line",
         source: "rutas",
-        layout: { "line-cap": "round" },
+        layout: { "line-cap": "round", "line-join": "round" },
         paint: { "line-color": "#2f6b45", "line-width": ["interpolate", ["linear"], ["get", "kg"], 0, 2.5, 1500, 10], "line-opacity": 0.85 },
       });
       mapaC.addSource("mercados", { type: "geojson", data: { type: "FeatureCollection", features: MERCADOS }, attribution: "Mercados © OpenStreetMap (ODbL)" });
@@ -912,7 +919,7 @@ async function buscarPlanta() {
   try {
     const r = await api("/api/conecta/asignar", {
       ...JSON_POST,
-      body: JSON.stringify({ material: estadoC.material, kg, lat, lon, origen: estadoC.origen.properties.nombre }),
+      body: JSON.stringify({ material: estadoC.material, kg, lat, lon, origen: estadoC.origen.properties.nombre, origen_id: estadoC.origen.properties.id }),
     });
     pintarResultadoC(r);
     pintarMapaC(r);
@@ -932,7 +939,7 @@ function pasoPlan(o, i, r) {
       "div",
       { class: "paso-cab" },
       el("span", { class: "num" }, i + 1),
-      el("div", { class: "paso-nombre" }, el("b", {}, o.nombre), el("small", {}, `${fmt(o.distancia_km, 1)} km`)),
+      el("div", { class: "paso-nombre" }, el("b", {}, o.nombre), el("small", {}, textoDist(o))),
       el("b", { class: "paso-kg" }, `${fmt(o.acepta_kg)} kg`),
     ),
     el("p", {}, mezcla.length ? `La planta lo mezcla con ${mezcla.join(" y ")}. ` : "", `Queda en C/N ${fmt(o.cn, 1)} y humedad ${fmt(o.humedad_pct)} %.`),
@@ -979,7 +986,7 @@ function pintarResultadoC(r) {
             "li",
             {},
             el("b", {}, o.nombre),
-            el("small", {}, ` · ${fmt(o.distancia_km, 1)} km`),
+            el("small", {}, ` · ${textoDist(o)}`),
             el(
               "p",
               {},
@@ -998,7 +1005,7 @@ function pintarResultadoC(r) {
       { class: "otras" },
       el("summary", {}, "¿Qué puede recibir cada planta?"),
       r.un_solo_viaje && r.plan.length > 1
-        ? el("p", { class: "ayuda" }, `Si prefieres un solo viaje: ${r.un_solo_viaje.nombre} recibe todo, a ${fmt(r.un_solo_viaje.distancia_km, 1)} km.`)
+        ? el("p", { class: "ayuda" }, `Si prefieres un solo viaje: ${r.un_solo_viaje.nombre} recibe todo, a ${textoDist(r.un_solo_viaje)}.`)
         : null,
       el(
         "ul",
@@ -1007,7 +1014,7 @@ function pintarResultadoC(r) {
           el(
             "li",
             {},
-            el("div", {}, el("b", {}, o.nombre), el("small", {}, ` · ${fmt(o.distancia_km, 1)} km`)),
+            el("div", {}, el("b", {}, o.nombre), el("small", {}, ` · ${textoDist(o)}`)),
             el("p", {}, o.explicacion),
             Object.keys(o.necesitaria_kg).length ? el("p", {}, `Con ${listaKg(o.necesitaria_kg)} más, aceptaría ${fmt(o.aceptaria_kg)} kg.`) : null,
           ),
@@ -1025,8 +1032,8 @@ function pintarMapaC(r) {
     type: "FeatureCollection",
     features: r.plan.map((o) => ({
       type: "Feature",
-      properties: { kg: o.acepta_kg },
-      geometry: { type: "LineString", coordinates: [origen, [plantas[o.planta_id].lon, plantas[o.planta_id].lat]] },
+      properties: { kg: o.acepta_kg, estimada: o.distancia_fuente !== "ruta" },
+      geometry: { type: "LineString", coordinates: o.ruta || [origen, [plantas[o.planta_id].lon, plantas[o.planta_id].lat]] },
     })),
   });
   mapaC.setFilter("origen", ["==", ["get", "id"], estadoC.origen.properties.id]);
@@ -1040,7 +1047,7 @@ function pintarMapaC(r) {
     $(".kg", e).textContent = o ? `recibe ${fmt(o.acepta_kg)} kg` : opcion[id]?.acepta_kg === 0 ? `no puede hoy · ${fmt(libre)} kg libres` : "no hace falta";
   }
   const destinos = r.plan.length ? r.plan : r.opciones;
-  const puntos = [origen, ...destinos.map((o) => [plantas[o.planta_id].lon, plantas[o.planta_id].lat])];
+  const puntos = [origen, ...destinos.flatMap((o) => o.ruta || [[plantas[o.planta_id].lon, plantas[o.planta_id].lat]])];
   if (puntos.length > 1) {
     const lons = puntos.map((p) => p[0]);
     const lats = puntos.map((p) => p[1]);
@@ -1113,7 +1120,7 @@ async function cargarConecta() {
   MERCADOS = mercados.features;
   PLANTAS = plantas.plantas;
   if (!MATERIALES.length) MATERIALES = materiales;
-  $("#c-fuente").textContent = `${plantas.nota} Mercados: OpenStreetMap (ODbL). Perfiles de los materiales: Cornell, Tabla A.1. Rangos: guía del MMAyA. Distancia por carretera estimada como 1,3 veces la línea recta.`;
+  $("#c-fuente").textContent = `${plantas.nota} Mercados: OpenStreetMap (ODbL). Perfiles de los materiales: Cornell, Tabla A.1. Rangos: guía del MMAyA. Distancia y minutos por carretera: ruteador OSRM sobre los caminos de OpenStreetMap, calculados una vez y guardados (sin tráfico). Si faltara una ruta, la distancia se estima desde la línea recta y se marca como estimada.`;
   $("#c-reportes-lista").replaceChildren(...PLANTAS.map(tarjetaReporte));
   estadoReporte();
 
