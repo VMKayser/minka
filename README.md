@@ -1,5 +1,7 @@
 # Minka — del botadero a la parcela
 
+[![CI](https://github.com/VMKayser/minka/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/VMKayser/minka/actions/workflows/ci.yml)
+
 > **Hackathon Nacional 2026** · Sede Santa Cruz de la Sierra · Reto: *De la basura al recurso*
 > *Minka*: trabajo comunitario andino para el bien común. Mercados, plantas de compost, municipios y agricultores cerrando juntos el ciclo de los residuos orgánicos.
 
@@ -58,7 +60,7 @@ flowchart LR
 
 | Módulo | Qué hace | ¿IA? | Prioridad en la hackathon |
 |---|---|---|---|
-| **Minka Mezcla** | Optimiza los kg aceptables con lo disponible (C/N, humedad, capacidad, estructurante mínimo) y explica el déficit si no hay mezcla factible | No: optimizador lineal auditable | **P0** |
+| **Minka Mezcla** | Optimiza los kg aceptables con lo disponible (C/N, humedad, stock y capacidad) y explica qué material limita la aceptación | No: optimizador lineal auditable | **P0** · núcleo listo ([`mezcla.py`](backend/minka/mezcla.py)) |
 | **Minka Territorio** | Segmenta botaderos en Sentinel-2 (2018 → hoy), mide área y crecimiento, estima orgánico desviable y muestra suelos agrícolas con bajo carbono orgánico cerca | **Sí**: segmentación supervisada | **P0** |
 | **Minka Lab** | Laboratorio virtual 2D: reproduce un experimento real de compostaje y simula la pila (temperatura, humedad, degradación) con el clima local de NASA POWER | No: modelo cinético calibrado | **P1** |
 | **Minka Conecta** | "Green Way para orgánicos": los generadores publican su residuo y Minka lo asigna a plantas con capacidad libre y necesidad complementaria (rico en N o rico en C) | Clasificación de texto/foto con confirmación humana | **P1** (flujo mínimo) |
@@ -71,12 +73,31 @@ flowchart LR
 ## 5. Demo (1 minuto)
 
 1. **Llegan 5 t del Abasto.** Con la receta fija, la planta acepta ≈ 2 t.
-2. **Minka Mezcla** usa la cascarilla y la poda disponibles y muestra **cuántas toneladas más acepta hoy**.
+2. **Minka Mezcla** usa los secos disponibles y muestra **cuántas toneladas más acepta hoy**: en el escenario de prueba, de 2,0 t a 2,5 t (+27 %). También avisa que el límite es el **nitrógeno** (se acabó el residuo de tomate), así que **Conecta** busca generadores de residuo rico en N, como pasto de parques o residuo de tomate.
 3. **Minka Lab** simula la pila: sube a fase termófila. Si llueve (clima real de NASA POWER), sube la humedad y aparece una alerta.
 4. **Minka Territorio** muestra Montero y Warnes creciendo entre 2018 y 2026, con suelos cercanos que necesitan materia orgánica: *aquí se replica*.
 5. **La tabla de evidencia:** con IA frente a sin IA, en casos de prueba.
 
-## 6. Evaluación
+## 6. Estado y cómo correrlo
+
+```bash
+cd backend
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+pytest -q                 # pruebas: planilla del MMAyA, rangos, receta fija frente a optimizada
+python -m minka.mezcla    # demo en consola
+```
+
+| Escenario ilustrativo: 5 t de verduras, 2 t de cascarilla, 1 t de hojas secas, 0,8 t de residuo de tomate, planta de 7 t/día | Verduras aceptadas | C/N | Humedad |
+|---|---|---|---|
+| Receta fija 100 : 62 : 40 | 2.000 kg | 28,1 | 59,6 % |
+| Minka Mezcla | **2.538 kg** | 30,0 | 60,0 % |
+
+Los perfiles de materiales vienen de la Tabla A.1 de Cornell y deben reemplazarse por mediciones locales en el piloto. Una prueba automática verifica, en 200 escenarios aleatorios, que el optimizador nunca acepta menos que una receta fija válida.
+
+**Estructura del repo:** `backend/` (Python: Mezcla y, luego, Territorio y Lab) · `frontend/` (por crear) · `docs/` · `scripts/` · `.github/` (CI). Cómo trabajamos: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## 7. Evaluación
 
 Usamos los mismos casos para el método tradicional y para Minka. No publicamos métricas antes de correr las pruebas.
 
@@ -92,13 +113,13 @@ Usamos los mismos casos para el método tradicional y para Minka. No publicamos 
 - experimentos públicos de compostaje con licencia CC BY (ver fuentes), reservando lotes completos para la prueba;
 - escenarios de mezcla con perfiles de materiales trazables.
 
-## 7. Impacto (supuestos explícitos)
+## 8. Impacto (supuestos explícitos)
 
 - **Planta:** cada t/día adicional aceptada son **365 t/año** que no van a disposición final.
 - **Departamento:** los 4 botaderos tipo A del área metropolitana (Warnes, Montero, La Guardia, Cotoca) reciben 363,6 t/día. Con 52 % orgánico son ≈ 189 t/día. **Desviar el 10 % son ≈ 19 t/día, ≈ 6.900 t/año.**
 - **Lo que no contamos:** agua evaporada, residuo ya aprovechado ni compost sin destino confirmado (ver [modelo de negocio](docs/modelo-negocio.md)).
 
-## 8. Modelo de negocio (resumen)
+## 9. Modelo de negocio (resumen)
 
 Lo paga quien tiene presupuesto y obtiene valor, no el vecino:
 
@@ -109,7 +130,7 @@ Lo paga quien tiene presupuesto y obtiene valor, no el vecino:
 
 Costos operativos bajos: imágenes y datos de suelo y clima gratuitos, y el cálculo principal no consume tokens. Detalle en [docs/modelo-negocio.md](docs/modelo-negocio.md).
 
-## 9. Costos de IA y tokens
+## 10. Costos de IA y tokens
 
 | Uso | Modelo | Tokens por uso (estimado) | Costo por uso | Volumen mensual por planta | Costo/mes |
 |---|---|---|---|---|---|
@@ -120,7 +141,7 @@ Costos operativos bajos: imágenes y datos de suelo y clima gratuitos, y el cál
 
 Los tokens usados para desarrollar el proyecto (investigación, debate y documentación) están en la [declaración de IA](docs/declaracion-ia.md).
 
-## 10. Datos y fuentes
+## 11. Datos y fuentes
 
 | Fuente | Uso | Licencia / acceso |
 |---|---|---|
@@ -137,7 +158,7 @@ Los tokens usados para desarrollar el proyecto (investigación, debate y documen
 
 **No usamos:** polígonos dibujados sobre Google Maps o Earth (sus términos lo prohíben) ni datasets sin licencia (UC-Food-Waste y Compost-Dataset en GitHub).
 
-## 11. Uso responsable
+## 12. Uso responsable
 
 - **Privacidad:** a 10 m no se identifica a nadie. De generadores y agricultores guardamos lo mínimo y con consentimiento, sin fotos de personas.
 - **Humano en el bucle:** el operador aprueba cada receta y el técnico valida cada contorno y coordenada. Hay coordenadas erróneas en el inventario; por ejemplo, Urubichá repite las de Mineros.
@@ -148,18 +169,18 @@ Los tokens usados para desarrollar el proyecto (investigación, debate y documen
   - no certificamos madurez ni inocuidad del compost.
 - **Sesgos y alucinaciones:** Doctor responde solo con citas de la guía y se abstiene si no hay evidencia. Los cálculos críticos no pasan por un LLM.
 
-## 12. Alcance
+## 13. Alcance
 
 Minka mide y ayuda a planificar el aprovechamiento. **No** evalúa cumplimiento de normas, plazos ni responsabilidades de municipios. **No** hace rankings de "infractores", **no** publica sitios como "ilegales" y **no** trata conflictos de rellenos o botaderos específicos, sanciones ni tarifas.
 
-## 13. Hoja de ruta
+## 14. Hoja de ruta
 
 1. **Hackathon (hoy):** Mezcla y Territorio funcionando con datos reales; Lab en modo reproducción; Conecta con flujo mínimo.
 2. **Piloto (1–3 meses):** con la planta del Jardín Botánico, mediciones locales de humedad y C/N, calibración de Lab con sensores de temperatura y registro real de kg.
 3. **Escala:** plantas de La Paz, Cochabamba y Tarija; Territorio para los 301 botaderos de los 9 departamentos; trazabilidad para grandes generadores.
 4. **Visión:** rutas de aprovechamiento en cascada para flujos separados. Por ejemplo, de la cáscara de naranja: aceite esencial → pectina → biogás → compost.
 
-## 14. Equipo y declaración de IA
+## 15. Equipo y declaración de IA
 
 - **Equipo:** *(completar)*
 - **Declaración de uso de IA** (herramientas, modelos, tokens y qué diseñó el equipo): [docs/declaracion-ia.md](docs/declaracion-ia.md)
