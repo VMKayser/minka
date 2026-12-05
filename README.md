@@ -5,11 +5,9 @@
 > **Hackathon Nacional 2026** · Sede Santa Cruz de la Sierra · Reto: *De la basura al recurso*
 > *Minka*: trabajo comunitario andino para el bien común. Mercados, plantas de compost, municipios y agricultores cerrando juntos el ciclo de los residuos orgánicos.
 
-**Ayudamos al operador de la planta de compostaje de Santa Cruz a decidir cuánto residuo orgánico de mercado puede aceptar cada día y con qué mezcla de residuos secos locales (cascarilla de arroz, poda) que hoy se queman o se botan.** Lo comprobamos de tres formas:
+**Ayudamos al operador de una planta de Santa Cruz a decidir cuánto residuo orgánico de mercado podría recibir con los recursos del día.** Comparamos kg aceptables con una receta fija. El módulo territorial evalúa por separado qué tan bien la IA distingue áreas de interés en imágenes satelitales.
 
-- los kg adicionales aceptables frente a una receta fija;
-- una simulación de la pila contrastada con experimentos publicados;
-- la medición satelital de los botaderos del departamento donde replicarlo, contrastada contra polígonos de referencia y frente a un método sin IA.
+**Para empezar en el equipo** → [Arquitectura, contratos y reparto](docs/arquitectura.md) · [Validación y guion de demo](docs/validacion.md) · [Ramas, pruebas y cierre](CONTRIBUTING.md) · [Declaración de IA](docs/declaracion-ia.md)
 
 ---
 
@@ -21,7 +19,7 @@
 | El departamento de **Santa Cruz es el más afectado**: 49 botaderos, **147,9 ha** (27,4 % del área nacional en botaderos) y **668,8 t/día** (24 %) | Inventario Nacional de Botaderos 2025, tablas 5–7 |
 | Con 52 % orgánico, **≈ 348 t/día de orgánico teórico** se entierran en botaderos del departamento | Cálculo propio (668,76 × 0,52) |
 | El Mercado Nuevo Abasto genera **más de 20 t/día** de orgánicos | Swisscontact, 2026 |
-| La primera planta municipal de compostaje (Jardín Botánico, abril de 2026) tiene capacidad de **7 t/día** y procesa **≈ 2 t/día** en su primera fase | EMACRUZ, 2026 |
+| La primera planta municipal de compostaje (Jardín Botánico, abril de 2026) tiene capacidad de **7 t/día** y prevé procesar **≈ 2 t/día** en su primera fase | EMACRUZ, 2026 |
 | Santa Cruz de la Sierra genera **≈ 1.826 t/día** y recicla **≈ 1 %** | Red Ambiental de Información, 2025 |
 
 El inventario de botaderos se hizo con entrevistas y formularios, **sin satélite**. Las superficies son declaradas y es una foto fija de 2024–2025: **nadie mide cuánto crece cada botadero.**
@@ -38,6 +36,8 @@ El inventario de botaderos se hizo con entrevistas y formularios, **sin satélit
 
 ## 3. La solución
 
+Visión completa del producto. La tabla de módulos distingue lo implementado de lo previsto.
+
 ```mermaid
 flowchart LR
   G["Generadores<br/>mercados · restaurantes · juguerías"] -->|Conecta| P["Planta de compost"]
@@ -53,8 +53,8 @@ flowchart LR
 | | |
 |---|---|
 | **¿Para quién?** | **El operador de la planta de compostaje** (EMACRUZ, Jardín Botánico). Como vista complementaria, el técnico de residuos de la Gobernación decide dónde replicar. |
-| **¿Qué decisión mejora?** | **Cuánto orgánico aceptar hoy y con qué mezcla**, usando los secos locales disponibles. Así se acepta más sin arruinar la pila. |
-| **¿Cómo se sabe que funciona?** | Kg adicionales aceptables con la receta optimizada frente a una receta fija, en los mismos escenarios. Error de la simulación frente a experimentos reales reservados. IoU y error de área de los botaderos frente a un umbral sin IA. |
+| **¿Qué decisión mejora?** | **Cuánto orgánico aceptar hoy y con qué mezcla**, usando los secos locales disponibles. El operador revisa la recomendación antes de aceptar. |
+| **¿Cómo se sabe que funciona?** | Kg adicionales aceptables con la receta optimizada frente a una receta fija, en los mismos escenarios. La validación experimental de Lab está pendiente. IoU y error de área de los botaderos frente a un umbral sin IA. |
 
 ## 4. Módulos
 
@@ -87,11 +87,9 @@ Detalle de cada módulo:
 
 ## 5. Demo (1 minuto)
 
-1. **Llegan 5 t del Abasto.** Con la receta fija, la planta acepta ≈ 2 t.
-2. **Minka Mezcla** usa los secos disponibles y muestra **cuántas toneladas más acepta hoy**: en el escenario de prueba, de 2,0 t a 2,5 t (+27 %). También avisa que el límite es el **nitrógeno** (se acabó el residuo de tomate), así que **Conecta** busca generadores de residuo rico en N, como pasto de parques o residuo de tomate.
-3. **Minka Lab** simula la pila: sube a fase termófila. Si llueve (clima real de NASA POWER), sube la humedad y aparece una alerta.
-4. **Minka Territorio** muestra Montero y Warnes creciendo entre 2018 y 2026, con suelos cercanos que necesitan materia orgánica: *aquí se replica*.
-5. **La tabla de evidencia:** con IA frente a sin IA, en casos de prueba.
+1. Abrir el escenario ilustrativo de Mezcla y comparar los kg aceptables frente a la receta fija.
+2. Cambiar el cupo y recalcular. Explicar qué limita la propuesta y qué debe confirmar la persona operadora.
+3. Abrir Territorio con el inventario real. Si están disponibles los resultados, mostrar ambos métodos y el tamaño de muestra. Seguir el [guion y los criterios de aceptación](docs/validacion.md).
 
 ## 6. Estado y cómo correrlo
 
@@ -126,14 +124,14 @@ Usamos los mismos casos para el método tradicional y para Minka. No publicamos 
 | Lab | Curva promedio / cinética sin calibrar | Error (MAE/RMSE) de temperatura y humedad, por lote independiente |
 | Doctor | Reglas fijas del manual | Aciertos en casos etiquetados, citas correctas, abstención |
 
-**Datos de prueba:**
+**Datos de prueba previstos:**
 - 12–20 botaderos con polígono dibujado por el equipo;
 - experimentos públicos de compostaje con licencia CC BY (ver fuentes), reservando lotes completos para la prueba;
 - escenarios de mezcla con perfiles de materiales trazables.
 
 ## 8. Impacto (supuestos explícitos)
 
-- **Planta:** cada t/día adicional aceptada son **365 t/año** que no van a disposición final.
+- **Planta:** 1 t/día adicional durante 365 días equivaldría a **365 t/año** potenciales. Verificar días efectivos, destino y aprovechamiento previo.
 - **Departamento:** los 4 botaderos tipo A del área metropolitana (Warnes, Montero, La Guardia, Cotoca) reciben 363,6 t/día. Con 52 % orgánico son ≈ 189 t/día. **Desviar el 10 % son ≈ 19 t/día, ≈ 6.900 t/año.**
 - **Lo que no contamos:** agua evaporada, residuo ya aprovechado ni compost sin destino confirmado (ver [modelo de negocio](docs/modelo-negocio.md)).
 
@@ -207,4 +205,4 @@ Minka mide y ayuda a planificar el aprovechamiento. **No** evalúa cumplimiento 
 
 ### English summary
 
-**Minka — from dump to farmland.** Market organic waste in Santa Cruz, Bolivia is too wet and nitrogen-rich to compost alone, while dry residues such as rice husk are burned. Minka helps compost-plant operators decide how much organic waste they can accept each day, and with which mix of local dry residues. It uses an auditable optimizer based on the official C/N and moisture method, plus a virtual composting lab calibrated on public experiments. Its territorial module uses Sentinel-2 AI segmentation of the national dump inventory to show where to replicate, and SoilGrids to find nearby farmland that needs organic matter. We evaluate each component against non-AI baselines on held-out cases.
+**Minka — from dump to farmland.** The prototype helps compost plant operators in Santa Cruz compare estimated intake against a fixed recipe under the same constraints. A separate territorial view supports site review. Field validation, verified diversion and the virtual lab remain pilot goals.

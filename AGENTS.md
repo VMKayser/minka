@@ -2,6 +2,8 @@
 
 Este archivo es para cualquier agente que trabaje en el repo: Claude Code, Codex, Gemini, Cursor, Copilot. Leer también [README.md](README.md) (el producto) y [CONTRIBUTING.md](CONTRIBUTING.md) (el flujo de trabajo).
 
+Consultar [arquitectura y contratos](docs/arquitectura.md) y [validación](docs/validacion.md) antes de modificar interfaces o presentar resultados.
+
 ## Contexto
 
 Minka compite en la Hackathon Nacional 2026, sede Santa Cruz, reto *De la basura al recurso*. El usuario principal es **el operador de una planta de compostaje**; la vista territorial es para **el técnico de residuos de la Gobernación**. La rúbrica premia un prototipo que funcione con datos reales, una IA comparada contra un método sin IA en los mismos casos y un uso responsable de los datos.
