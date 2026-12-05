@@ -62,7 +62,7 @@ El ciclo completo tiene 8 módulos. Siguen el orden del documento técnico del e
 
 | # | Minka | Documento técnico | Responsable | Estado |
 |---|---|---|---|---|
-| 1 | Territorio | BIO TERRA · análisis satelital y planificación territorial | *(completar)* | Pipeline, mapa y evaluación listos; faltan contornos de referencia del equipo |
+| 1 | Territorio | BIO TERRA · análisis satelital y planificación territorial | *(completar)* | Pipeline, imágenes anuales 2018–2026, controles de calidad, mapa rediseñado y evaluación listos; faltan contornos de referencia del equipo |
 | 2 | Visión | BIO VISION · reconocimiento y clasificación de residuos | *(completar)* | Por hacer |
 | 3 | Conecta | BIO MATCH · conexión con composteras | *(completar)* | Por hacer |
 | 4 | Mezcla | BIO FORMULA · optimización fisicoquímica de mezclas | *(completar)* | Núcleo, API y web listos |
@@ -139,7 +139,15 @@ Hoy quedan por revisar 21 de 49 sitios. Lo decimos así porque es el estado real
 
 **Con 3 sitios esto prueba que el pipeline funciona, no es evidencia estadística.** El equipo está dibujando 12 o más contornos ([guía](docs/territorio-dibujo.md)); con 6 o más sitios el script reporta también la prueba de Wilcoxon. Los resultados se regeneran con el script y quedan en `data/resultados/territorio/`.
 
-**Estructura del repo:** `backend/` (Python: API, Mezcla, Territorio) · `frontend/` (web sin compilación: HTML, JS y MapLibre) · `data/` (inventario y referencias) · `docs/` · `scripts/` · `.github/` (CI). Cómo trabajamos: [CONTRIBUTING.md](CONTRIBUTING.md).
+**Estructura del repo:** `backend/` (Python: API, Mezcla, Territorio) · `frontend/` (web sin compilación: HTML, JS y MapLibre) · `data/` (inventario, referencias y resultados) · `docs/` · `scripts/` · `.github/` (CI).
+
+**Documentación del equipo (lectura clave para personas y agentes):**
+- [Documento técnico](docs/documento-tecnico.md) — especificación científica y funcional de los 8 módulos y licencias
+- [Arquitectura y contratos](docs/arquitectura.md) — estructura real, contratos REST y reglas anti-conflicto
+- [Normas de diseño UX/UI](docs/diseno.md) — principios, tokens de color, componentes y accesibilidad
+- [Validación y defensa](docs/validacion.md) — evidencia, baseline sin IA, casos de aceptación y guion de demo
+- [Cómo contribuir](CONTRIBUTING.md) y [Reglas para agentes](AGENTS.md)
+- [Modelo de negocio](docs/modelo-negocio.md) · [Guía de contornos](docs/territorio-dibujo.md) · [Declaración de IA](docs/declaracion-ia.md)
 
 ## 7. Evaluación
 
