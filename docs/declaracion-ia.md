@@ -10,7 +10,7 @@
 | Claude Code, subagentes de lectura web | Claude Haiku 5.5 (`claude-haiku-5-5`) | Lectura de páginas y PDFs de fuentes | Medido a las 15:31 (ver tabla abajo) |
 | Codex CLI (OpenAI), "Astra" | GPT-6.2 Astra, razonamiento xhigh | 4 rondas de debate y crítica de ideas | **254.742**, reportados por la CLI (50.187 + 46.117 + 70.868 + 87.570) |
 | Antigravity CLI (Google), "Neon" | Gemini 4 Neon, esfuerzo xhigh | 4 rondas de debate y crítica de ideas | No reportados por la CLI. Estimado visible: ≈ 15.700 de entrada + ≈ 8.100 de salida, sin razonamiento interno |
-| Antigravity CLI (Google) | Gemini 4 Neon | Revisión frente a rúbrica, explicación técnica de Territorio, redacción de `docs/documento-tecnico.md`, `docs/arquitectura.md`, `docs/validacion.md` y actualización de guías de equipo/agentes (`AGENTS.md`, `CONTRIBUTING.md`, `README.md`, plantilla de PR) | No reportados por la CLI |
+| Antigravity CLI (Google) | Gemini 4 Neon | Revisión frente a rúbrica, explicación técnica de Territorio, redacción de `docs/documento-tecnico.md`, `docs/arquitectura.md`, `docs/validacion.md`, actualización de guías de equipo/agentes (`AGENTS.md`, `CONTRIBUTING.md`, `README.md`, plantilla de PR) y mejoras visuales del modo Dibujar (tira 2018–2026 en falso color SWIR/RGB, gráfica espectral NDVI/BSI sin IA y cola priorizada; los contornos los dibuja el equipo a mano) | No reportados por la CLI |
 | *(completar)* Herramientas de programación del equipo | *(p. ej. Claude Code, Cursor, Copilot)* | *(qué partes del código)* | *(completar)* |
 
 ### Tokens de Claude Code (medidos de los registros locales)

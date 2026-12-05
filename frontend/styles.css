@@ -400,3 +400,40 @@ fieldset.campo legend { padding: 0; margin-bottom: .4rem; }
 .equipo-ok .enlace { margin-left: auto; background: none; border: none; color: var(--alerta); cursor: pointer; font: inherit; text-decoration: underline; }
 .enlace-osm { display: inline-block; margin-top: .5rem; font-size: .8rem; color: var(--verde); }
 button.boton-principal { width: 100%; border: none; cursor: pointer; font: inherit; }
+
+/* Territorio · guía visual temporal y cola prioritaria */
+.prioridad-caja { border: 1px solid var(--borde); background: var(--fondo); border-radius: 10px; padding: .6rem .7rem; margin: .55rem 0; }
+.pri-cab { display: flex; justify-content: space-between; align-items: center; gap: .4rem; flex-wrap: wrap; font-size: .82rem; }
+.pri-barra { width: 100%; height: 8px; accent-color: var(--verde); margin: .4rem 0 .45rem; display: block; }
+.pri-acciones { display: flex; gap: .4rem; flex-wrap: wrap; }
+.pri-acciones button { margin: 0; flex: 1; min-height: 36px; background: #fff; border-style: solid; }
+.btn-siguiente { width: 100%; margin: .45rem 0; min-height: 40px; background: #fff; border-style: solid; font-weight: 600; }
+.cola-dib { margin: .45rem 0 0; font-size: .8rem; }
+.cola-dib summary { cursor: pointer; font-weight: 600; color: var(--texto); }
+.cola-lista { list-style: none; padding: 0; margin: .4rem 0 0; max-height: 170px; overflow-y: auto; }
+.cola-item { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: .4rem; padding: .35rem .45rem; border: none; border-top: 1px solid var(--borde); background: transparent; cursor: pointer; font: inherit; font-size: .78rem; color: var(--texto); min-height: 34px; text-align: left; }
+.cola-item:hover { background: #fff; }
+.cola-item.actual { background: var(--verde-claro); font-weight: 600; }
+
+.comparador-anios { border: 1px solid var(--borde); border-radius: 10px; padding: .6rem .7rem; margin: .55rem 0; }
+.comp-cab { display: flex; flex-direction: column; gap: .35rem; font-size: .82rem; margin-bottom: .45rem; }
+.tira-anios { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .3rem; }
+.mini-anio { border: 2px solid transparent; border-radius: 8px; padding: .15rem; background: var(--fondo); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: .15rem; font: inherit; color: var(--texto); }
+.mini-anio.activa { border-color: var(--verde); background: var(--verde-claro); }
+.mini-anio img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 6px; display: block; }
+.mini-anio span { font-size: .66rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.esp-caja { margin: .55rem 0 0; }
+svg.grafico-esp { width: 100%; height: auto; display: block; }
+svg.grafico-esp .base { stroke: var(--borde); }
+svg.grafico-esp .cero { stroke: var(--borde); stroke-dasharray: 3 3; }
+svg.grafico-esp .trazo-ndvi { fill: none; stroke: var(--verde); stroke-width: 2; }
+svg.grafico-esp .trazo-bsi { fill: none; stroke: var(--tierra); stroke-width: 2; stroke-dasharray: 4 2; }
+svg.grafico-esp .pt-ndvi { fill: var(--verde); }
+svg.grafico-esp .pt-bsi { fill: var(--tierra); }
+svg.grafico-esp text.eje { font-size: 10px; text-anchor: middle; fill: var(--texto); font-variant-numeric: tabular-nums; }
+svg.grafico-esp text.mes { font-size: 9px; text-anchor: middle; fill: var(--suave); }
+.esp-leyenda { display: flex; flex-wrap: wrap; gap: .25rem .8rem; font-size: .72rem; color: var(--suave); margin-top: .25rem; font-variant-numeric: tabular-nums; }
+.esp-leyenda i { display: inline-block; width: 14px; height: 0; border-top: 2.5px solid; margin-right: .3rem; vertical-align: 3px; }
+.esp-leyenda .m-ndvi { border-color: var(--verde); }
+.esp-leyenda .m-bsi { border-color: var(--tierra); border-top-style: dashed; }
