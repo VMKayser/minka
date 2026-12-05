@@ -10,7 +10,17 @@ Los contornos dibujados a mano son la **referencia** contra la cual se mide la I
 
 San Ignacio de Velasco, San José de Chiquitos y Ascensión de Guarayos ya tienen contorno en OpenStreetMap.
 
-## Opción A (recomendada): OpenStreetMap
+## Opción A (recomendada): modo Dibujar en Minka
+
+1. En la web local (pestaña **Territorio**), abre el sitio → **✏️ Dibujar el contorno aquí**.
+2. Mientras dibujas se ocultan el contorno y el área que estimó la IA, para que tu referencia sea independiente.
+3. Haz clic en el borde del botadero, punto por punto. Retroceso deshace un punto y Esc sale.
+4. **Año de la imagen:** la web lee la fecha de la foto Esri en ese punto y propone el año Sentinel-2 más cercano. Puedes cambiar el fondo a **Sentinel-2 del año** para comprobar que lo que dibujaste también se ve ahí.
+5. Marca **"Estoy seguro de que esto es el botadero"** y guarda. Si dudas, no lo guardes.
+6. El contorno queda en `data/referencia/poligonos_equipo.geojson`. Si te equivocas, **Volver a dibujar** lo reemplaza y **Borrar** lo quita.
+7. Cuando termines, avisa para correr `scripts/evaluar_territorio.py` y subir el archivo al repo.
+
+## Opción B: OpenStreetMap
 
 Dibujar sobre la imagen Esri en el editor de OSM está permitido, y el contorno queda público con licencia ODbL.
 
@@ -27,7 +37,7 @@ Dibujar sobre la imagen Esri en el editor de OSM está permitido, y el contorno 
 
 **Nunca subas a OSM los contornos que genera la IA.** OSM no acepta datos generados automáticamente sin revisión, y además dejarían de servir como referencia independiente.
 
-## Opción B: privada (sin publicar)
+## Opción C: geojson.io (sin publicar)
 
 1. Abre https://geojson.io, busca el sitio y dibuja el polígono sobre la imagen satelital de fondo.
 2. En cada polígono agrega las propiedades:
