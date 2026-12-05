@@ -1,0 +1,38 @@
+{
+ "nota": "Solo plantas de compostaje reales de Santa Cruz de la Sierra con fuente publicada. La capacidad sale de las fuentes citadas; el material disponible para mezclar lo reporta cada planta en Minka y no se inventa.",
+ "plantas": [
+  {
+   "id": "jardin-botanico",
+   "nombre": "Planta municipal de compostaje del Jardín Botánico",
+   "operador": "Jardín Botánico Municipal, con EMACRUZ y la cooperación Ciudades Circulares (Swisscontact)",
+   "lat": -17.77793,
+   "lon": -63.06546,
+   "ubicacion_fuente": "Centro del Jardín Botánico Municipal en OpenStreetMap (way/351253055). La ubicación exacta de la planta dentro del jardín no está publicada.",
+   "metodo": "Compostaje con aireación forzada",
+   "recibe": "Residuos orgánicos de los mercados Antiguo y Nuevo Abasto, transportados por EMACRUZ",
+   "capacidad_kg_dia": 7000,
+   "operando_kg_dia": 4000,
+   "capacidad_nota": "Capacidad de hasta 7 t/día; empezó trabajando con 4 t/día. Capacidad libre = 7 − 4 = 3 t/día.",
+   "fuentes": [
+    {"dato": "Capacidad de hasta 7 t/día; inicialmente 4 t/día; residuos de mercados con apoyo logístico de EMACRUZ", "medio": "El Mundo", "fecha": "2026-04-19", "url": "https://elmundo.com.bo/planta-municipal-de-compostaje-procesara-7-toneladas-de-residuos/"},
+    {"dato": "Primera planta municipal con aireación forzada; residuos de los mercados Antiguo y Nuevo Abasto desde abril de 2026; compost para áreas verdes", "medio": "Swisscontact", "fecha": "2026-05-14", "url": "https://www.swisscontact.org/es/noticias/un-nuevo-rumbo-para-los-residuos-organicos-santa-cruz-inaugura-su-planta-de-compostaje"}
+   ]
+  },
+  {
+   "id": "composteras-nuevo-abasto",
+   "nombre": "Composteras del Mercado Nuevo Abasto",
+   "operador": "Colectivo Semilla Urbana, con Ciudades Circulares, EMACRUZ y capacitación de Ecofractal",
+   "lat": -17.849799,
+   "lon": -63.230953,
+   "ubicacion_fuente": "Mercado Abasto Sud (Nuevo Abasto) en OpenStreetMap (way/540861435).",
+   "metodo": "Siete composteras en el mercado",
+   "recibe": "Residuos orgánicos del propio mercado",
+   "capacidad_kg_dia": 150,
+   "operando_kg_dia": null,
+   "capacidad_nota": "Estimada a partir de la fuente: una compostera cargada con ~750 kg dio ~250 kg de compost (rendimiento 1/3); con las siete se proyectan 1.500 kg de compost al mes, es decir ~4.500 kg de residuo al mes ≈ 150 kg/día. No se publica cuánto está ocupado.",
+   "fuentes": [
+    {"dato": "Siete composteras; primera cosecha de más de 250 kg de compost con una carga de ~750 kg; proyección de 1.500 kg de compost al mes; el mercado genera más de 20 t/día de residuos orgánicos", "medio": "Swisscontact", "fecha": "2026-04-28", "url": "https://www.swisscontact.org/es/noticias/nace-una-alternativa-sostenible-para-la-gestion-y-aprovechamiento-de-los-residuos-organicos"}
+   ]
+  }
+ ]
+}
