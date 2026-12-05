@@ -1,0 +1,545 @@
+{
+ "error_area_mediano_pct": 30.864197530864196,
+ "nota": "Tendencia estimada por IA; validar con el técnico.",
+ "sitios": {
+  "santa-cruz-ascension-de-guarayos": {
+   "municipio": "Ascensión de Guarayos",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 3.06,
+    "2020": 1.35,
+    "2022": 2.26,
+    "2024": 6.06,
+    "2026": 4.4
+   }
+  },
+  "santa-cruz-buena-vista": {
+   "municipio": "Buena Vista",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 0.32,
+    "2020": 0.83,
+    "2022": 0.69,
+    "2024": 1.43,
+    "2026": 0.33
+   }
+  },
+  "santa-cruz-cabezas": {
+   "municipio": "Cabezas",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 0.59,
+    "2020": 0.16,
+    "2022": 0.4,
+    "2024": 0.0,
+    "2026": 0.0
+   }
+  },
+  "santa-cruz-camiri": {
+   "municipio": "Camiri",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 1.55,
+    "2020": 1.83,
+    "2022": 3.22,
+    "2024": 2.59,
+    "2026": 2.26
+   }
+  },
+  "santa-cruz-carmen-rivero-torrez": {
+   "municipio": "Carmen Rivero Torrez",
+   "tipo": "C",
+   "area_ha_por_anio": {
+    "2018": 0.0,
+    "2020": 0.0,
+    "2022": 0.0,
+    "2024": 0.0,
+    "2026": 0.0
+   }
+  },
+  "santa-cruz-charagua": {
+   "municipio": "Charagua",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 0.0,
+    "2020": 0.21,
+    "2022": 0.27,
+    "2024": 1.87,
+    "2026": 0.61
+   }
+  },
+  "santa-cruz-comarapa": {
+   "municipio": "Comarapa",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 0.87,
+    "2020": 3.58,
+    "2022": 3.92,
+    "2024": 0.0,
+    "2026": 2.59
+   }
+  },
+  "santa-cruz-concepcion": {
+   "municipio": "Concepcion",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 8.78,
+    "2020": 11.29,
+    "2022": 10.12,
+    "2024": 12.49,
+    "2026": 3.81
+   }
+  },
+  "santa-cruz-colpa-belgica": {
+   "municipio": "Colpa Belgica",
+   "tipo": "C",
+   "area_ha_por_anio": {
+    "2018": 224.79,
+    "2020": 80.3,
+    "2022": 88.34,
+    "2024": 227.41,
+    "2026": 87.06
+   }
+  },
+  "santa-cruz-cotoca": {
+   "municipio": "Cotoca",
+   "tipo": "A",
+   "area_ha_por_anio": {
+    "2018": 0.0,
+    "2020": 0.88,
+    "2022": 1.18,
+    "2024": 1.07,
+    "2026": 0.37
+   }
+  },
+  "santa-cruz-cuatro-canadas": {
+   "municipio": "Cuatro Cañadas",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 1.11,
+    "2020": 1.44,
+    "2022": 2.47,
+    "2024": 1.56,
+    "2026": 1.1
+   }
+  },
+  "santa-cruz-el-puente": {
+   "municipio": "El Puente",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 0.73,
+    "2020": 0.55,
+    "2022": 2.51,
+    "2024": 1.29,
+    "2026": 1.5
+   }
+  },
+  "santa-cruz-el-torno": {
+   "municipio": "El Torno",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 0.0,
+    "2020": 0.0,
+    "2022": 0.16,
+    "2024": 0.44,
+    "2026": 0.4
+   }
+  },
+  "santa-cruz-el-trigal": {
+   "municipio": "El Trigal",
+   "tipo": "C",
+   "area_ha_por_anio": {
+    "2018": 0.0,
+    "2020": 0.0,
+    "2022": 0.41,
+    "2024": 0.67,
+    "2026": 0.0
+   }
+  },
+  "santa-cruz-general-saavedra": {
+   "municipio": "General Saavedra",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 0.98,
+    "2020": 5.49,
+    "2022": 9.34,
+    "2024": 3.38,
+    "2026": 4.21
+   }
+  },
+  "santa-cruz-kereimba-iyaambae-gutierrez": {
+   "municipio": "Kereimba Iyaambae (Gutierrez)",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 0.0,
+    "2020": 0.0,
+    "2022": 0.0,
+    "2024": 0.0,
+    "2026": 0.0
+   }
+  },
+  "santa-cruz-la-guardia": {
+   "municipio": "La Guardia",
+   "tipo": "A",
+   "area_ha_por_anio": {
+    "2018": 0.48,
+    "2020": 2.3,
+    "2022": 2.4,
+    "2024": 2.63,
+    "2026": 4.8
+   }
+  },
+  "santa-cruz-mairana": {
+   "municipio": "Mairana",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 0.15,
+    "2020": 0.0,
+    "2022": 0.0,
+    "2024": 0.0,
+    "2026": 0.18
+   }
+  },
+  "santa-cruz-mineros": {
+   "municipio": "Mineros",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 767.51,
+    "2020": 705.94,
+    "2022": 513.84,
+    "2024": 852.84,
+    "2026": 755.31
+   }
+  },
+  "santa-cruz-montero": {
+   "municipio": "Montero",
+   "tipo": "A",
+   "area_ha_por_anio": {
+    "2018": 3.3,
+    "2020": 8.36,
+    "2022": 8.69,
+    "2024": 8.0,
+    "2026": 7.45
+   }
+  },
+  "santa-cruz-moro-moro": {
+   "municipio": "Moro Moro",
+   "tipo": "C",
+   "area_ha_por_anio": {
+    "2018": 0.95,
+    "2020": 0.0,
+    "2022": 2.38,
+    "2024": 1.69,
+    "2026": 0.42
+   }
+  },
+  "santa-cruz-okinawa-uno": {
+   "municipio": "Okinawa Uno",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 276.15,
+    "2020": 1.36,
+    "2022": 0.92,
+    "2024": 0.85,
+    "2026": 113.24
+   }
+  },
+  "santa-cruz-pailon": {
+   "municipio": "Pailón",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 1.16,
+    "2020": 1.05,
+    "2022": 2.41,
+    "2024": 1.43,
+    "2026": 2.27
+   }
+  },
+  "santa-cruz-pampa-grande": {
+   "municipio": "Pampa Grande",
+   "tipo": "C",
+   "area_ha_por_anio": {
+    "2018": 3.75,
+    "2020": 4.12,
+    "2022": 8.94,
+    "2024": 7.65,
+    "2026": 6.41
+   }
+  },
+  "santa-cruz-portachuelo": {
+   "municipio": "Portachuelo",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 4.93,
+    "2020": 1.77,
+    "2022": 1.63,
+    "2024": 4.26,
+    "2026": 1.59
+   }
+  },
+  "santa-cruz-postrer-valle": {
+   "municipio": "Postrer Valle",
+   "tipo": "R",
+   "area_ha_por_anio": {
+    "2018": 0.15,
+    "2020": 0.31,
+    "2022": 0.41,
+    "2024": 0.48,
+    "2026": 0.38
+   }
+  },
+  "santa-cruz-pucara": {
+   "municipio": "Pucara",
+   "tipo": "C",
+   "area_ha_por_anio": {
+    "2018": 0.0,
+    "2020": 0.0,
+    "2022": 0.0,
+    "2024": 0.0,
+    "2026": 0.0
+   }
+  },
+  "santa-cruz-puerto-quijarro": {
+   "municipio": "Puerto Quijarro",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 3.77,
+    "2020": 10.8,
+    "2022": 5.64,
+    "2024": 10.9,
+    "2026": 3.03
+   }
+  },
+  "santa-cruz-puerto-suarez": {
+   "municipio": "Puerto Suarez",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 0.25,
+    "2020": 19.7,
+    "2022": 0.0,
+    "2024": 0.0,
+    "2026": 0.0
+   }
+  },
+  "santa-cruz-quirusillas": {
+   "municipio": "Quirusillas",
+   "tipo": "C",
+   "area_ha_por_anio": {
+    "2018": 0.0,
+    "2020": 0.0,
+    "2022": 0.0,
+    "2024": 0.0,
+    "2026": 0.0
+   }
+  },
+  "santa-cruz-robore": {
+   "municipio": "Robore",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 0.62,
+    "2020": 0.88,
+    "2022": 0.72,
+    "2024": 0.97,
+    "2026": 1.38
+   }
+  },
+  "santa-cruz-saipina": {
+   "municipio": "Saipina",
+   "tipo": "C",
+   "area_ha_por_anio": {
+    "2018": 3.57,
+    "2020": 9.41,
+    "2022": 3.68,
+    "2024": 0.0,
+    "2026": 2.68
+   }
+  },
+  "santa-cruz-samaipata": {
+   "municipio": "Samaipata",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 2.01,
+    "2020": 1.32,
+    "2022": 1.65,
+    "2024": 1.99,
+    "2026": 2.39
+   }
+  },
+  "santa-cruz-san-antonio-de-lomerio": {
+   "municipio": "San Antonio de Lomerío",
+   "tipo": "C",
+   "area_ha_por_anio": {
+    "2018": 0.0,
+    "2020": 0.0,
+    "2022": 0.0,
+    "2024": 2.03,
+    "2026": 0.19
+   }
+  },
+  "santa-cruz-san-carlos": {
+   "municipio": "San Carlos",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 1.63,
+    "2020": 0.77,
+    "2022": 1.72,
+    "2024": 2.73,
+    "2026": 1.1
+   }
+  },
+  "santa-cruz-san-juan-de-yapacani": {
+   "municipio": "San Juan de Yapacani",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 0.34,
+    "2020": 1.09,
+    "2022": 0.46,
+    "2024": 0.0,
+    "2026": 0.41
+   }
+  },
+  "santa-cruz-san-ignacio-de-velasco": {
+   "municipio": "San Ignacio de Velasco",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 3.1,
+    "2020": 1.46,
+    "2022": 4.15,
+    "2024": 3.64,
+    "2026": 3.37
+   }
+  },
+  "santa-cruz-san-javier": {
+   "municipio": "San Javier",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 3.59,
+    "2020": 2.89,
+    "2022": 1.57,
+    "2024": 1.81,
+    "2026": 1.13
+   }
+  },
+  "santa-cruz-san-jose-de-chiquitos": {
+   "municipio": "San José de Chiquitos",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 0.42,
+    "2020": 3.54,
+    "2022": 4.32,
+    "2024": 4.89,
+    "2026": 4.55
+   }
+  },
+  "santa-cruz-san-julian": {
+   "municipio": "San Julián",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 1.67,
+    "2020": 2.3,
+    "2022": 2.95,
+    "2024": 2.07,
+    "2026": 0.65
+   }
+  },
+  "santa-cruz-san-matias": {
+   "municipio": "San Matías",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 0.0,
+    "2020": 0.0,
+    "2022": 0.0,
+    "2024": 0.79,
+    "2026": 0.0
+   }
+  },
+  "santa-cruz-san-miguel-de-velasco": {
+   "municipio": "San Miguel de Velasco",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 0.0,
+    "2020": 0.0,
+    "2022": 0.4,
+    "2024": 0.16,
+    "2026": 0.21
+   }
+  },
+  "santa-cruz-san-pedro": {
+   "municipio": "San Pedro",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 5.34,
+    "2020": 16.83,
+    "2022": 2.08,
+    "2024": 1.87,
+    "2026": 16.54
+   }
+  },
+  "santa-cruz-san-rafael-de-velasco": {
+   "municipio": "San Rafael de Velasco",
+   "tipo": "C",
+   "area_ha_por_anio": {
+    "2018": 0.0,
+    "2020": 0.0,
+    "2022": 0.0,
+    "2024": 0.38,
+    "2026": 0.22
+   }
+  },
+  "santa-cruz-san-ramon": {
+   "municipio": "San Ramón",
+   "tipo": "C",
+   "area_ha_por_anio": {
+    "2018": 3.97,
+    "2020": 4.33,
+    "2022": 2.35,
+    "2024": 2.08,
+    "2026": 0.55
+   }
+  },
+  "santa-cruz-santa-rosa-del-sara": {
+   "municipio": "Santa Rosa del Sara",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 1.61,
+    "2020": 2.17,
+    "2022": 2.02,
+    "2024": 2.26,
+    "2026": 1.26
+   }
+  },
+  "santa-cruz-urubicha": {
+   "municipio": "Urubichá",
+   "tipo": "C",
+   "area_ha_por_anio": {
+    "2018": 767.91,
+    "2020": 682.25,
+    "2022": 514.5,
+    "2024": 857.43,
+    "2026": 783.06
+   }
+  },
+  "santa-cruz-valle-grande": {
+   "municipio": "Valle Grande",
+   "tipo": "B",
+   "area_ha_por_anio": {
+    "2018": 2.53,
+    "2020": 1.59,
+    "2022": 3.1,
+    "2024": 2.46,
+    "2026": 2.56
+   }
+  },
+  "santa-cruz-warnes": {
+   "municipio": "Warnes",
+   "tipo": "A",
+   "area_ha_por_anio": {
+    "2018": 6.15,
+    "2020": 7.66,
+    "2022": 7.17,
+    "2024": 10.76,
+    "2026": 12.1
+   }
+  }
+ }
+}

@@ -1,0 +1,78 @@
+{
+ "por_sitio": [
+  {
+   "sitio_id": "santa-cruz-san-ignacio-de-velasco",
+   "nombre": "San Ignacio de Velasco",
+   "anio": 2024,
+   "area_ref_ha": 3.24,
+   "area_umbral_ha": 2.4,
+   "area_rf_ha": 2.24,
+   "iou_umbral": 0.5,
+   "iou_rf": 0.5702005730659025,
+   "error_area_pct_umbral": 25.925925925925934,
+   "error_area_pct_rf": 30.864197530864196,
+   "umbral": {
+    "bsi": -0.25,
+    "ndvi": 0.25
+   }
+  },
+  {
+   "sitio_id": "santa-cruz-san-jose-de-chiquitos",
+   "nombre": "San José de Chiquitos",
+   "anio": 2024,
+   "area_ref_ha": 2.64,
+   "area_umbral_ha": 49.370000000000005,
+   "area_rf_ha": 3.21,
+   "iou_umbral": 0.0313305572080111,
+   "iou_rf": 0.38954869358669836,
+   "error_area_pct_umbral": 1770.0757575757577,
+   "error_area_pct_rf": 21.590909090909083,
+   "umbral": {
+    "bsi": -0.25,
+    "ndvi": 0.3
+   }
+  },
+  {
+   "sitio_id": "santa-cruz-ascension-de-guarayos",
+   "nombre": "Ascensión de Guarayos",
+   "anio": 2024,
+   "area_ref_ha": 5.32,
+   "area_umbral_ha": 31.53,
+   "area_rf_ha": 8.13,
+   "iou_umbral": 0.10362383947289608,
+   "iou_rf": 0.3780737704918033,
+   "error_area_pct_umbral": 492.6691729323308,
+   "error_area_pct_rf": 52.819548872180455,
+   "umbral": {
+    "bsi": -0.25,
+    "ndvi": 0.25
+   }
+  }
+ ],
+ "resumen": {
+  "n_sitios": 3,
+  "iou_mediana_umbral": 0.10362383947289608,
+  "iou_mediana_rf": 0.38954869358669836,
+  "error_area_mediano_pct_umbral": 492.6691729323308,
+  "error_area_mediano_pct_rf": 30.864197530864196,
+  "sitios_donde_gana_rf": 3,
+  "sitios_donde_gana_umbral": 0,
+  "diferencia_iou_mediana": 0.27444993101890724,
+  "ic95_diferencia_iou": [
+   0.07020057306590255,
+   0.35821813637868727
+  ],
+  "wilcoxon_p": null,
+  "nota": "Con menos de 6 sitios no se puede afirmar una diferencia estadística: es prueba del pipeline."
+ },
+ "descartadas": [
+  {
+   "ref": "way/503527637",
+   "motivo": "0.09 ha, menos de 0.5 ha"
+  },
+  {
+   "ref": "way/1434493095",
+   "motivo": "a 21,568 m del sitio más cercano"
+  }
+ ]
+}
