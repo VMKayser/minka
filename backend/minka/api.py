@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from minka.conecta import Lote, asignar, cargar_plantas
+from minka.conecta import Lote, asignar, cargar_plantas, cargar_rutas
 from minka.mezcla import MATERIALES, Disponible, Rangos, escenario_demo, optimizar, receta_fija
 from minka.territorio.dibujo import router as router_dibujo
 from minka.territorio.sitios import RAIZ, cargar_sitios, como_geojson
@@ -131,6 +131,7 @@ class LoteIn(BaseModel):
     lat: float = Field(ge=-90, le=90)
     lon: float = Field(ge=-180, le=180)
     origen: str = ""
+    origen_id: str = ""
 
 
 class EntregaIn(BaseModel):
@@ -178,6 +179,17 @@ def _guardar_registro() -> None:
 ENTREGAS, REPORTES = _cargar_registro()
 
 
+RUTAS_OSRM = RAIZ / "data" / "conecta" / "rutas_osrm.json"
+_RUTAS: dict | None = None
+
+
+def rutas_osrm() -> dict:
+    global _RUTAS
+    if not _RUTAS:
+        _RUTAS = cargar_rutas(RUTAS_OSRM)
+    return _RUTAS
+
+
 def plantas_de_hoy():
     plantas, nota = cargar_plantas(PLANTAS)
     for p in plantas:
@@ -221,7 +233,7 @@ def conecta_asignar(lote: LoteIn) -> dict:
     if lote.material not in MATERIALES:
         raise HTTPException(422, f"Material desconocido: {lote.material}")
     plantas, _ = plantas_de_hoy()
-    return asignar(Lote(**lote.model_dump()), plantas)
+    return asignar(Lote(**lote.model_dump()), plantas, rutas=rutas_osrm())
 
 
 @app.get("/api/conecta/entregas")

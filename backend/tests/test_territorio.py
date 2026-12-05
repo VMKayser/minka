@@ -114,3 +114,18 @@ def test_motivo_revision_marca_series_no_confiables():
     assert "bruscamente" in motivo_revision({2018: 5.3, 2020: 16.8, 2022: 2.1, 2024: 1.9, 2026: 16.5})
     # Montero: un solo salto (2018→2020) se acepta
     assert motivo_revision({2018: 3.3, 2020: 8.4, 2022: 8.7, 2024: 8.0, 2026: 7.5}) is None
+
+
+def test_contexto_agrega_cinco_capas_y_respeta_los_huecos():
+    import numpy as np
+
+    from minka.territorio.indices import caracteristicas, con_contexto
+
+    rng = np.random.default_rng(0)
+    bandas = rng.uniform(0.01, 0.4, (6, 40, 40)).astype("float32")
+    bandas[:, 0, 0] = np.nan
+    X = caracteristicas(bandas)
+    Xc = con_contexto(X)
+    assert Xc.shape == (18, 40, 40)
+    assert np.isnan(Xc[:, 0, 0]).all()
+    assert np.isfinite(Xc[:, 5:35, 5:35]).all()

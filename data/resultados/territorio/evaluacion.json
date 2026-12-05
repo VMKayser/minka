@@ -6,11 +6,11 @@
    "anio": 2024,
    "area_ref_ha": 3.24,
    "area_umbral_ha": 2.4,
-   "area_rf_ha": 2.24,
+   "area_rf_ha": 2.57,
    "iou_umbral": 0.5,
-   "iou_rf": 0.5702005730659025,
+   "iou_rf": 0.6505681818181818,
    "error_area_pct_umbral": 25.925925925925934,
-   "error_area_pct_rf": 30.864197530864196,
+   "error_area_pct_rf": 20.679012345679023,
    "umbral": {
     "bsi": -0.25,
     "ndvi": 0.25
@@ -22,11 +22,11 @@
    "anio": 2024,
    "area_ref_ha": 2.64,
    "area_umbral_ha": 49.370000000000005,
-   "area_rf_ha": 3.21,
+   "area_rf_ha": 3.08,
    "iou_umbral": 0.0313305572080111,
-   "iou_rf": 0.38954869358669836,
+   "iou_rf": 0.375,
    "error_area_pct_umbral": 1770.0757575757577,
-   "error_area_pct_rf": 21.590909090909083,
+   "error_area_pct_rf": 16.666666666666664,
    "umbral": {
     "bsi": -0.25,
     "ndvi": 0.3
@@ -38,11 +38,27 @@
    "anio": 2024,
    "area_ref_ha": 5.32,
    "area_umbral_ha": 31.53,
-   "area_rf_ha": 8.13,
+   "area_rf_ha": 2.45,
    "iou_umbral": 0.10362383947289608,
-   "iou_rf": 0.3780737704918033,
+   "iou_rf": 0.3489583333333333,
    "error_area_pct_umbral": 492.6691729323308,
-   "error_area_pct_rf": 52.819548872180455,
+   "error_area_pct_rf": 53.94736842105263,
+   "umbral": {
+    "bsi": -0.25,
+    "ndvi": 0.25
+   }
+  },
+  {
+   "sitio_id": "santa-cruz-warnes",
+   "nombre": "Warnes",
+   "anio": 2024,
+   "area_ref_ha": 9.82,
+   "area_umbral_ha": 6.8,
+   "area_rf_ha": 10.76,
+   "iou_umbral": 0.6342182890855457,
+   "iou_rf": 0.8100263852242744,
+   "error_area_pct_umbral": 30.753564154786154,
+   "error_area_pct_rf": 9.572301425661909,
    "umbral": {
     "bsi": -0.25,
     "ndvi": 0.25
@@ -50,20 +66,34 @@
   }
  ],
  "resumen": {
-  "n_sitios": 3,
-  "iou_mediana_umbral": 0.10362383947289608,
-  "iou_mediana_rf": 0.38954869358669836,
-  "error_area_mediano_pct_umbral": 492.6691729323308,
-  "error_area_mediano_pct_rf": 30.864197530864196,
-  "sitios_donde_gana_rf": 3,
+  "n_sitios": 4,
+  "iou_mediana_umbral": 0.30181191973644805,
+  "iou_mediana_rf": 0.5127840909090908,
+  "error_area_mediano_pct_umbral": 261.7113685435585,
+  "error_area_mediano_pct_rf": 18.672839506172842,
+  "sitios_donde_gana_rf": 4,
   "sitios_donde_gana_umbral": 0,
-  "diferencia_iou_mediana": 0.27444993101890724,
+  "diferencia_iou_mediana": 0.210571294999583,
   "ic95_diferencia_iou": [
-   0.07020057306590255,
-   0.35821813637868727
+   0.15056818181818177,
+   0.3436694427919889
   ],
   "wilcoxon_p": null,
   "nota": "Con menos de 6 sitios no se puede afirmar una diferencia estadística: es prueba del pipeline."
+ },
+ "comparacion_modelos": {
+  "regla": "RF + contexto reemplaza al RF solo si mejora la IoU mediana y gana en más de la mitad de los sitios (fijada antes de evaluar; misma validación dejando un sitio fuera)",
+  "rf": {
+   "iou_mediana": 0.5127840909090908,
+   "error_area_mediano_pct": 18.672839506172842
+  },
+  "rf_contexto": {
+   "iou_mediana": 0.5212192298318303,
+   "error_area_mediano_pct": 35.61307519640853,
+   "sitios_donde_gana_al_rf": 2
+  },
+  "n_sitios": 4,
+  "modelo_usado": "rf"
  },
  "descartadas": [
   {

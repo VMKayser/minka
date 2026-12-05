@@ -19,6 +19,7 @@ Uso: backend/.venv/bin/python scripts/evaluar_territorio.py
 
 import json
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -27,7 +28,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "backend"))
 
 from minka.territorio.imagenes import esquinas_lonlat, estiramiento, jpeg, rgb_uint8  # noqa: E402
-from minka.territorio.indices import caracteristicas  # noqa: E402
+from minka.territorio.indices import caracteristicas, con_contexto  # noqa: E402
 from minka.territorio.segmentacion import (  # noqa: E402
     Chip,
     area_ha,
@@ -151,6 +152,36 @@ def main():
 
     SALIDA.mkdir(parents=True, exist_ok=True)
     ev = evaluar(chips)
+    # Variante con contexto del vecindario. Regla fijada ANTES de ver resultados: reemplaza al RF actual
+    # solo si mejora la IoU mediana y gana en más de la mitad de los sitios, con la misma validación
+    # (dejando un sitio fuera). Se reportan los dos.
+    chips_ctx = [replace(c, X=con_contexto(c.X)) for c in chips]
+    ev_ctx = evaluar(chips_ctx)
+    iou_base = [f["iou_rf"] for f in ev["por_sitio"]]
+    iou_ctx = [f["iou_rf"] for f in ev_ctx["por_sitio"]]
+    gana = sum(b > a for a, b in zip(iou_base, iou_ctx, strict=True))
+    usar_contexto = float(np.median(iou_ctx)) > float(np.median(iou_base)) and gana > len(chips) / 2
+    comparacion = {
+        "regla": "RF + contexto reemplaza al RF solo si mejora la IoU mediana y gana en más de la mitad"
+        " de los sitios (fijada antes de evaluar; misma validación dejando un sitio fuera)",
+        "rf": {
+            "iou_mediana": float(np.median(iou_base)),
+            "error_area_mediano_pct": ev["resumen"]["error_area_mediano_pct_rf"],
+        },
+        "rf_contexto": {
+            "iou_mediana": float(np.median(iou_ctx)),
+            "error_area_mediano_pct": ev_ctx["resumen"]["error_area_mediano_pct_rf"],
+            "sitios_donde_gana_al_rf": gana,
+        },
+        "n_sitios": len(chips),
+        "modelo_usado": "rf_contexto" if usar_contexto else "rf",
+    }
+    rf, ctx = comparacion["rf"]["iou_mediana"], comparacion["rf_contexto"]["iou_mediana"]
+    print(f"IoU mediana: RF {rf:.3f} · RF + contexto {ctx:.3f} (gana en {gana} de {len(chips)})", end=" ")
+    print(f"→ se usa {comparacion['modelo_usado']}")
+    if usar_contexto:
+        ev, chips = ev_ctx, chips_ctx
+    ev["comparacion_modelos"] = comparacion
     contornos = []
     for fila, c in zip(ev["por_sitio"], chips, strict=True):
         m_u, m_r = fila.pop("_mascaras")
@@ -181,7 +212,7 @@ def main():
     )
     print(f"RF gana en {r['sitios_donde_gana_rf']} de {r['n_sitios']} sitios. {r['nota']}")
 
-    # Crecimiento: modelo entrenado con todas las referencias, aplicado a cada sitio y año.
+    # Crecimiento: modelo elegido, entrenado con todas las referencias, aplicado a cada sitio y año.
     modelo = entrenar_rf(chips)
     crecimiento = {}
     for s in sitios:
@@ -192,6 +223,8 @@ def main():
         serie, escenas = {}, {}
         for anio, d in datos.items():
             c = chip_de(s, anio, d)
+            if usar_contexto:
+                c = replace(c, X=con_contexto(c.X))
             m = mascara_rf(modelo, c)
             serie[anio] = round(area_ha(m), 2)
             escenas[anio] = [e["fecha"] for e in d["escenas"]]
