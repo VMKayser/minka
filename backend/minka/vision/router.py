@@ -27,13 +27,14 @@ def sugerir(foto: FotoIn) -> dict:
         imagen = vision.abrir(foto.imagen)
     except Exception as e:
         raise HTTPException(422, f"No se pudo leer la imagen: {e}") from e
-    sugerencias = vision.sugerir_clip(imagen)
+    sugerencias, modelo = vision.sugerir(imagen)
     return {
         "sugerencias": [
             {"clave": c, "nombre": vision.CLASES[c][0], "probabilidad": round(p, 3)}
             for c, p in sugerencias[:3]
         ],
-        "modelo": f"CLIP {vision.MODELO[0]} ({vision.MODELO[1]})",
+        "posible_plastico": vision.alerta_plastico(dict(sugerencias)),
+        "modelo": f"{modelo} · {vision.MODELO[0]} ({vision.MODELO[1]})",
     }
 
 

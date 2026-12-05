@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import asdict
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
@@ -12,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from minka.conecta import Lote, asignar, cargar_plantas
 from minka.mezcla import MATERIALES, Disponible, Rangos, escenario_demo, optimizar, receta_fija
+from minka.territorio.dibujo import router as router_dibujo
 from minka.territorio.sitios import RAIZ, cargar_sitios, como_geojson
 from minka.vision.router import router as router_vision
 
@@ -23,6 +26,7 @@ MERCADOS = RAIZ / "data" / "conecta" / "mercados_osm.geojson"
 
 app = FastAPI(title="Minka", version="0.1.0")
 app.include_router(router_vision)
+app.include_router(router_dibujo)
 
 
 class DisponibleIn(BaseModel):
@@ -149,9 +153,29 @@ class RecepcionIn(BaseModel):
     kg_recibidos: float = Field(ge=0, le=100_000)
 
 
-# Registros en memoria para la demo; en producción van a una base de datos.
-ENTREGAS: list[dict] = []
-REPORTES: dict[str, dict] = {}
+# Reportes de las plantas y entregas: se guardan en un archivo local (ignorado por git) para que
+# sobrevivan a un reinicio del servidor. En producción irían a una base de datos.
+REGISTRO = Path(os.environ.get("MINKA_REGISTRO_CONECTA", RAIZ / "data" / "conecta" / "registro_local.json"))
+
+
+def _cargar_registro() -> tuple[list[dict], dict[str, dict]]:
+    try:
+        d = json.loads(REGISTRO.read_text(encoding="utf-8"))
+        return list(d.get("entregas", [])), dict(d.get("reportes", {}))
+    except (FileNotFoundError, json.JSONDecodeError):
+        return [], {}
+
+
+def _guardar_registro() -> None:
+    REGISTRO.parent.mkdir(parents=True, exist_ok=True)
+    tmp = REGISTRO.with_suffix(".tmp")
+    tmp.write_text(
+        json.dumps({"entregas": ENTREGAS, "reportes": REPORTES}, ensure_ascii=False, indent=1), "utf-8"
+    )
+    tmp.replace(REGISTRO)
+
+
+ENTREGAS, REPORTES = _cargar_registro()
 
 
 def plantas_de_hoy():
@@ -182,6 +206,7 @@ def conecta_reporte(planta_id: str, reporte: ReporteIn) -> dict:
         "capacidad_libre_kg": reporte.capacidad_libre_kg,
         "stock": {k: v for k, v in reporte.stock.items() if v > 0},
     }
+    _guardar_registro()
     return REPORTES[planta_id]
 
 
@@ -216,6 +241,7 @@ def conecta_registrar(entrega: EntregaIn) -> dict:
         "creada": datetime.now().isoformat(timespec="minutes"),
     }
     ENTREGAS.append(nueva)
+    _guardar_registro()
     return nueva
 
 
@@ -225,6 +251,7 @@ def conecta_recibir(id_entrega: int, recepcion: RecepcionIn) -> dict:
         raise HTTPException(404, "Entrega no encontrada")
     entrega = ENTREGAS[id_entrega - 1]
     entrega.update(estado="recibida", kg_recibidos=recepcion.kg_recibidos)
+    _guardar_registro()
     return entrega
 
 

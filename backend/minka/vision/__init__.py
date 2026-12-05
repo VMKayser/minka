@@ -4,6 +4,11 @@
   compara la foto con descripciones de texto de cada clase.
 - Línea base sin IA: histograma de color de la foto y el promedio más cercano de cada clase
   (se evalúa dejando una foto fuera cada vez).
+- Ajuste (transfer learning, sin entrenar desde cero): una regresión logística sobre las
+  características de CLIP, entrenada con fotos de Commons distintas de las de prueba
+  (scripts/entrenar_vision.py). La web usa el promedio de CLIP sin ajustar y CLIP ajustado,
+  regla fijada antes de ver los resultados.
+- Aviso de plástico: si la probabilidad de "no orgánico" llega a UMBRAL_PLASTICO.
 - La sugerencia nunca se usa sola: en la web la persona confirma o corrige el tipo antes de
   que pase a Conecta y Mezcla.
 """
@@ -12,7 +17,9 @@ from __future__ import annotations
 
 import base64
 import io
+import json
 from functools import lru_cache
+from pathlib import Path
 
 import numpy as np
 
@@ -42,6 +49,8 @@ CLASES: dict[str, tuple[str, list[str]]] = {
     ),
 }
 MODELO = ("ViT-B-32", "laion2b_s34b_b79k")
+SONDA = Path(__file__).resolve().parents[3] / "data" / "resultados" / "vision" / "sonda.json"
+UMBRAL_PLASTICO = 0.10
 
 
 def disponible() -> bool:
@@ -85,18 +94,74 @@ def _clip():
     return modelo, preparar, emb, orden
 
 
-def sugerir_clip(imagen, clases: list[str] | None = None) -> list[tuple[str, float]]:
-    """Probabilidad de cada clase según CLIP, de mayor a menor."""
+def caracteristicas(imagen) -> np.ndarray:
+    """Vector de CLIP de la foto, normalizado (512 valores)."""
     import torch
 
-    modelo, preparar, emb, orden = _clip()
-    idx = [orden.index(c) for c in (clases or orden)]
+    modelo, preparar, _, _ = _clip()
     with torch.no_grad():
         v = modelo.encode_image(preparar(imagen).unsqueeze(0))
         v = v / v.norm(dim=-1, keepdim=True)
-        logits = 100.0 * v @ emb[idx].T
-        p = logits.softmax(dim=-1)[0].tolist()
-    return sorted(zip([orden[i] for i in idx], p, strict=True), key=lambda x: -x[1])
+    return v[0].numpy().astype("float32")
+
+
+def _softmax(z: np.ndarray) -> np.ndarray:
+    z = z - z.max()
+    e = np.exp(z)
+    return e / e.sum()
+
+
+def probs_sin_ajuste(v: np.ndarray) -> dict[str, float]:
+    """CLIP sin entrenamiento propio: similitud con las descripciones de cada clase."""
+    _, _, emb, orden = _clip()
+    return dict(zip(orden, _softmax(100.0 * emb.numpy() @ v).tolist(), strict=True))
+
+
+@lru_cache(maxsize=1)
+def cargar_sonda() -> dict | None:
+    if not SONDA.exists():
+        return None
+    d = json.loads(SONDA.read_text(encoding="utf-8"))
+    return {
+        "clases": d["clases"],
+        "coef": np.array(d["coef"], "float32"),
+        "intercepto": np.array(d["intercepto"]),
+    }
+
+
+def probs_ajustadas(v: np.ndarray, sonda: dict) -> dict[str, float]:
+    """CLIP ajustado: regresión logística entrenada sobre las características de CLIP."""
+    return dict(zip(sonda["clases"], _softmax(sonda["coef"] @ v + sonda["intercepto"]).tolist(), strict=True))
+
+
+def combinar(a: dict[str, float], b: dict[str, float]) -> dict[str, float]:
+    claves = list(CLASES)
+    p = np.array([(a.get(c, 0) + b.get(c, 0)) / 2 for c in claves])
+    return dict(zip(claves, (p / p.sum()).tolist(), strict=True))
+
+
+def sugerir(imagen) -> tuple[list[tuple[str, float]], str]:
+    """Probabilidad de cada clase, de mayor a menor, y qué modelo la dio."""
+    v = caracteristicas(imagen)
+    p = probs_sin_ajuste(v)
+    sonda = cargar_sonda()
+    if sonda:
+        p, modelo = combinar(p, probs_ajustadas(v, sonda)), "CLIP sin ajustar + CLIP ajustado (promedio)"
+    else:
+        modelo = "CLIP sin ajustar"
+    return sorted(p.items(), key=lambda x: -x[1]), modelo
+
+
+def sugerir_clip(imagen, clases: list[str] | None = None) -> list[tuple[str, float]]:
+    """Probabilidad de cada clase según CLIP sin ajustar, de mayor a menor."""
+    p = probs_sin_ajuste(caracteristicas(imagen))
+    claves = clases or list(p)
+    total = sum(p[c] for c in claves)
+    return sorted(((c, p[c] / total) for c in claves), key=lambda x: -x[1])
+
+
+def alerta_plastico(probabilidades: dict[str, float]) -> bool:
+    return probabilidades.get("no_organico", 0.0) >= UMBRAL_PLASTICO
 
 
 # ---------- Línea base sin IA: color ----------

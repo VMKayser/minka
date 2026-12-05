@@ -24,10 +24,16 @@ sys.path.insert(0, str(RAIZ / "backend"))
 from minka.vision import (  # noqa: E402
     CLASES,
     MODELO,
+    UMBRAL_PLASTICO,
+    alerta_plastico,
+    caracteristicas,
+    cargar_sonda,
     centroides,
+    combinar,
     histograma_color,
     metricas,
-    sugerir_clip,
+    probs_ajustadas,
+    probs_sin_ajuste,
     sugerir_color,
 )
 
@@ -44,11 +50,38 @@ def main():
     reales = [f["clase"] for f in fotos]
     imagenes = [Image.open(FOTOS / f["archivo"]).convert("RGB") for f in fotos]
 
-    pred_clip, top3 = [], []
+    sonda = cargar_sonda()
+    probs = {"sin_ajuste": [], "ajustada": [], "combinada": []}
     for img in imagenes:
-        s = sugerir_clip(img)
-        pred_clip.append(s[0][0])
-        top3.append([c for c, _ in s[:3]])
+        v = caracteristicas(img)
+        p0 = probs_sin_ajuste(v)
+        probs["sin_ajuste"].append(p0)
+        if sonda:
+            p1 = probs_ajustadas(v, sonda)
+            probs["ajustada"].append(p1)
+            probs["combinada"].append(combinar(p0, p1))
+
+    def evaluar(lista):
+        orden = [sorted(p.items(), key=lambda x: -x[1]) for p in lista]
+        m = metricas(reales, [o[0][0] for o in orden])
+        m["top3"] = float(np.mean([r in [c for c, _ in o[:3]] for r, o in zip(reales, orden, strict=True)]))
+        return m, [o[0][0] for o in orden]
+
+    m_clip, pred_clip = evaluar(probs["sin_ajuste"])
+    variantes = {"ia": m_clip}
+    if sonda:
+        variantes["ia_ajustada"], _ = evaluar(probs["ajustada"])
+        variantes["ia_combinada"], pred_comb = evaluar(probs["combinada"])
+    usada = probs["combinada"] if sonda else probs["sin_ajuste"]
+    plastico = [alerta_plastico(p) for p in usada]
+    es_plastico = [r == "no_organico" for r in reales]
+    alerta = {
+        "regla": f"probabilidad de no orgánico >= {UMBRAL_PLASTICO:.0%}, fijada antes de evaluar",
+        "plasticos_detectados": sum(a and e for a, e in zip(plastico, es_plastico, strict=True)),
+        "plasticos": sum(es_plastico),
+        "falsas_alarmas": sum(a and not e for a, e in zip(plastico, es_plastico, strict=True)),
+        "organicos": len(reales) - sum(es_plastico),
+    }
 
     vectores = np.stack([histograma_color(img) for img in imagenes])
     pred_color = []
@@ -57,32 +90,42 @@ def main():
         cents = centroides(vectores[resto], [reales[j] for j in resto])
         pred_color.append(sugerir_color(vectores[i], cents))
 
-    m_clip, m_color = metricas(reales, pred_clip), metricas(reales, pred_color)
-    m_clip["top3"] = float(np.mean([r in t for r, t in zip(reales, top3, strict=True)]))
+    m_color = metricas(reales, pred_color)
     resultado = {
         "modelo": f"open_clip {MODELO[0]} ({MODELO[1]}), sin entrenamiento propio",
+        "modelo_en_la_web": "promedio de CLIP sin ajustar y CLIP ajustado" if sonda else "CLIP sin ajustar",
         "linea_base": "Histograma de color HSV y promedio más cercano, dejando una foto fuera",
         "n_fotos": len(fotos),
         "clases_evaluadas": sorted(set(reales)),
         "clases_sin_fotos": sorted(set(CLASES) - set(reales)),
-        "ia": m_clip,
+        **variantes,
         "sin_ia": m_color,
+        "alerta_plastico": alerta,
         "por_foto": [
-            {"archivo": f["archivo"], "clase": r, "clip": pc, "color": po, "pagina": f["pagina"]}
-            for f, r, pc, po in zip(fotos, reales, pred_clip, pred_color, strict=True)
+            {
+                "archivo": f["archivo"],
+                "clase": r,
+                "clip": pc,
+                "combinada": pred_comb[i] if sonda else None,
+                "color": po,
+                "pagina": f["pagina"],
+            }
+            for i, (f, r, pc, po) in enumerate(zip(fotos, reales, pred_clip, pred_color, strict=True))
         ],
         "nota": "Fotos de Wikimedia Commons, no de mercados de Santa Cruz: falta probar con fotos locales.",
     }
     SALIDA.parent.mkdir(parents=True, exist_ok=True)
     SALIDA.write_text(json.dumps(resultado, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"Fotos: {len(fotos)}")
-    print(f"CLIP (IA): acierto {m_clip['acierto']:.0%} · F1 {m_clip['f1_macro']:.2f}", end="")
-    print(f" · entre las 3 primeras {m_clip['top3']:.0%}")
     print(f"Color (sin IA): acierto {m_color['acierto']:.0%} · F1 {m_color['f1_macro']:.2f}")
+    for k, m in variantes.items():
+        print(f"{k:13s}: acierto {m['acierto']:.0%} · F1 {m['f1_macro']:.2f}", end="")
+        print(f" · entre las 3 primeras {m['top3']:.0%}")
+    print(f"Aviso de plástico: {alerta['plasticos_detectados']}/{alerta['plasticos']} plásticos", end="")
+    print(f" · {alerta['falsas_alarmas']}/{alerta['organicos']} falsas alarmas")
     for c in sorted(set(reales)):
-        ok_clip = m_clip["confusion"][c].get(c, 0)
-        ok_color = m_color["confusion"][c].get(c, 0)
-        print(f"  {c:16s} CLIP {ok_clip}/8 · color {ok_color}/8")
+        fila = " · ".join(f"{k} {m['confusion'][c].get(c, 0)}/8" for k, m in variantes.items())
+        print(f"  {c:16s} {fila} · color {m_color['confusion'][c].get(c, 0)}/8")
 
 
 if __name__ == "__main__":
