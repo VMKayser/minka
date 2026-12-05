@@ -62,7 +62,7 @@ El ciclo completo tiene 8 módulos. Siguen el orden del documento técnico del e
 
 | # | Minka | Documento técnico | Responsable | Estado |
 |---|---|---|---|---|
-| 1 | Territorio | BIO TERRA · análisis satelital y planificación territorial | *(completar)* | Pipeline, mapa y evaluación listos; faltan contornos de referencia del equipo |
+| 1 | Territorio | BIO TERRA · análisis satelital y planificación territorial | *(completar)* | Pipeline, imágenes anuales 2018–2026, controles de calidad, mapa rediseñado y evaluación listos; faltan contornos de referencia del equipo |
 | 2 | Visión | BIO VISION · reconocimiento y clasificación de residuos | *(completar)* | Por hacer |
 | 3 | Conecta | BIO MATCH · conexión con composteras | *(completar)* | Reparto entre plantas con Mezcla, API, web y registro de entregas listos; plantas con capacidad y stock de ejemplo |
 | 4 | Mezcla | BIO FORMULA · optimización fisicoquímica de mezclas | *(completar)* | Núcleo, API y web listos |
@@ -150,7 +150,15 @@ Un mercado publica su residuo (dónde, qué y cuántos kg). Para cada planta, **
 
 La prueba `test_minka_nunca_acepta_menos_que_la_planta_mas_cercana` lo verifica en 60 escenarios aleatorios. Los 54 mercados vienen de OpenStreetMap; la ubicación del Jardín Botánico también. **La capacidad y el stock de las plantas son valores de ejemplo**, y tres de las cuatro plantas son hipotéticas, ubicadas junto a botaderos del inventario. Las entregas confirmadas quedan registradas y solo cuentan como desviadas cuando la planta confirma la recepción.
 
-**Estructura del repo:** `backend/` (Python: API, Mezcla, Territorio) · `frontend/` (web sin compilación: HTML, JS y MapLibre) · `data/` (inventario y referencias) · `docs/` · `scripts/` · `.github/` (CI). Cómo trabajamos: [CONTRIBUTING.md](CONTRIBUTING.md).
+**Estructura del repo:** `backend/` (Python: API, Mezcla, Territorio, Conecta) · `frontend/` (web sin compilación: HTML, JS y MapLibre) · `data/` (inventario, referencias, mercados/plantas y resultados) · `docs/` · `scripts/` · `.github/` (CI).
+
+**Documentación del equipo (lectura clave para personas y agentes):**
+- [Documento técnico](docs/documento-tecnico.md) — especificación científica y funcional de los 8 módulos y licencias
+- [Arquitectura y contratos](docs/arquitectura.md) — estructura real, contratos REST y reglas anti-conflicto
+- [Normas de diseño UX/UI](docs/diseno.md) — principios, tokens de color, componentes y accesibilidad
+- [Validación y defensa](docs/validacion.md) — evidencia, baseline sin IA, casos de aceptación y guion de demo
+- [Cómo contribuir](CONTRIBUTING.md) y [Reglas para agentes](AGENTS.md)
+- [Modelo de negocio](docs/modelo-negocio.md) · [Guía de contornos](docs/territorio-dibujo.md) · [Declaración de IA](docs/declaracion-ia.md)
 
 ## 7. Evaluación
 

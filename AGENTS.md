@@ -1,6 +1,13 @@
 # AGENTS.md — reglas para agentes de IA
 
-Este archivo es para cualquier agente que trabaje en el repo: Claude Code, Codex, Gemini, Cursor, Copilot. Leer también [README.md](README.md) (el producto) y [CONTRIBUTING.md](CONTRIBUTING.md) (el flujo de trabajo).
+Este archivo es para cualquier agente que trabaje en el repo: Claude Code, Codex, Gemini, Cursor, Copilot. Antes de escribir código, leer:
+
+- [README.md](README.md) — visión del producto, estado y fuentes autorizadas
+- [docs/documento-tecnico.md](docs/documento-tecnico.md) — especificación científica y funcional de los 8 módulos
+- [docs/arquitectura.md](docs/arquitectura.md) — estructura real del repo, contratos REST y reglas anti-conflicto
+- [docs/diseno.md](docs/diseno.md) — normas UX/UI, tokens de color y accesibilidad
+- [docs/validacion.md](docs/validacion.md) — línea base sin IA, casos de aceptación y mapa a la rúbrica
+- [CONTRIBUTING.md](CONTRIBUTING.md) — ramas, commits, CI y cierre (21:15)
 
 ## Contexto
 
@@ -28,19 +35,19 @@ Minka compite en la Hackathon Nacional 2026, sede Santa Cruz, reto *De la basura
 
 ## Código
 
-- **Backend:** Python 3.12 en `backend/`, paquete `minka`. Nombres en español, como el código existente. Cada módulo va en `backend/minka/<modulo>/`, con pruebas en `backend/tests/` y endpoints en `backend/minka/api.py`.
-- **Frontend:** `frontend/`, sin compilación (HTML + JS + MapLibre por CDN), salvo que el equipo decida migrar.
+- **Backend:** Python 3.12 en `backend/`, paquete `minka`. Nombres en español, como el código existente. Cada módulo nuevo va en `backend/minka/<modulo>/` con su propio `router.py` (`APIRouter` con prefijo `/api/<modulo>`) y sus pruebas en `backend/tests/test_<modulo>.py`, para evitar conflictos en `backend/minka/api.py` y `backend/tests/test_api.py`. Ver [docs/arquitectura.md](docs/arquitectura.md).
+- **Frontend:** `frontend/`, sin compilación (HTML + JS + MapLibre), salvo que el equipo decida migrar. Cada pestaña o módulo nuevo va en su propio archivo `frontend/<modulo>.js` usando los tokens CSS de `frontend/styles.css`.
 - **Diseño:** toda pantalla sigue [docs/diseno.md](docs/diseno.md): una pantalla, una decisión; el número primero; colores solo de los tokens; lo estimado por IA siempre marcado como tal.
 - **Pruebas:** no dependen de la red. Lo que descarga datos va en `scripts/` o en funciones separadas.
-- **Datos pesados:** en `data/raw/` (ignorado por git), descargados por scripts reproducibles.
+- **Datos pesados:** en `data/raw/` (ignorado por git), descargados por scripts reproducibles. El CI bloquea archivos > 5 MB y archivos `.env`.
 - **Secretos:** en `.env` (ignorado), con las variables documentadas en `.env.example`.
-- **Correr local:** `cd backend && uvicorn minka.api:app --reload` → http://localhost:8000
+- **Correr local:** `cd backend && uvicorn minka.api:app --reload` → http://localhost:8000 (Swagger en `/docs`)
 
 ## Módulos
 
 | # | Minka | Documento técnico | Carpeta | Estado |
 |---|---|---|---|---|
-| 1 | Territorio | BIO TERRA | `backend/minka/territorio/` | Pipeline, mapa y evaluación listos; faltan contornos de referencia del equipo |
+| 1 | Territorio | BIO TERRA | `backend/minka/territorio/` | Pipeline, imágenes anuales 2018–2026, controles de calidad, mapa rediseñado y evaluación listos; faltan contornos de referencia del equipo |
 | 2 | Visión | BIO VISION | `backend/minka/vision/` | Por hacer |
 | 3 | Conecta | BIO MATCH | `backend/minka/conecta/` | Reparto entre plantas con Mezcla, API, web y registro de entregas listos; plantas con capacidad y stock de ejemplo |
 | 4 | Mezcla | BIO FORMULA | `backend/minka/mezcla.py` | Núcleo, API y web listos |
