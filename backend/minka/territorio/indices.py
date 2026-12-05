@@ -57,3 +57,27 @@ def caracteristicas(bandas: np.ndarray) -> np.ndarray:
     x = np.stack(capas).astype("float32")
     x[:, ~np.isfinite(bandas).all(axis=0)] = np.nan
     return x
+
+
+def _media_local(x: np.ndarray, tam: int) -> np.ndarray:
+    x = np.nan_to_num(x, nan=float(np.nanmedian(x)) if np.isfinite(x).any() else 0.0)
+    return ndimage.uniform_filter(x, tam)
+
+
+def con_contexto(X: np.ndarray) -> np.ndarray:
+    """Agrega contexto del vecindario a las 13 características: (13, H, W) → (18, H, W).
+
+    Media de BSI y NDVI en ventanas de 7 y 15 píxeles (70 y 150 m) y variación local del BSI (90 m).
+    Un botadero es una mancha grande de suelo removido; un camino o una chacra chica, no.
+    """
+    bsi, ndvi = X[IDX["BSI"]], X[IDX["NDVI"]]
+    extra = [
+        _media_local(bsi, 7),
+        _media_local(bsi, 15),
+        _media_local(ndvi, 7),
+        _media_local(ndvi, 15),
+        _desviacion_local(bsi, 9),
+    ]
+    x = np.concatenate([X, np.stack(extra).astype("float32")])
+    x[:, ~np.isfinite(X).all(axis=0)] = np.nan
+    return x
