@@ -13,14 +13,16 @@ from pydantic import BaseModel, Field
 from minka.conecta import Lote, asignar, cargar_plantas
 from minka.mezcla import MATERIALES, Disponible, Rangos, escenario_demo, optimizar, receta_fija
 from minka.territorio.sitios import RAIZ, cargar_sitios, como_geojson
+from minka.vision.router import router as router_vision
 
 FRONTEND = RAIZ / "frontend"
 REFERENCIA_OSM = RAIZ / "data" / "referencia" / "osm_landfill_santa_cruz.geojson"
 RESULTADOS = RAIZ / "data" / "resultados" / "territorio"
-PLANTAS_DEMO = RAIZ / "data" / "conecta" / "plantas_demo.json"
+PLANTAS = RAIZ / "data" / "conecta" / "plantas.json"
 MERCADOS = RAIZ / "data" / "conecta" / "mercados_osm.geojson"
 
 app = FastAPI(title="Minka", version="0.1.0")
+app.include_router(router_vision)
 
 
 class DisponibleIn(BaseModel):
@@ -75,13 +77,13 @@ def mezcla(datos: MezclaIn) -> dict:
     if datos.receta and all(datos.receta.get(k, 0) > 0 for k in datos.receta):
         if all(k in {d.clave for d in datos.disponibles} for k in datos.receta):
             fija = receta_fija(disponibles, datos.receta, datos.capacidad_kg, rangos)
-    base = fija.aceptado_kg if fija and fija.cumple else 0.0
+    base = fija.aceptado_kg if fija and fija.cumple and fija.aceptado_kg > 0 else None
     return {
         "optimizada": asdict(opt),
         "receta_fija": asdict(fija) if fija else None,
         "rangos": asdict(rangos),
-        "mejora_kg": opt.aceptado_kg - base,
-        "mejora_pct": (opt.aceptado_kg / base - 1) * 100 if base > 0 else None,
+        "mejora_kg": opt.aceptado_kg - base if base is not None else None,
+        "mejora_pct": (opt.aceptado_kg / base - 1) * 100 if base is not None else None,
     }
 
 
@@ -136,18 +138,51 @@ class EntregaIn(BaseModel):
     distancia_km: float = 0
 
 
+class ReporteIn(BaseModel):
+    """Lo que la planta reporta hoy: capacidad libre y material disponible para mezclar (kg)."""
+
+    capacidad_libre_kg: float | None = Field(default=None, ge=0, le=1_000_000)
+    stock: dict[str, float] = Field(default_factory=dict)
+
+
 class RecepcionIn(BaseModel):
     kg_recibidos: float = Field(ge=0, le=100_000)
 
 
-# Registro en memoria para la demo; en producción va a una base de datos.
+# Registros en memoria para la demo; en producción van a una base de datos.
 ENTREGAS: list[dict] = []
+REPORTES: dict[str, dict] = {}
+
+
+def plantas_de_hoy():
+    plantas, nota = cargar_plantas(PLANTAS)
+    for p in plantas:
+        r = REPORTES.get(p.id, {})
+        if r.get("capacidad_libre_kg") is not None:
+            p.capacidad_libre_kg = r["capacidad_libre_kg"]
+        p.stock = dict(r.get("stock", {}))
+    return plantas, nota
 
 
 @app.get("/api/conecta/plantas")
 def conecta_plantas() -> dict:
-    plantas, nota = cargar_plantas(PLANTAS_DEMO)
+    plantas, nota = plantas_de_hoy()
     return {"nota": nota, "plantas": [asdict(p) for p in plantas]}
+
+
+@app.put("/api/conecta/plantas/{planta_id}/reporte")
+def conecta_reporte(planta_id: str, reporte: ReporteIn) -> dict:
+    plantas, _ = cargar_plantas(PLANTAS)
+    if planta_id not in {p.id for p in plantas}:
+        raise HTTPException(404, "Planta no encontrada")
+    desconocidos = [k for k in reporte.stock if k not in MATERIALES]
+    if desconocidos or any(v < 0 for v in reporte.stock.values()):
+        raise HTTPException(422, f"Stock inválido: {', '.join(desconocidos) or 'kg negativos'}")
+    REPORTES[planta_id] = {
+        "capacidad_libre_kg": reporte.capacidad_libre_kg,
+        "stock": {k: v for k, v in reporte.stock.items() if v > 0},
+    }
+    return REPORTES[planta_id]
 
 
 @app.get("/api/conecta/mercados")
@@ -160,7 +195,7 @@ def conecta_mercados() -> dict:
 def conecta_asignar(lote: LoteIn) -> dict:
     if lote.material not in MATERIALES:
         raise HTTPException(422, f"Material desconocido: {lote.material}")
-    plantas, _ = cargar_plantas(PLANTAS_DEMO)
+    plantas, _ = plantas_de_hoy()
     return asignar(Lote(**lote.model_dump()), plantas)
 
 

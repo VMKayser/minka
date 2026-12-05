@@ -1,0 +1,105 @@
+# Validación, Evidencia y Defensa Técnica — Minka
+
+> **Principio rector:** en la Hackathon Nacional 2026, el **1.er criterio de desempate** es *Evidencia de funcionamiento* (Criterio B) y el **2.do** es *Demo funcional de flujo completo* (Criterio A). Toda cifra que aparezca en el README, la web o el pitch debe salir de un script del repositorio o de una fuente citada, usando **exactamente los mismos casos de prueba** para el método sin IA y la solución.
+> **Lectura relacionada:** [Documento técnico](documento-tecnico.md) · [Arquitectura](arquitectura.md) · [Normas de diseño](diseno.md) · [Modelo de negocio](modelo-negocio.md)
+
+---
+
+## 1. Estado actual de la evidencia (corte en `develop`)
+
+| Pregunta de la rúbrica | Evidencia verificada hoy en el repo | Límites y qué falta |
+|---|---|---|
+| **¿Existe oferta y receptor local?** | Swisscontact (2026) documenta `>20 t/día` de orgánicos en Mercado Nuevo Abasto. EMACRUZ (2026) anunció la primera planta municipal en el Jardín Botánico con capacidad de `7 t/día` (`~2 t/día` en fase 1). Inventario Nacional 2025 registra `49` botaderos en Santa Cruz (`668,8 t/día`, `147,9 ha`). | Restar `7` a `20` no mide desperdicio recuperable. En piloto falta confirmar capacidad libre real, logística y personal con el operador. |
+| **¿Mezcla mejora frente a receta fija?** | Escenario reproducible (`python -m minka.mezcla`): con `5 t` de verduras, `2 t` cascarilla, `1 t` hojas secas, `0,8 t` tomate y planta `7 t/día`, pasa de `2.000 kg` (receta fija `100:62:40`, C/N `28,1`, humedad `59,6 %`) a **`2.538 kg`** (`+538 kg`, C/N `30,0`, humedad `60,0 %`, en el borde de ambos rangos). Además, `test_mezcla.py` verifica en **200 escenarios aleatorios** que el optimizador nunca acepta menos que una receta fija válida. | Los perfiles provienen de Cornell Tabla A.1 (no mediciones locales de Santa Cruz). La receta fija de ejemplo es ilustrativa hasta validar la práctica actual de la planta. |
+| **¿Conecta recupera más que enviar todo a la planta más cercana?** | Con las 2 plantas reales con fuente (Jardín Botánico: 7 t/día, opera 4 t/día, [El Mundo 19/04/2026](https://elmundo.com.bo/planta-municipal-de-compostaje-procesara-7-toneladas-de-residuos/); composteras del Nuevo Abasto: ~150 kg/día, estimado con [Swisscontact 28/04/2026](https://www.swisscontact.org/es/noticias/nace-una-alternativa-sostenible-para-la-gestion-y-aprovechamiento-de-los-residuos-organicos)) y **sin reporte de material para mezclar**, un lote de `1.000 kg` de verduras del Antiguo Abasto no puede recibirse. Minka calcula qué falta: el Jardín Botánico lo recibiría entero con `611 kg` de poda y `249 kg` de residuo de tomate. `test_minka_nunca_acepta_menos_que_la_planta_mas_cercana` verifica en **60 escenarios aleatorios** que el reparto nunca recibe menos que mandar todo a la más cercana. | El material para mezclar lo reporta cada planta en la web; Minka no lo inventa. La capacidad viene de prensa y falta confirmarla con el operador. La distancia por carretera se estima como 1,3 veces la línea recta. Con 2 plantas, el reparto aporta poco hasta que se sumen más. |
+| **¿Territorio con IA supera a un método sin IA?** | En `data/resultados/territorio/evaluacion.json` (validación *leave-one-site-out* sobre `n = 3` sitios con polígono humano OSM 2024): **IoU mediana** sube de `0,104` (umbral BSI/NDVI) a **`0,390`** (Random Forest); **error de área mediano** baja de `492,7 %` a **`30,9 %`**. RF gana en IoU en `3/3` sitios (IC 95 % diferencia IoU: `[0,070; 0,358]`). | **Caso adverso reportado:** en San Ignacio de Velasco (`3,24 ha`), el error de área empeoró de `25,9 %` (umbral) a `30,9 %` (RF), aunque mejoró IoU (`0,500 → 0,570`). Con `n = 3` no hay significancia estadística (`wilcoxon_p = null`; exige `n >= 6`). En inferencia de los 49 sitios (2018–2026), **21 de 49** quedan marcados *por revisar* por los controles de calidad. **Prioridad P0:** sumar 12+ contornos dibujados por personas ([territorio-dibujo.md](territorio-dibujo.md)). |
+
+---
+
+## 2. Matriz de comparación justa (Sin IA vs Solución) por módulo
+
+Todo módulo que incorpore un equipo o agente debe implementar su script/prueba comparativa bajo esta tabla:
+
+| Módulo | Línea base sin IA (mismos casos) | Métricas obligatorias | Regla anti-fuga / honestidad |
+|---|---|---|---|
+| **Mezcla** | Receta fija proporcional (`receta_fija`) | kg adicionales factibles, % restricciones cumplidas (`100 %` duras), limitantes explicados | No reportar `%` de mejora si no hay receta fija válida con `aceptado_kg > 0`. |
+| **Territorio (Botaderos)** | Umbral BSI/NDVI ajustado en grilla + área declarada del inventario | IoU mediana, error de área (ha y %), sitios ganados/perdidos, IC 95 % bootstrap, Wilcoxon (`n >= 6`) | **Leave-One-Site-Out (LOSO)** estricto; nunca evaluar sobre sitios vistos al entrenar; reportar casos donde IA pierde y sitios marcados `revisar`. |
+| **Visión** | Selección manual / heurística simple de color | Macro-F1, precisión/recall de contaminantes, tiempo de registro | Evaluar en `20–30` fotos propias locales independientes; baja confianza → confirmación humana obligatoria. |
+| **Conecta** | Enviar todo a la planta más cercana | kg aceptados vs sobrantes al botadero, distancia km, % entregas con recepción confirmada | Nunca acepta menos que la planta más cercana (verificado en 60 escenarios); una entrega `pendiente` no cuenta como aprovechamiento real hasta confirmar recepción. |
+| **Lab** | Curva promedio o cinética sin calibrar | MAE y RMSE de temperatura y humedad, error de pico termófilo | Validación **leave-one-batch-out** (nunca mezclar filas de una misma pila entre train y test); declarar modo `replay` vs `prediction` vs `illustrative`. |
+| **Doctor** | Reglas fijas del manual técnico | Exactitud de hipótesis en casos etiquetados, % citas verificables, tasa de abstención correcta | Cero recomendaciones críticas no verificadas; abstención obligatoria sin pasaje de respaldo. |
+| **Impacto** | Situación base sin intervención | `estimado_kg`, `recibido_kg`, `aprovechado_verificado_kg` separados | Sin doble conteo; descontar agua evaporada, rechazos y aprovechamiento previo. |
+
+---
+
+## 3. Casos de aceptación reproducibles (antes de cada PR y antes de la demo)
+
+Levantar el servidor local desde `backend/`:
+
+```bash
+uvicorn minka.api:app --reload
+```
+
+En otra terminal, verificar el flujo de API:
+
+```bash
+curl -fsS http://localhost:8000/api/salud
+curl -fsS http://localhost:8000/api/mezcla/demo | \
+  curl -fsS -H 'Content-Type: application/json' --data-binary @- http://localhost:8000/api/mezcla
+curl -fsS http://localhost:8000/api/territorio/evaluacion
+```
+
+| Prueba | Qué comprobar | Criterio de aceptación |
+|---|---|---|
+| **Pruebas unitarias e integración** | `cd backend && ruff check . && ruff format --check . && pytest -q` | 100 % verde, sin acceso a internet. |
+| **Sintaxis frontend** | `node --check frontend/app.js` (y cada `frontend/<modulo>.js`) | Salida limpia, código 0. |
+| **Mezcla — cambio de escenario** | Variar `capacidad_kg` o stock de `residuo_tomate` en la web | Se recalculan receta fija y optimizada sobre los mismos datos; `total_kg <= capacidad_kg`; ningún material excede stock; cambia la explicación de limitantes. |
+| **Mezcla — entrada inválida** | Enviar material inexistente (`plastico`) o masa negativa | HTTP `422`, aviso visible en esquina (sin `alert()`), el usuario puede corregir sin perder el formulario. |
+| **Mezcla — escenario inviable** | Dejar solo `verduras` (sin secos) | HTTP `200`, `cumple: false`, `aceptado_kg: 0`, explica exactamente qué falta (no fuerza una receta inválida). |
+| **Territorio — línea de tiempo y controles** | Abrir pestaña Territorio, hacer clic en un sitio con evaluación (p. ej. San José de Chiquitos) y en uno `revisar` (p. ej. Mineros o Colpa Bélgica) | Muestra imagen Sentinel-2 por año (2018–2026), curva de área, capas diferenciadas (referencia / RF / umbral) y etiqueta explícita cuando la serie requiere revisión humana. |
+| **Estado sin internet (offline)** | Desconectar red externa manteniendo `uvicorn` local | Mezcla y los datos/imágenes locales (`/imagenes/*`, `/api/*`) siguen respondiendo. **Atención:** MapLibre hoy viene por CDN (`unpkg.com`) y los tiles base de Esri/OSM requieren red; no reclamar bonus offline total hasta copiar MapLibre a `frontend/vendor/` y probar recarga sin caché. |
+
+---
+
+## 4. Auditoría reproducible de Territorio (IA vs Sin IA)
+
+Para regenerar toda la evidencia satelital después de incorporar nuevos contornos humanos:
+
+```bash
+# 1. Traer contornos nuevos dibujados en OpenStreetMap (si usaron Opción A)
+python3 scripts/actualizar_referencias_osm.py
+
+# 2. Descargar compuestos Sentinel-2 que falten (guarda en data/raw/s2/)
+backend/.venv/bin/python scripts/descargar_sentinel.py
+
+# 3. Reevaluar LOSO (umbral sin IA vs RF) y regenerar resultados + JPEGs anuales
+backend/.venv/bin/python scripts/evaluar_territorio.py
+```
+
+Al revisar `data/resultados/territorio/evaluacion.json`, verificar siempre:
+- cantidad de sitios utilizables (`n_sitios`) y lista de `descartadas` con motivo;
+- que las métricas reportadas en `README.md` coincidan exactamente con `evaluacion.json`;
+- cuántos sitios de `crecimiento.json` quedan marcados `revisar` (hoy `21/49`).
+
+---
+
+## 5. Mapa directo a la Rúbrica Oficial (100 pts + 5 Bonus)
+
+| Criterio (pts) | Qué abrir o mostrar frente al jurado |
+|---|---|
+| **A. Prototipo e Ingeniería (25)** | Demo en vivo en `http://localhost:8000` (15 pts); estructura modular `backend/minka/`, CI en verde, `pytest`, historial de commits continuo sin squash y `docs/arquitectura.md` (10 pts). |
+| **B. IA: Pertinencia, Impl. y Evidencia (25 · 1.er desempate)** | Explicar por qué Mezcla NO usa IA (balance de masas exacto) y Territorio SÍ usa IA (8 pts); pipeline Sentinel-2 + 13 features + RF local sin tokens (12 pts); `evaluacion.json` con LOSO, IC 95 %, Wilcoxon (`n>=6`) y caso adverso de San Ignacio (5 pts). |
+| **C. Problema, Impacto y Validación (20)** | Caso Santa Cruz: 49 botaderos (`668,8 t/día`), Nuevo Abasto (`>20 t/día`), Jardín Botánico (`7 t/día`), cascarilla de arroz (10 pts); supuestos explícitos (`+538 kg/día`, `365 t/año` por t/día adicional, `10 %` de los 4 tipo A = `~6.900 t/año`) y qué NO contamos (10 pts). |
+| **D. Demo y Defensa (10)** | **3 min pitch + 1 min demo + 2 min Q&A.** Todos los integrantes deben poder explicar: dónde usa IA, un caso donde la IA falla, y qué falta validar en campo. |
+| **E. Uso Responsable (10)** | Fuentes con licencia en `README.md` y `data/README.md`, sin Google Maps/Earth ni datos personales, controles `revisar` (`21/49`), `coordenada_dudosa` (Mineros/Urubichá) y supervisión humana en receta y contornos. |
+| **F. Viabilidad y Sostenibilidad (10)** | [docs/modelo-negocio.md](modelo-negocio.md): tabla de costos ($0 datos abiertos, $0 tokens en Mezcla y Territorio, servidor $20–40/mes, Doctor $0,35–14/mes), primeros clientes (cooperación → planta piloto → generadores → Gobernación) y uso de capital semilla. |
+| **Bonus (+5 máx.)** | Modelo satelital local/offline ($0 tokens); para sumar puntos adicionales evaluar empaquetado offline de `frontend/vendor/` (probado sin red) y/o soporte real ES/EN en la UI. |
+
+---
+
+## 6. Guion de ensayo para el minuto de demo (60 segundos)
+
+- **0–15 s · Mezcla (decisión diaria):** Mostrar el escenario precargado del Abasto (`5 t` de verduras, planta `7 t/día`): receta fija acepta `2.000 kg`; Minka Mezcla acepta **`2.538 kg`** cumpliendo C/N y humedad del MMAyA.
+- **15–30 s · Explicabilidad y supervisión humana:** Modificar en vivo el stock de residuo de tomate o capacidad, recalcular al instante y mostrar la lista de limitantes (*"falta nitrógeno"*) que guía la búsqueda de materiales complementarios; recalcar que el operador aprueba la receta.
+- **30–50 s · Territorio (IA satelital + línea de tiempo):** Cambiar a pestaña Territorio, abrir un sitio con evaluación (p. ej. San José de Chiquitos o un tipo A), activar la línea de tiempo Sentinel-2 `2018 → 2026`, mostrar referencia humana (naranja) vs IA (morado) vs umbral sin IA (gris punteado) y la tabla de evaluación LOSO.
+- **50–60 s · Honestidad e incertidumbre:** Señalar un sitio marcado *por revisar* (`21/49` con `n = 3` referencias; coordenada dudosa Mineros/Urubichá) y cerrar distinguiendo **estimación** de **pesaje verificado en planta**.

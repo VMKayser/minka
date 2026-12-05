@@ -5,11 +5,11 @@
 > **Hackathon Nacional 2026** · Sede Santa Cruz de la Sierra · Reto: *De la basura al recurso*
 > *Minka*: trabajo comunitario andino para el bien común. Mercados, plantas de compost, municipios y agricultores cerrando juntos el ciclo de los residuos orgánicos.
 
-**Ayudamos al operador de la planta de compostaje de Santa Cruz a decidir cuánto residuo orgánico de mercado puede aceptar cada día y con qué mezcla de residuos secos locales (cascarilla de arroz, poda) que hoy se queman o se botan.** Lo comprobamos de tres formas:
+**Ayudamos al operador de la planta de compostaje de Santa Cruz a decidir cuánto residuo orgánico de mercado puede recibir cada día y con qué mezcla de residuos secos locales (cascarilla de arroz, poda) que hoy se queman o se botan.** Lo comprobamos así:
 
-- los kg adicionales aceptables frente a una receta fija;
-- una simulación de la pila contrastada con experimentos publicados;
-- la medición satelital de los botaderos del departamento donde replicarlo, contrastada contra polígonos de referencia y frente a un método sin IA.
+- con la misma oferta y los mismos materiales, comparamos lo que la planta recibe con una receta fija y con Minka, sin salir de los rangos de la guía del MMAyA;
+- con plantas reales, comparamos repartir un lote entre ellas frente a mandarlo todo a la más cercana;
+- medimos los botaderos con IA en imágenes satelitales y la contrastamos con contornos dibujados por personas y con un método sin IA.
 
 ---
 
@@ -48,23 +48,25 @@ flowchart LR
   P -->|Impacto| I["kg desviados verificados"]
 ```
 
+**Núcleo de hoy:** Conecta, Mezcla y Territorio (botaderos). **Agregados:** Visión ya funciona dentro de Conecta como sugerencia por foto, evaluada frente a un método sin IA. Lab, Doctor, suelos agrícolas e Impacto se apoyan en el núcleo y los presentamos como hoja de ruta, no como algo que ya funcione.
+
 ### Las tres preguntas de la convocatoria
 
 | | |
 |---|---|
-| **¿Para quién?** | **El operador de la planta de compostaje** (EMACRUZ, Jardín Botánico). Como vista complementaria, el técnico de residuos de la Gobernación decide dónde replicar. |
-| **¿Qué decisión mejora?** | **Cuánto orgánico aceptar hoy y con qué mezcla**, usando los secos locales disponibles. Así se acepta más sin arruinar la pila. |
-| **¿Cómo se sabe que funciona?** | Kg adicionales aceptables con la receta optimizada frente a una receta fija, en los mismos escenarios. Error de la simulación frente a experimentos reales reservados. IoU y error de área de los botaderos frente a un umbral sin IA. |
+| **¿Para quién?** | **El operador de la planta de compostaje** del Jardín Botánico (EMACRUZ), que recibe residuo de los mercados Antiguo y Nuevo Abasto. |
+| **¿Qué decisión mejora?** | **Cuánto residuo húmedo recibir hoy y con qué mezcla de secos**, con lo que la planta tiene ese día. Si no alcanza, Minka dice qué material falta y a qué otra planta puede ir el resto. El operador aprueba cada receta. |
+| **¿Cómo se sabe que funciona?** | **Mezcla:** misma oferta y mismos materiales, receta fija frente a Minka, en un escenario reproducible con perfiles de Cornell. Es ilustrativo: falta repetirlo con lotes pesados en la planta. **IA:** IoU y error de área de los botaderos frente a un umbral sin IA, dejando cada sitio fuera de la prueba. Con 3 sitios de referencia el resultado es exploratorio; el equipo está sumando 12 o más. |
 
 ## 4. Módulos
 
-El ciclo completo tiene 8 módulos. Siguen el orden del documento técnico del equipo (Bioverse AI), del territorio al impacto:
+El ciclo completo tiene 8 módulos, en el orden del documento técnico del equipo (Bioverse AI), del territorio al impacto. **No prometemos los 8 hoy.** El núcleo de la demo es Mezcla, Conecta y Territorio; los demás son agregados que se apoyan en ese núcleo. De los agregados, solo Visión tiene código hoy.
 
 | # | Minka | Documento técnico | Responsable | Estado |
 |---|---|---|---|---|
-| 1 | Territorio | BIO TERRA · análisis satelital y planificación territorial | *(completar)* | Pipeline, mapa y evaluación listos; faltan contornos de referencia del equipo |
-| 2 | Visión | BIO VISION · reconocimiento y clasificación de residuos | *(completar)* | Por hacer |
-| 3 | Conecta | BIO MATCH · conexión con composteras | *(completar)* | Reparto entre plantas con Mezcla, API, web y registro de entregas listos; plantas con capacidad y stock de ejemplo |
+| 1 | Territorio | BIO TERRA · análisis satelital y planificación territorial | *(completar)* | Pipeline, imágenes anuales 2018–2026, controles de calidad, mapa rediseñado y evaluación listos; faltan contornos de referencia del equipo |
+| 2 | Visión | BIO VISION · reconocimiento y clasificación de residuos | *(completar)* | Sugerencia por foto con CLIP (sin entrenamiento propio), confirmación humana en Conecta y evaluación frente a un método por color; falta probar con fotos de mercados locales |
+| 3 | Conecta | BIO MATCH · conexión con composteras | *(completar)* | Reparto entre plantas reales con Mezcla, reporte diario de cada planta, faltantes, API, web y registro de entregas listos |
 | 4 | Mezcla | BIO FORMULA · optimización fisicoquímica de mezclas | *(completar)* | Núcleo, API y web listos |
 | 5 | Lab | BIO TWIN · simulación interactiva en 3D | *(completar)* | Por hacer |
 | 6 | Doctor | BIO DOCTOR · diagnóstico y recuperación de procesos | *(completar)* | Por hacer |
@@ -73,25 +75,26 @@ El ciclo completo tiene 8 módulos. Siguen el orden del documento técnico del e
 
 Detalle de cada módulo:
 
-| Módulo | Qué hace | ¿IA? | Prioridad en la hackathon |
+| Módulo | Qué hace | ¿IA? | Rol |
 |---|---|---|---|
-| **Minka Mezcla** | Optimiza los kg aceptables con lo disponible (C/N, humedad, stock y capacidad) y explica qué material limita la aceptación | No: optimizador lineal auditable | **P0** · núcleo listo ([`mezcla.py`](backend/minka/mezcla.py)) |
-| **Minka Territorio** | Segmenta botaderos en Sentinel-2 (2018 → hoy), mide área y crecimiento, estima orgánico desviable y muestra suelos agrícolas con bajo carbono orgánico cerca | **Sí**: segmentación supervisada | **P0** |
-| **Minka Lab** | Laboratorio virtual: reproduce un experimento real de compostaje y simula la pila (temperatura, humedad, degradación) con el clima local de NASA POWER, con visualización interactiva en 3D | No: modelo cinético calibrado | **P1** |
-| **Minka Conecta** | "Green Way para orgánicos": los generadores publican su residuo y Minka lo asigna a plantas con capacidad libre y necesidad complementaria (rico en N o rico en C) | Clasificación de texto/foto con confirmación humana | **P1** (flujo mínimo) |
-| **Minka Doctor** | Diagnóstico de la pila (mal olor, amoníaco, poca temperatura) con citas a la guía oficial; se abstiene si no hay evidencia | **Sí**: búsqueda en la guía + modelo de lenguaje | **P2** |
-| **Minka Impacto** | Balance de masa en tres niveles (estimado, recibido y aprovechamiento verificado), sin contar agua evaporada ni compost sin uso | No | P1 (contadores) |
-| **Minka Visión** | Clasificación de lotes por foto | Sí | Visión de futuro |
+| **Minka Mezcla** | Optimiza los kg aceptables con lo disponible (C/N, humedad, stock y capacidad) y explica qué material limita la aceptación | No: optimizador lineal auditable | **Núcleo** · listo ([`mezcla.py`](backend/minka/mezcla.py)) |
+| **Minka Conecta** | Un mercado publica su residuo y Minka lo reparte entre plantas reales según lo que cada una puede mezclar ese día; dice qué material le falta a cada planta | No: reparto con Mezcla | **Núcleo** · listo |
+| **Minka Territorio** | Segmenta botaderos en Sentinel-2 (2018 → hoy) y mide su área y crecimiento, para planificar dónde replicar. El orgánico desviable se calcula con las t/día del inventario, no con el área | **Sí**: segmentación supervisada (Random Forest) | **Núcleo** · pipeline y evaluación listos; faltan contornos de referencia |
+| **Minka Visión** | Sugiere el tipo de residuo a partir de una foto; la persona lo confirma antes de buscar planta | **Sí**: CLIP local, sin entrenamiento propio | Agregado · funciona en Conecta; falta probar con fotos de mercados locales |
+| **Minka Lab** | Laboratorio virtual: reproduce un experimento real de compostaje y simula la pila (temperatura, humedad, degradación) con el clima local de NASA POWER, con visualización interactiva en 3D | No: modelo cinético calibrado | Agregado |
+| **Minka Doctor** | Diagnóstico de la pila (mal olor, amoníaco, poca temperatura) con citas a la guía oficial; se abstiene si no hay evidencia | **Sí**: búsqueda en la guía + modelo de lenguaje | Agregado |
+| **Minka Agricultura** | Suelos agrícolas cercanos con bajo carbono orgánico (SoilGrids), como compradores del compost | No | Agregado |
+| **Minka Impacto** | Balance de masa en tres niveles (estimado, recibido y aprovechamiento verificado), sin contar agua evaporada ni compost sin uso | No | Agregado · hoy Conecta registra las entregas confirmadas |
 
-**Por qué el cálculo central no usa IA:** la mezcla es un balance de masas con fórmula oficial. Un optimizador es exacto, auditable y no alucina. La IA está donde una regla fija falla: distinguir un botadero de un campo agrícola sin cobertura en la imagen satelital, e interpretar síntomas y textos libres.
+**Por qué el cálculo central no usa IA:** la mezcla es un balance de masas con fórmula oficial. Un optimizador es exacto, auditable y no alucina. La IA está donde una regla fija falla: distinguir un botadero de un campo agrícola sin cobertura en la imagen satelital (Territorio), reconocer por foto qué trae un lote (Visión) e interpretar síntomas y textos libres (Doctor). En el flujo del operador, la IA entra antes del cálculo, para saber qué material llegó; la receta la decide un cálculo exacto y la aprueba una persona.
 
 ## 5. Demo (1 minuto)
 
-1. **Llegan 5 t del Abasto.** Con la receta fija, la planta acepta ≈ 2 t.
-2. **Minka Mezcla** usa los secos disponibles y muestra **cuántas toneladas más acepta hoy**: en el escenario de prueba, de 2,0 t a 2,5 t (+27 %). También avisa que el límite es el **nitrógeno** (se acabó el residuo de tomate), así que **Conecta** busca generadores de residuo rico en N, como pasto de parques o residuo de tomate.
-3. **Minka Lab** simula la pila: sube a fase termófila. Si llueve (clima real de NASA POWER), sube la humedad y aparece una alerta.
-4. **Minka Territorio** muestra Montero y Warnes creciendo entre 2018 y 2026, con suelos cercanos que necesitan materia orgánica: *aquí se replica*.
-5. **La tabla de evidencia:** con IA frente a sin IA, en casos de prueba.
+1. **El Abasto publica 5 t de verduras en Conecta.**
+2. **Minka Mezcla** calcula cuánto puede recibir la planta con los secos que tiene hoy y lo compara con la receta fija, con los mismos materiales. Explica qué limita: por ejemplo, el **nitrógeno**, porque se acabó el residuo de tomate.
+3. **Conecta** manda el resto a otra planta real y dice qué material le faltaría a cada una para recibir más. El operador aprueba la receta.
+4. **Minka Territorio** muestra Montero y Warnes entre 2018 y 2026: el contorno de la IA, el dibujado por personas y el del umbral sin IA.
+5. **La tabla de evidencia:** con IA frente a sin IA, con el tamaño de muestra y un caso donde la IA no mejora.
 
 ## 6. Estado y cómo correrlo
 
@@ -104,14 +107,16 @@ python -m minka.mezcla    # demo en consola
 uvicorn minka.api:app --reload   # web local: http://localhost:8000
 ```
 
-La web tiene dos pestañas: **Mezcla** (formulario y comparación con la receta fija) y **Territorio** (mapa de los 49 botaderos del inventario de Santa Cruz, con enlace para dibujar cada contorno en OpenStreetMap).
+La web tiene tres pestañas: **Territorio** (mapa de los 49 botaderos del inventario de Santa Cruz, con imágenes por año), **Conecta** (dónde llevar un lote de residuo, con la sugerencia por foto de Visión) y **Mezcla** (formulario y comparación con la receta fija).
+
+Visión necesita PyTorch y open_clip, que pesan ~1 GB, y por eso van aparte: `pip install -r requirements-vision.txt`. Sin ellos la web funciona igual y el botón de la foto avisa que Visión no está instalada.
 
 | Escenario ilustrativo: 5 t de verduras, 2 t de cascarilla, 1 t de hojas secas, 0,8 t de residuo de tomate, planta de 7 t/día | Verduras aceptadas | C/N | Humedad |
 |---|---|---|---|
 | Receta fija 100 : 62 : 40 | 2.000 kg | 28,1 | 59,6 % |
 | Minka Mezcla | **2.538 kg** | 30,0 | 60,0 % |
 
-Los perfiles de materiales vienen de la Tabla A.1 de Cornell y deben reemplazarse por mediciones locales en el piloto. Una prueba automática verifica, en 200 escenarios aleatorios, que el optimizador nunca acepta menos que una receta fija válida.
+Los perfiles de materiales vienen de la Tabla A.1 de Cornell y deben reemplazarse por mediciones locales en el piloto. La receta de Minka queda justo en el borde de los rangos (C/N 30,0 y humedad 60,0), porque el optimizador usa todo el margen. Como la humedad real cambia de un lote a otro, en la planta conviene operar con margen y medir la humedad de cada lote. Una prueba automática verifica, en 200 escenarios aleatorios, que el optimizador nunca acepta menos que una receta fija válida: prueba que el código está bien, no lo que pasa en la planta.
 
 ### Territorio
 
@@ -139,18 +144,52 @@ Hoy quedan por revisar 21 de 49 sitios. Lo decimos así porque es el estado real
 
 **Con 3 sitios esto prueba que el pipeline funciona, no es evidencia estadística.** El equipo está dibujando 12 o más contornos ([guía](docs/territorio-dibujo.md)); con 6 o más sitios el script reporta también la prueba de Wilcoxon. Los resultados se regeneran con el script y quedan en `data/resultados/territorio/`.
 
+### Visión
+
+La persona saca una foto del residuo. CLIP (open_clip ViT-B-32, pesos públicos entrenados en LAION-2B) la compara con descripciones de texto de 9 tipos de residuo, sin entrenamiento propio, y muestra los 3 tipos más probables. La persona toca el correcto y ese tipo pasa a Conecta. **La IA sugiere; la persona decide.** Corre en la máquina, sin enviar la foto a nadie y sin costo de tokens.
+
+**Evaluación** (`scripts/evaluar_vision.py`): 56 fotos de Wikimedia Commons con licencia libre, 8 por cada una de 7 clases. La etiqueta es la categoría de Commons que puso una persona, no la decide un modelo. La línea base sin IA es un histograma de color con el promedio más cercano de cada clase, evaluado dejando una foto fuera.
+
+| Método (mismas 56 fotos) | Acierto | F1 macro | Tipo correcto entre las 3 sugerencias |
+|---|---|---|---|
+| Sin IA: color | 34 % | 0,34 | — |
+| **CLIP (IA)** | **70 %** | **0,74** | **93 %** |
+
+**Dónde falla la IA:**
+- **3 de 8 fotos de plástico las tomó por orgánico** (2 como verduras, 1 como fruta). Por eso Visión nunca decide sola.
+- 6 errores cayeron en cascarilla de arroz, una clase sin fotos de prueba en Commons.
+- Confunde hojas secas y aserrín con poda.
+
+Son fotos de Commons, no de mercados de Santa Cruz. Falta repetir la prueba con fotos del Abasto antes de afirmar algo sobre el uso real.
+
 ### Conecta
 
-Un mercado publica su residuo (dónde, qué y cuántos kg). Para cada planta, **Mezcla** calcula cuánto puede aceptar hoy sin salir de los rangos de C/N y humedad, con su capacidad libre y los materiales que tiene. Minka reparte el lote de la planta más cercana a la más lejana y explica por qué cada planta no recibe más.
+Un mercado publica su residuo (dónde, qué y cuántos kg). Para cada planta, **Mezcla** calcula cuánto puede aceptar hoy sin salir de los rangos de C/N y humedad, con la capacidad libre y el material para mezclar **que la planta reporta**. Minka reparte el lote de la planta más cercana a la más lejana y explica por qué cada planta no recibe más. Si una planta no puede, Minka calcula qué material le faltaría (por ejemplo, "con 611 kg de poda y 249 kg de residuo de tomate aceptaría 1.000 kg"). Ese dato sirve para conectar a la planta con quien tenga ese material.
 
-| Lote de prueba: 800 kg de verduras desde Los Pozos | kg aceptados | kg al botadero |
+**Solo datos reales, con fuente:**
+
+| Dato | Valor | Fuente |
 |---|---|---|
-| Sin Minka: todo a la planta más cercana (Jardín Botánico) | 254 | 546 |
-| Con Minka: Jardín Botánico 254 kg + Cotoca 546 kg (38,6 km) | **800** | **0** |
+| Planta municipal del Jardín Botánico: capacidad | Hasta 7 t/día; empezó con 4 t/día → **3 t/día libres** | [El Mundo, 19/04/2026](https://elmundo.com.bo/planta-municipal-de-compostaje-procesara-7-toneladas-de-residuos/) |
+| Jardín Botánico: método y origen del residuo | Aireación forzada; mercados Antiguo y Nuevo Abasto, transporte de EMACRUZ; desde abril de 2026 | [Swisscontact, 14/05/2026](https://www.swisscontact.org/es/noticias/un-nuevo-rumbo-para-los-residuos-organicos-santa-cruz-inaugura-su-planta-de-compostaje) |
+| Composteras del Nuevo Abasto (Colectivo Semilla Urbana) | 7 composteras; ~750 kg de carga dieron ~250 kg de compost; proyección de 1.500 kg de compost al mes → **~150 kg/día de residuo** (estimado con el rendimiento de la propia fuente) | [Swisscontact, 28/04/2026](https://www.swisscontact.org/es/noticias/nace-una-alternativa-sostenible-para-la-gestion-y-aprovechamiento-de-los-residuos-organicos) |
+| Mercado Nuevo Abasto: residuo orgánico | Más de 20 t/día | Misma fuente |
+| Mercados (55) y ubicaciones | Nombre y punto | OpenStreetMap (ODbL); Jardín Botánico way/351253055, Antiguo Abasto relation/5966029, Nuevo Abasto way/540861435 |
+| Perfiles de materiales | N, C/N y humedad | Cornell On-Farm Composting Handbook, Tabla A.1 |
 
-La prueba `test_minka_nunca_acepta_menos_que_la_planta_mas_cercana` lo verifica en 60 escenarios aleatorios. Los 54 mercados vienen de OpenStreetMap; la ubicación del Jardín Botánico también. **La capacidad y el stock de las plantas son valores de ejemplo**, y tres de las cuatro plantas son hipotéticas, ubicadas junto a botaderos del inventario. Las entregas confirmadas quedan registradas y solo cuentan como desviadas cuando la planta confirma la recepción.
+**Lo que Minka no inventa:** el material para mezclar que tiene cada planta. Lo reporta la planta en la pestaña Conecta. Sin reporte, la planta no puede recibir residuo húmedo y Minka lo dice. Las demás plantas y empresas mencionadas en notas de prensa (Ecofractal, Lombricultura El Vallunito) no están en el mapa porque no publican ubicación ni capacidad.
 
-**Estructura del repo:** `backend/` (Python: API, Mezcla, Territorio) · `frontend/` (web sin compilación: HTML, JS y MapLibre) · `data/` (inventario y referencias) · `docs/` · `scripts/` · `.github/` (CI). Cómo trabajamos: [CONTRIBUTING.md](CONTRIBUTING.md).
+Las entregas confirmadas quedan registradas y solo cuentan como desviadas cuando la planta confirma la recepción. La prueba `test_minka_nunca_acepta_menos_que_la_planta_mas_cercana` verifica en 60 escenarios aleatorios que el reparto nunca acepta menos que mandar todo a la planta más cercana.
+
+**Estructura del repo:** `backend/` (Python: API, Mezcla, Territorio, Conecta) · `frontend/` (web sin compilación: HTML, JS y MapLibre) · `data/` (inventario, referencias, mercados/plantas y resultados) · `docs/` · `scripts/` · `.github/` (CI).
+
+**Documentación del equipo (lectura clave para personas y agentes):**
+- [Documento técnico](docs/documento-tecnico.md) — especificación científica y funcional de los 8 módulos y licencias
+- [Arquitectura y contratos](docs/arquitectura.md) — estructura real, contratos REST y reglas anti-conflicto
+- [Normas de diseño UX/UI](docs/diseno.md) — principios, tokens de color, componentes y accesibilidad
+- [Validación y defensa](docs/validacion.md) — evidencia, baseline sin IA, casos de aceptación y guion de demo
+- [Cómo contribuir](CONTRIBUTING.md) y [Reglas para agentes](AGENTS.md)
+- [Modelo de negocio](docs/modelo-negocio.md) · [Guía de contornos](docs/territorio-dibujo.md) · [Declaración de IA](docs/declaracion-ia.md)
 
 ## 7. Evaluación
 
@@ -160,8 +199,9 @@ Usamos los mismos casos para el método tradicional y para Minka. No publicamos 
 |---|---|---|
 | Mezcla | Receta fija / proporción tradicional | kg adicionales factibles, % de restricciones cumplidas |
 | Territorio | Área declarada en el inventario; umbral NDVI/BSI | IoU, error de área (ha y %), falsos positivos; validación dejando sitios fuera, con intervalo de confianza; resultados por tamaño |
-| Lab | Curva promedio / cinética sin calibrar | Error (MAE/RMSE) de temperatura y humedad, por lote independiente |
-| Doctor | Reglas fijas del manual | Aciertos en casos etiquetados, citas correctas, abstención |
+| Lab (agregado) | Curva promedio / cinética sin calibrar | Error (MAE/RMSE) de temperatura y humedad, por lote independiente |
+| Doctor (agregado) | Reglas fijas del manual | Aciertos en casos etiquetados, citas correctas, abstención |
+| Visión (agregado) | Histograma de color, promedio más cercano | Acierto, F1 macro, tipo correcto entre las 3 sugerencias, en las mismas 56 fotos: **CLIP 70 % frente a color 34 %** (ver [Visión](#visión)) |
 
 **Datos de prueba:**
 - 12–20 botaderos con polígono dibujado por el equipo;
@@ -170,7 +210,7 @@ Usamos los mismos casos para el método tradicional y para Minka. No publicamos 
 
 ## 8. Impacto (supuestos explícitos)
 
-- **Planta:** cada t/día adicional aceptada son **365 t/año** que no van a disposición final.
+- **Planta:** cada t/día adicional recibida durante un año serían **365 t/año** potenciales que no van a disposición final. Hay que verificarlo con pesaje y días efectivos de operación.
 - **Departamento:** los 4 botaderos tipo A del área metropolitana (Warnes, Montero, La Guardia, Cotoca) reciben 363,6 t/día. Con 52 % orgánico son ≈ 189 t/día. **Desviar el 10 % son ≈ 19 t/día, ≈ 6.900 t/año.**
 - **Lo que no contamos:** agua evaporada, residuo ya aprovechado ni compost sin destino confirmado (ver [modelo de negocio](docs/modelo-negocio.md)).
 
@@ -213,6 +253,9 @@ Los tokens usados para desarrollar el proyecto (investigación, debate y documen
 | [Cornell On-Farm Composting Handbook, Ap. A](https://hdl.handle.net/1813/112240) | Perfiles N, C/N y humedad por material | Publicación académica |
 | [Mendeley: residuos gastronómicos (Rosa et al.)](https://data.mendeley.com/datasets/bbwfrkr97n/1) · [compost de residuos de comida](https://data.mendeley.com/datasets/mszr2gddgj/1) | Calibración y validación de Lab | CC BY 4.0 |
 | [KMSWC](https://github.com/Mahim-Sama/kmswc) | Referencia de modelo de compostaje | MIT |
+| [Wikimedia Commons](https://commons.wikimedia.org/) (56 fotos; autor, licencia y enlace de cada una en `data/vision/manifiesto.json`) | Prueba de Visión | CC0, dominio público, CC BY y CC BY-SA |
+| [OpenCLIP](https://github.com/mlfoundations/open_clip), pesos `laion2b_s34b_b79k` | Modelo de Visión | MIT |
+| Swisscontact y El Mundo (2026), ver [Conecta](#conecta) | Plantas de compostaje reales y su capacidad | Publicaciones públicas |
 | [UMSA: cascarilla de arroz](https://www.umsa.bo/documents/3265709/5394859/Carla+Lizett+Kaune+Sarabia+031.pdf/82dd9eee-028c-043b-885a-b0f5ba1d65a8) | Producción y quema de cascarilla | Publicación académica |
 
 **No usamos:** polígonos dibujados sobre Google Maps o Earth (sus términos lo prohíben) ni datasets sin licencia (UC-Food-Waste y Compost-Dataset en GitHub).
@@ -234,8 +277,8 @@ Minka mide y ayuda a planificar el aprovechamiento. **No** evalúa cumplimiento 
 
 ## 14. Hoja de ruta
 
-1. **Hackathon (hoy):** Mezcla y Territorio funcionando con datos reales; Lab en modo reproducción; Conecta con flujo mínimo.
-2. **Piloto (1–3 meses):** con la planta del Jardín Botánico, mediciones locales de humedad y C/N, calibración de Lab con sensores de temperatura y registro real de kg.
+1. **Hackathon (hoy):** Mezcla, Conecta y Territorio funcionando con datos reales.
+2. **Piloto (1–3 meses):** con la planta del Jardín Botánico, mediciones locales de humedad y C/N, registro real de kg, Visión con fotos de lotes reales y Lab calibrado con sensores de temperatura.
 3. **Escala:** plantas de La Paz, Cochabamba y Tarija; Territorio para los 301 botaderos de los 9 departamentos; trazabilidad para grandes generadores.
 4. **Visión:** rutas de aprovechamiento en cascada para flujos separados. Por ejemplo, de la cáscara de naranja: aceite esencial → pectina → biogás → compost.
 
@@ -248,4 +291,4 @@ Minka mide y ayuda a planificar el aprovechamiento. **No** evalúa cumplimiento 
 
 ### English summary
 
-**Minka — from dump to farmland.** Market organic waste in Santa Cruz, Bolivia is too wet and nitrogen-rich to compost alone, while dry residues such as rice husk are burned. Minka helps compost-plant operators decide how much organic waste they can accept each day, and with which mix of local dry residues. It uses an auditable optimizer based on the official C/N and moisture method, plus a virtual composting lab calibrated on public experiments. Its territorial module uses Sentinel-2 AI segmentation of the national dump inventory to show where to replicate, and SoilGrids to find nearby farmland that needs organic matter. We evaluate each component against non-AI baselines on held-out cases.
+**Minka — from dump to farmland.** Market organic waste in Santa Cruz, Bolivia is too wet and nitrogen-rich to compost alone, while dry residues such as rice husk are burned. Minka helps the compost-plant operator decide how much organic waste to accept each day and with which mix of local dry residues, using an auditable optimizer based on the official C/N and moisture method. Conecta splits a market's batch across real plants and reports which material each plant lacks. Territorio uses AI segmentation of Sentinel-2 imagery to measure the growth of the 49 dumps in the department's inventory, evaluated against hand-drawn outlines and a non-AI threshold on held-out sites. A Vision add-on suggests the waste type from a photo with a local CLIP model and the person confirms it (70 % accuracy vs 34 % for a colour baseline on 56 Wikimedia Commons photos). A virtual lab, a diagnosis assistant and a farmland module are add-ons on the roadmap.

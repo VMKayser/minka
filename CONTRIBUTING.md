@@ -1,5 +1,12 @@
 # Cómo trabajamos
 
+Antes de empezar una tarea o lanzar un agente, revisa:
+- [docs/arquitectura.md](docs/arquitectura.md) — estructura real, contratos REST y reglas para no generar conflictos en paralelo
+- [docs/documento-tecnico.md](docs/documento-tecnico.md) — especificación científica y funcional de los 8 módulos
+- [docs/diseno.md](docs/diseno.md) — normas UX/UI y tokens visuales
+- [docs/validacion.md](docs/validacion.md) — casos de aceptación, comparación sin IA y defensa
+- [AGENTS.md](AGENTS.md) — reglas no negociables para personas y agentes de IA
+
 ## Ramas
 
 | Rama | Para qué |
@@ -28,8 +35,9 @@
 
 La convocatoria exige declararla. Si un commit tiene código o texto generado con IA:
 
-- anotar herramienta, modelo y, si se tienen, los tokens en `docs/declaracion-ia.md`;
-- opcional: agregar al commit una línea `Co-Authored-By:` con la herramienta.
+- anotar herramienta, modelo, qué hizo y, si se tienen, los tokens en `docs/declaracion-ia.md`;
+- registrar también qué decisiones y componentes diseñó el equipo;
+- **no agregar líneas `Co-Authored-By:` de IA en los commits** (ver [AGENTS.md](AGENTS.md)).
 
 Para contar los tokens de Claude Code al cierre: `python3 scripts/contar_tokens_claude.py`.
 
@@ -47,7 +55,14 @@ Para contar los tokens de Claude Code al cierre: `python3 scripts/contar_tokens_
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
-ruff check . && pytest -q        # lo mismo que corre el CI
-python -m minka.mezcla           # demo de Mezcla: receta fija frente a optimizada
-uvicorn minka.api:app --reload   # web local en http://localhost:8000
+ruff check . && ruff format --check . && pytest -q  # lo mismo que corre el CI
+python -m minka.mezcla                               # demo de Mezcla: receta fija frente a optimizada
+uvicorn minka.api:app --reload                       # web local en http://localhost:8000 (Swagger en /docs)
 ```
+
+## Antes de abrir un PR
+
+- Si editaste JavaScript, comprobar sintaxis desde la raíz: `node --check frontend/app.js` (y cada `frontend/<modulo>.js`).
+- Para módulos nuevos, usar `APIRouter` en `backend/minka/<modulo>/router.py` y su propia suite `backend/tests/test_<modulo>.py` para evitar conflictos en `api.py` y `test_api.py`.
+- Si cambia un contrato de API, actualizar cliente, pruebas y [docs/arquitectura.md](docs/arquitectura.md) en el mismo PR.
+- Verificar que el CI del PR quede en verde (la insignia del README muestra `main`).

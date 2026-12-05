@@ -61,3 +61,23 @@ def test_minka_nunca_acepta_menos_que_la_planta_mas_cercana():
         for o in r["plan"]:
             assert rangos.cn_min - 0.1 <= o["cn"] <= rangos.cn_max + 0.1
             assert rangos.humedad_min - 0.1 <= o["humedad_pct"] <= rangos.humedad_max + 0.1
+
+
+def test_planta_sin_reporte_dice_que_le_faltaria():
+    p = planta("vacia", -17.78, -63.07, 3000)
+    o = evaluar_planta(p, Lote("verduras", 1000, *LOS_POZOS))
+    assert o.acepta_kg == 0
+    assert "no reportó" in o.explicacion
+    assert o.necesitaria_kg and o.aceptaria_kg == pytest.approx(1000, abs=1)
+
+
+def test_plantas_reales_tienen_fuente():
+    from pathlib import Path
+
+    from minka.conecta import cargar_plantas
+
+    plantas, _ = cargar_plantas(Path(__file__).resolve().parents[2] / "data" / "conecta" / "plantas.json")
+    assert plantas
+    for p in plantas:
+        assert p.fuentes and all(f["url"].startswith("https://") for f in p.fuentes)
+        assert p.capacidad_libre_kg > 0 and not p.stock
