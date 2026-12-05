@@ -86,7 +86,10 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 pytest -q                 # pruebas: planilla del MMAyA, rangos, receta fija frente a optimizada
 python -m minka.mezcla    # demo en consola
+uvicorn minka.api:app --reload   # web local: http://localhost:8000
 ```
+
+La web tiene dos pestañas: **Mezcla** (formulario y comparación con la receta fija) y **Territorio** (mapa de los 49 botaderos del inventario de Santa Cruz, con enlace para dibujar cada contorno en OpenStreetMap).
 
 | Escenario ilustrativo: 5 t de verduras, 2 t de cascarilla, 1 t de hojas secas, 0,8 t de residuo de tomate, planta de 7 t/día | Verduras aceptadas | C/N | Humedad |
 |---|---|---|---|
@@ -95,7 +98,7 @@ python -m minka.mezcla    # demo en consola
 
 Los perfiles de materiales vienen de la Tabla A.1 de Cornell y deben reemplazarse por mediciones locales en el piloto. Una prueba automática verifica, en 200 escenarios aleatorios, que el optimizador nunca acepta menos que una receta fija válida.
 
-**Estructura del repo:** `backend/` (Python: Mezcla y, luego, Territorio y Lab) · `frontend/` (por crear) · `docs/` · `scripts/` · `.github/` (CI). Cómo trabajamos: [CONTRIBUTING.md](CONTRIBUTING.md).
+**Estructura del repo:** `backend/` (Python: API, Mezcla, Territorio) · `frontend/` (web sin compilación: HTML, JS y MapLibre) · `data/` (inventario y referencias) · `docs/` · `scripts/` · `.github/` (CI). Cómo trabajamos: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## 7. Evaluación
 

@@ -49,4 +49,5 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 ruff check . && pytest -q        # lo mismo que corre el CI
 python -m minka.mezcla           # demo de Mezcla: receta fija frente a optimizada
+uvicorn minka.api:app --reload   # web local en http://localhost:8000
 ```
