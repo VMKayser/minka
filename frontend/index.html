@@ -64,22 +64,16 @@
 
           <form id="form-uso" class="panel">
             <h2>¿Para qué planta o cultivo la usarás?</h2>
-            <p class="ayuda">Algunas plantas toleran menos estiércol fresco o requieren distinto C/N inicial y maduración. Elige o escribe qué vas a sembrar para optimizar con <b>tus materiales de arriba</b>.</p>
-            <label class="campo">Cultivo o uso destino
-              <select id="uso-cultivo">
-                <option value="verduras">Verduras y hortalizas (tomate, pimentón, lechuga)</option>
-                <option value="flores">Flores y jardín ornamental (rosales, macetas, viveros)</option>
-                <option value="frutas">Frutas y árboles frutales (cítricos, mango, etc.)</option>
-                <option value="arroz">Arroz</option>
-                <option value="maiz">Maíz</option>
-                <option value="pastos">Pastos y forraje</option>
-                <option value="general">Uso agrícola general (sin cultivo específico)</option>
-              </select>
-            </label>
-            <label class="campo">O escribe lo que vas a sembrar (opcional)
-              <input id="uso-texto" type="text" placeholder="Ej: rosas, naranja, arroz, tomate, jardín...">
-            </label>
-            <button type="submit" class="secundario-lleno">Calcular mejor composta con mis materiales</button>
+            <p class="ayuda">Algunas plantas toleran menos estiércol fresco o requieren distinto C/N inicial y maduración. Elige de la lista o escribe directo lo que vas a sembrar y optimizamos con <b>tus materiales de arriba</b>.</p>
+            <div class="campo">
+              <label for="uso-cultivo">Cultivo o uso destino</label>
+              <div class="combo-input-wrap">
+                <input id="uso-cultivo" type="text" value="Uso agrícola general (sin cultivo específico)" placeholder="Elige o escribe: flores, verduras, arroz, frutas..." autocomplete="off">
+                <button type="button" id="btn-uso-menu" class="combo-toggle" title="Ver opciones" aria-label="Mostrar opciones de cultivo" aria-expanded="false">▾</button>
+                <ul id="uso-menu" class="combo-menu oculto" role="listbox"></ul>
+              </div>
+            </div>
+            <button type="submit" id="btn-uso-submit" class="secundario-lleno">Calcular mejor composta con mis materiales</button>
           </form>
         </div>
 
@@ -99,21 +93,10 @@
             </article>
           </div>
 
-          <article id="tarjeta-combinaciones" class="tarjeta">
+          <article id="tarjeta-uso" class="tarjeta">
             <div class="tarjeta-cab">
               <div>
-                <h3>Planes de aprovechamiento en recetas sucesivas</h3>
-                <span class="ayuda-inline">Cada receta usa lo que sobró de las anteriores; la lista compara opciones de mayor a menor aprovechamiento total.</span>
-              </div>
-              <span class="etiqueta">C/N y humedad MMAyA</span>
-            </div>
-            <div id="combos-contenido"></div>
-          </article>
-
-          <article id="tarjeta-uso" class="tarjeta oculto">
-            <div class="tarjeta-cab">
-              <div>
-                <h3 id="uso-titulo">Composta recomendada según cultivo</h3>
+                <h3 id="uso-titulo">Planes de aprovechamiento y receta para tu cultivo</h3>
                 <span class="etiqueta">Cálculo determinista · Cornell + MMAyA + tu inventario</span>
               </div>
               <button type="button" id="btn-uso-a-lab" class="btn-accion-chica">Simular en Lab 3D →</button>

@@ -183,6 +183,25 @@ summary { cursor: pointer; color: var(--suave); font-weight: 600; }
   background: var(--verde-claro); border: 1px solid #c7dccb; border-radius: 10px;
   padding: .75rem .9rem; font-size: .84rem; margin-bottom: .75rem;
 }
+.combo-input-wrap { position: relative; margin-top: .25rem; }
+.combo-input-wrap input { padding-right: 2.5rem; margin-top: 0; }
+.combo-toggle {
+  position: absolute; right: 2px; top: 2px; bottom: 2px; width: 2.2rem;
+  border: none; background: transparent; color: var(--suave); cursor: pointer;
+  font-size: 1rem; border-radius: 6px;
+}
+.combo-toggle:hover { background: var(--fondo); color: var(--texto); }
+.combo-menu {
+  position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20;
+  list-style: none; margin: 0; padding: .25rem; background: #fff;
+  border: 1px solid var(--borde); border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,.12);
+  max-height: 240px; overflow-y: auto;
+}
+.combo-menu button {
+  width: 100%; text-align: left; border: none; background: transparent; color: var(--texto);
+  padding: .5rem .65rem; border-radius: 6px; font: inherit; font-size: .84rem; cursor: pointer;
+}
+.combo-menu button:hover { background: var(--verde-claro); color: var(--verde); font-weight: 600; }
 
 /* Lab 3D */
 .lab-grid { display: grid; grid-template-columns: minmax(320px, 370px) 1fr; gap: 1rem; padding: 1.1rem; width: 100%; align-items: start; }

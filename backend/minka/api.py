@@ -200,6 +200,7 @@ class UsoCultivoIn(BaseModel):
     uso: str = "general"
     disponibles: list[DisponibleIn]
     capacidad_kg: float = Field(default=7000.0, gt=0)
+    rangos: RangosIn | None = None
 
 
 @app.post("/api/mezcla/combinaciones")
@@ -225,8 +226,9 @@ def mezcla_usos() -> list[dict]:
 @app.post("/api/mezcla/uso")
 def mezcla_uso(datos: UsoCultivoIn) -> dict:
     disponibles = _construir_disponibles(datos.disponibles)
+    r_base = Rangos(**datos.rangos.model_dump()) if datos.rangos else None
     try:
-        return recomendar_para_uso(datos.uso, disponibles, datos.capacidad_kg)
+        return recomendar_para_uso(datos.uso, disponibles, datos.capacidad_kg, rangos_base=r_base)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 

@@ -341,10 +341,6 @@ function pintarPlanesEnContenedor(caja, planes, diagnostico, entrantes, prefijoI
   caja.replaceChildren(el("div", { class: "planes-lista" }, botones), detalle);
 }
 
-function pintarCombinaciones(res, entrantes) {
-  pintarPlanesEnContenedor($("#combos-contenido"), res.planes || [], res.diagnostico_combinaciones, entrantes, "combos");
-}
-
 async function calcularMezcla(ev) {
   ev?.preventDefault();
   const datos = leerFormularioMezcla();
@@ -354,10 +350,9 @@ async function calcularMezcla(ev) {
     const entrantes = new Set(datos.disponibles.filter((d) => d.entrante).map((d) => d.clave));
     pintarResultadoMezcla($("#tarjeta-fija .contenido"), res.receta_fija, res.rangos, entrantes);
     pintarResultadoMezcla($("#tarjeta-opt .contenido"), res.optimizada, res.rangos, entrantes);
-    pintarCombinaciones(res, entrantes);
     const caja = $("#mejora");
     if (res.mejora_kg == null || !res.receta_fija?.cumple || res.receta_fija.aceptado_kg <= 0) {
-      caja.replaceChildren("Sin comparación contra receta fija (necesita verduras, cascarilla y tomate con stock positivo). Revisa abajo los planes secuenciales que aprovechan lo sobrante en cada receta.");
+      caja.replaceChildren("Sin comparación contra receta fija (necesita verduras, cascarilla y tomate con stock positivo). Revisa abajo los planes secuenciales con tus materiales.");
       caja.classList.remove("oculto");
     } else if (res.mejora_kg > 0.5) {
       caja.replaceChildren(
@@ -369,17 +364,24 @@ async function calcularMezcla(ev) {
     } else {
       caja.classList.add("oculto");
     }
-    if (ESTADO.ultimoUso) await calcularPorUso();
+    await calcularPorUso({ avisarUsuario: Boolean(ev) });
   } catch (e) {
     avisar(e.message);
   }
 }
 
-async function calcularPorUso(ev) {
-  ev?.preventDefault();
-  const textoLibre = $("#uso-texto").value.trim();
-  const uso = textoLibre || $("#uso-cultivo").value;
+async function calcularPorUso(evOrOpts = {}) {
+  const esSubmit = evOrOpts instanceof Event;
+  if (esSubmit) evOrOpts.preventDefault();
+  const notificar = esSubmit || Boolean(evOrOpts?.avisarUsuario);
+  const uso = ($("#uso-cultivo").value || "").trim() || "general";
   const datosForm = leerFormularioMezcla();
+  const btn = $("#btn-uso-submit");
+  const txtOriginal = btn?.textContent;
+  if (btn && notificar) {
+    btn.disabled = true;
+    btn.textContent = "Calculando...";
+  }
   try {
     const res = await api("/api/mezcla/uso", {
       method: "POST",
@@ -388,11 +390,12 @@ async function calcularPorUso(ev) {
         uso,
         disponibles: datosForm.disponibles,
         capacidad_kg: datosForm.capacidad_kg,
+        rangos: datosForm.rangos,
       }),
     });
     ESTADO.ultimoUso = res;
     $("#tarjeta-uso").classList.remove("oculto");
-    $("#uso-titulo").textContent = `Para: ${res.titulo}`;
+    $("#uso-titulo").textContent = `Planes en recetas sucesivas · ${res.titulo}`;
     const entrantes = new Set(datosForm.disponibles.filter((d) => d.entrante).map((d) => d.clave));
     const rObj = res.rangos_objetivo;
     const planesContenedor = el("div");
@@ -411,7 +414,7 @@ async function calcularPorUso(ev) {
         el("p", { style: "margin:0;color:var(--suave)" }, res.dosis_referencia)
       ),
       planesContenedor,
-      el("h4", { style: "margin:1rem 0 .3rem;font-size:.9rem" }, "Paso a paso de preparación"),
+      el("h4", { style: "margin:1rem 0 .3rem;font-size:.9rem" }, "Paso a paso de elaboración"),
       el("ol", { class: "pasos-lista" }, res.paso_a_paso.map((p) => el("li", {}, String(p).replace(/^\d+\.\s*/, "")))),
       el("h4", { style: "margin:1rem 0 .3rem;font-size:.9rem" }, "Plan de control recomendado"),
       el(
@@ -431,8 +434,25 @@ async function calcularPorUso(ev) {
         )
       )
     );
+    if (notificar) {
+      const topPct = res.planes?.[0]?.aprovechamiento_total_pct;
+      avisar(
+        topPct != null
+          ? `Fórmulas actualizadas para ${res.titulo} (hasta ${fmt(topPct, 1)} % aprovechado)`
+          : `Actualizado para ${res.titulo}`,
+        true
+      );
+      if (esSubmit || evOrOpts?.scroll) {
+        $("#tarjeta-uso").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
   } catch (e) {
     avisar(e.message);
+  } finally {
+    if (btn && txtOriginal) {
+      btn.disabled = false;
+      btn.textContent = txtOriginal;
+    }
   }
 }
 
@@ -461,10 +481,14 @@ async function enviarMezclaALab(kgMap, etiqueta) {
 }
 
 async function iniciarMezcla() {
-  MATERIALES = await api("/api/materiales");
+  const [materiales, usos, demo] = await Promise.all([
+    api("/api/materiales"),
+    api("/api/mezcla/usos"),
+    api("/api/mezcla/demo"),
+  ]);
+  MATERIALES = materiales;
   ESTADO.materiales = MATERIALES;
   ESTADO.matPorClave = Object.fromEntries(MATERIALES.map((m) => [m.clave, m]));
-  const demo = await api("/api/mezcla/demo");
   ESTADO.recetaDemo = demo.receta;
   $("#capacidad").value = demo.capacidad_kg;
   $("#filas").replaceChildren(...demo.disponibles.map(filaMaterial));
@@ -473,19 +497,58 @@ async function iniciarMezcla() {
   $("#form-mezcla").addEventListener("submit", calcularMezcla);
   $("#form-uso").addEventListener("submit", calcularPorUso);
 
+  // Combobox único (permite elegir de la lista o escribir directamente)
+  const menu = $("#uso-menu");
+  const btnMenu = $("#btn-uso-menu");
+  const inpUso = $("#uso-cultivo");
+  const cerrarMenu = () => {
+    menu.classList.add("oculto");
+    btnMenu.setAttribute("aria-expanded", "false");
+  };
+  menu.replaceChildren(
+    ...usos.map((u) =>
+      el(
+        "li",
+        { role: "option" },
+        el(
+          "button",
+          {
+            type: "button",
+            onclick: () => {
+              inpUso.value = u.titulo;
+              cerrarMenu();
+              calcularPorUso({ avisarUsuario: true, scroll: true });
+            },
+          },
+          u.titulo
+        )
+      )
+    )
+  );
+  btnMenu.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const abierto = !menu.classList.contains("oculto");
+    menu.classList.toggle("oculto", abierto);
+    btnMenu.setAttribute("aria-expanded", String(!abierto));
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".combo-input-wrap")) cerrarMenu();
+  });
+
   $("#btn-opt-a-lab").addEventListener("click", () => {
     if (ESTADO.ultimaMezcla?.respuesta?.optimizada?.kg) {
       enviarMezclaALab(ESTADO.ultimaMezcla.respuesta.optimizada.kg, "Mezcla optimizada");
     }
   });
   $("#btn-uso-a-lab").addEventListener("click", () => {
-    if (ESTADO.ultimoUso?.receta_principal?.resumen?.kg) {
-      enviarMezclaALab(ESTADO.ultimoUso.receta_principal.resumen.kg, ESTADO.ultimoUso.titulo);
+    const loteTop = ESTADO.ultimoUso?.planes?.[0]?.lotes?.[0]?.resumen?.kg;
+    const kgEnviar = loteTop || ESTADO.ultimoUso?.receta_principal?.resumen?.kg;
+    if (kgEnviar) {
+      enviarMezclaALab(kgEnviar, ESTADO.ultimoUso.titulo);
     }
   });
 
   await calcularMezcla();
-  await calcularPorUso();
   if (ESTADO.ultimaMezcla?.respuesta?.optimizada?.kg) {
     ESTADO.materiales.forEach((m) => {
       ESTADO.lab.kg[m.clave] = Number(ESTADO.ultimaMezcla.respuesta.optimizada.kg[m.clave] || 0);

@@ -264,7 +264,8 @@ MATERIALES: dict[str, Material] = {
             categoria="cobertura_mineral",
             nota_manejo=(
                 "No aporta C/N orgánico en Cornell Tabla A.1; según MMAyA (pp. 21, 35, 37-38) se usa "
-                "solo como capa fina / inóculo (≤8 % del lote) o mezcla 1:1 tras madurar."
+                "solo como capa fina / inóculo (≤3 % en pila activa para no enfriar la fase termófila; "
+                "el excedente se mezcla 1:1 tras madurar)."
             ),
         ),
     )
@@ -674,7 +675,7 @@ USOS_CULTIVO: dict[str, dict] = {
     "verduras": {
         "clave": "verduras",
         "titulo": "Verduras y hortalizas (tomate, pimentón, lechuga)",
-        "rangos_objetivo": Rangos(cn_min=23, cn_max=27, humedad_min=50, humedad_max=58),
+        "rangos_objetivo": Rangos(cn_min=23, cn_max=27, humedad_min=48, humedad_max=60),
         "max_estiercol_frac": 0.35,
         "preferencias": {
             "residuo_tomate": 1.04,
@@ -685,7 +686,7 @@ USOS_CULTIVO: dict[str, dict] = {
         "si_cambia_por_planta": (
             "Las hortalizas de ciclo corto y trasplante requieren compost bien higienizado (fase termófila "
             "≥55 °C) y maduro (C/N final <20) para no bloquear nitrógeno ni quemar raíces. Por eso conviene "
-            "arrancar en C/N 23–27 con humedad 50–58 % y buen estructurante aireado."
+            "arrancar en C/N 23–27 con humedad 48–60 % y buen estructurante aireado."
         ),
         "dosis_referencia": (
             "Guía MMAyA (p. 53 y Cuadro 6 p. 38): 17,0 t/ha (1,7 kg/m²) en tomate/pimentón y hortalizas, "
@@ -699,7 +700,7 @@ USOS_CULTIVO: dict[str, dict] = {
     "flores": {
         "clave": "flores",
         "titulo": "Flores y jardín ornamental (macetas y viveros)",
-        "rangos_objetivo": Rangos(cn_min=25, cn_max=30, humedad_min=48, humedad_max=56),
+        "rangos_objetivo": Rangos(cn_min=25, cn_max=30, humedad_min=45, humedad_max=60),
         "max_estiercol_frac": 0.20,
         "preferencias": {"poda_verde": 1.05, "hojas_secas": 1.05, "poda_arbustos": 1.04, "gallinaza": 0.85},
         "si_cambia_por_planta": (
@@ -719,13 +720,13 @@ USOS_CULTIVO: dict[str, dict] = {
     "frutas": {
         "clave": "frutas",
         "titulo": "Frutas y árboles frutales (cítricos, mango, etc.)",
-        "rangos_objetivo": Rangos(cn_min=25, cn_max=30, humedad_min=48, humedad_max=58),
+        "rangos_objetivo": Rangos(cn_min=25, cn_max=30, humedad_min=45, humedad_max=60),
         "max_estiercol_frac": 0.35,
         "preferencias": {"fruta": 1.04, "poda_arbustos": 1.04, "hojas_secas": 1.03, "estiercol_equino": 1.02},
         "si_cambia_por_planta": (
             "Los árboles frutales y cítricos aprovechan un compost rico en humus estable con buena fracción "
             "ligno-celulósica (poda, hojas secas, cáscaras bien aireadas) que libera nutrientes lento en el "
-            "tiempo. Arranque recomendado: C/N 25–30 y humedad 48–58 %."
+            "tiempo. Arranque recomendado: C/N 25–30 y humedad 45–60 %."
         ),
         "dosis_referencia": (
             "Guía MMAyA (p. 53 y Cuadro 6 p. 38): 20,0 t/ha en frutos agrios/cítricos (+8 kg/árbol si es "
@@ -740,7 +741,7 @@ USOS_CULTIVO: dict[str, dict] = {
     "arroz": {
         "clave": "arroz",
         "titulo": "Arroz (suelos arroceros / Santa Cruz)",
-        "rangos_objetivo": Rangos(cn_min=25, cn_max=30, humedad_min=50, humedad_max=58),
+        "rangos_objetivo": Rangos(cn_min=25, cn_max=30, humedad_min=48, humedad_max=60),
         "max_estiercol_frac": 0.35,
         "preferencias": {"cascarilla_arroz": 1.07, "paja": 1.05, "estiercol_bovino": 1.03},
         "si_cambia_por_planta": (
@@ -750,14 +751,14 @@ USOS_CULTIVO: dict[str, dict] = {
         ),
         "dosis_referencia": "Guía MMAyA Anexo 2 (p. 53): referencia 20,0 t/ha (2,0 kg/m²).",
         "notas_especificas": (
-            "Por la lenta degradación silícea de la cascarilla de arroz, asegurar humedad 50–58 % durante "
+            "Por la lenta degradación silícea de la cascarilla de arroz, asegurar humedad 48–60 % durante "
             "la fase activa para que no quede seca ni cruda."
         ),
     },
     "maiz": {
         "clave": "maiz",
         "titulo": "Maíz",
-        "rangos_objetivo": Rangos(cn_min=23, cn_max=28, humedad_min=50, humedad_max=58),
+        "rangos_objetivo": Rangos(cn_min=23, cn_max=28, humedad_min=48, humedad_max=60),
         "max_estiercol_frac": 0.40,
         "preferencias": {"estiercol_bovino": 1.04, "residuo_tomate": 1.04, "paja": 1.03},
         "si_cambia_por_planta": (
@@ -829,6 +830,18 @@ def interpretar_uso_cultivo(texto_o_clave: str) -> tuple[str, str | None]:
     )
     if limpio in USOS_CULTIVO:
         return limpio, None
+    for clave, v in USOS_CULTIVO.items():
+        tit_norm = (
+            v["titulo"]
+            .lower()
+            .replace("á", "a")
+            .replace("é", "e")
+            .replace("í", "i")
+            .replace("ó", "o")
+            .replace("ú", "u")
+        )
+        if limpio == tit_norm:
+            return clave, None
     reglas = [
         ("flores", ["flor", "rosa", "clavel", "orquidea", "maceta", "jardin", "vivero", "ornamental"]),
         ("arroz", ["arroz", "chaco arrocero"]),
@@ -927,7 +940,7 @@ def _resolver_lp_stock(
     # Límites biológicos/agronómicos por seguridad operativa en la pila
     for idx, d in enumerate(activos):
         if d.material.clave == "tierra_cobertura":
-            fila = np.full(m, -0.08, dtype=float)
+            fila = np.full(m, -0.03, dtype=float)
             fila[idx] += 1.0
             filas.append(fila)
             b.append(0.0)
@@ -1525,6 +1538,7 @@ def recomendar_para_uso(
     uso: str,
     disponibles: list[Disponible],
     capacidad_kg: float = 7000.0,
+    rangos_base: Rangos | None = None,
 ) -> dict:
     """Calcula la mejor composta para el cultivo/planta elegido con los materiales disponibles."""
     if capacidad_kg <= 0:
@@ -1535,7 +1549,9 @@ def recomendar_para_uso(
 
     clave_uso, nota_mapeo = interpretar_uso_cultivo(uso)
     perfil = USOS_CULTIVO[clave_uso]
-    r_ideal: Rangos = perfil["rangos_objetivo"]
+    r_ideal: Rangos = (
+        rangos_base if (clave_uso == "general" and rangos_base is not None) else perfil["rangos_objetivo"]
+    )
     combo = generar_combinaciones(
         activos,
         capacidad_kg,
