@@ -9,6 +9,7 @@ from minka.territorio.segmentacion import (
     evaluar,
     iou,
     mascara_umbral,
+    motivo_revision,
     posproceso,
     rasterizar,
 )
@@ -101,3 +102,15 @@ def test_evaluacion_dejando_un_sitio_fuera():
         assert fila["iou_umbral"] > 0.3
     # El umbral sin IA también separa el botadero sintético.
     assert mascara_umbral(chips[0].X, 0.0, 0.3)[60, 60]
+
+
+def test_motivo_revision_marca_series_no_confiables():
+    assert motivo_revision({2018: 6.2, 2026: 12.1}) is None
+    assert "Coordenada" in motivo_revision({2018: 6.2}, coordenada_dudosa=True)
+    assert "40 ha" in motivo_revision({2018: 5.0, 2026: 780.0})
+    assert "inestable" in motivo_revision({2018: 0.0, 2020: 3.0, 2022: 0.0})
+    assert motivo_revision({2018: 0.0, 2020: 3.0, 2022: 4.0}) is None
+    # San Pedro: sube y baja más de 3 ha varias veces
+    assert "bruscamente" in motivo_revision({2018: 5.3, 2020: 16.8, 2022: 2.1, 2024: 1.9, 2026: 16.5})
+    # Montero: un solo salto (2018→2020) se acepta
+    assert motivo_revision({2018: 3.3, 2020: 8.4, 2022: 8.7, 2024: 8.0, 2026: 7.5}) is None

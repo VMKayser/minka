@@ -1,0 +1,760 @@
+{
+ "modelo": "open_clip ViT-B-32 (laion2b_s34b_b79k), sin entrenamiento propio",
+ "modelo_en_la_web": "promedio de CLIP sin ajustar y CLIP ajustado",
+ "linea_base": "Histograma de color HSV y promedio más cercano, dejando una foto fuera",
+ "n_fotos": 56,
+ "clases_evaluadas": [
+  "aserrin",
+  "fruta",
+  "hojas_secas",
+  "no_organico",
+  "poda_arbustos",
+  "residuo_tomate",
+  "verduras"
+ ],
+ "clases_sin_fotos": [
+  "cascarilla_arroz",
+  "pasto"
+ ],
+ "ia": {
+  "acierto": 0.6964285714285714,
+  "f1_macro": 0.7447440514667406,
+  "n": 56,
+  "confusion": {
+   "aserrin": {
+    "aserrin": 6,
+    "fruta": 0,
+    "hojas_secas": 0,
+    "no_organico": 0,
+    "poda_arbustos": 1,
+    "residuo_tomate": 0,
+    "verduras": 0
+   },
+   "fruta": {
+    "aserrin": 0,
+    "fruta": 5,
+    "hojas_secas": 0,
+    "no_organico": 0,
+    "poda_arbustos": 0,
+    "residuo_tomate": 0,
+    "verduras": 0
+   },
+   "hojas_secas": {
+    "aserrin": 0,
+    "fruta": 0,
+    "hojas_secas": 5,
+    "no_organico": 0,
+    "poda_arbustos": 2,
+    "residuo_tomate": 0,
+    "verduras": 0
+   },
+   "no_organico": {
+    "aserrin": 0,
+    "fruta": 1,
+    "hojas_secas": 0,
+    "no_organico": 5,
+    "poda_arbustos": 0,
+    "residuo_tomate": 0,
+    "verduras": 2
+   },
+   "poda_arbustos": {
+    "aserrin": 0,
+    "fruta": 1,
+    "hojas_secas": 0,
+    "no_organico": 0,
+    "poda_arbustos": 5,
+    "residuo_tomate": 0,
+    "verduras": 0
+   },
+   "residuo_tomate": {
+    "aserrin": 0,
+    "fruta": 0,
+    "hojas_secas": 0,
+    "no_organico": 0,
+    "poda_arbustos": 0,
+    "residuo_tomate": 7,
+    "verduras": 1
+   },
+   "verduras": {
+    "aserrin": 0,
+    "fruta": 0,
+    "hojas_secas": 0,
+    "no_organico": 1,
+    "poda_arbustos": 0,
+    "residuo_tomate": 1,
+    "verduras": 6
+   }
+  },
+  "top3": 0.9285714285714286
+ },
+ "ia_ajustada": {
+  "acierto": 0.6964285714285714,
+  "f1_macro": 0.7173669467787115,
+  "n": 56,
+  "confusion": {
+   "aserrin": {
+    "aserrin": 5,
+    "fruta": 0,
+    "hojas_secas": 0,
+    "no_organico": 0,
+    "poda_arbustos": 2,
+    "residuo_tomate": 0,
+    "verduras": 0
+   },
+   "fruta": {
+    "aserrin": 1,
+    "fruta": 6,
+    "hojas_secas": 1,
+    "no_organico": 0,
+    "poda_arbustos": 0,
+    "residuo_tomate": 0,
+    "verduras": 0
+   },
+   "hojas_secas": {
+    "aserrin": 0,
+    "fruta": 0,
+    "hojas_secas": 6,
+    "no_organico": 0,
+    "poda_arbustos": 1,
+    "residuo_tomate": 0,
+    "verduras": 0
+   },
+   "no_organico": {
+    "aserrin": 0,
+    "fruta": 1,
+    "hojas_secas": 1,
+    "no_organico": 5,
+    "poda_arbustos": 1,
+    "residuo_tomate": 0,
+    "verduras": 0
+   },
+   "poda_arbustos": {
+    "aserrin": 2,
+    "fruta": 1,
+    "hojas_secas": 0,
+    "no_organico": 1,
+    "poda_arbustos": 3,
+    "residuo_tomate": 0,
+    "verduras": 0
+   },
+   "residuo_tomate": {
+    "aserrin": 1,
+    "fruta": 0,
+    "hojas_secas": 0,
+    "no_organico": 0,
+    "poda_arbustos": 0,
+    "residuo_tomate": 7,
+    "verduras": 0
+   },
+   "verduras": {
+    "aserrin": 0,
+    "fruta": 0,
+    "hojas_secas": 0,
+    "no_organico": 1,
+    "poda_arbustos": 0,
+    "residuo_tomate": 0,
+    "verduras": 7
+   }
+  },
+  "top3": 0.9464285714285714
+ },
+ "ia_combinada": {
+  "acierto": 0.6964285714285714,
+  "f1_macro": 0.7447440514667406,
+  "n": 56,
+  "confusion": {
+   "aserrin": {
+    "aserrin": 6,
+    "fruta": 0,
+    "hojas_secas": 0,
+    "no_organico": 0,
+    "poda_arbustos": 1,
+    "residuo_tomate": 0,
+    "verduras": 0
+   },
+   "fruta": {
+    "aserrin": 0,
+    "fruta": 5,
+    "hojas_secas": 0,
+    "no_organico": 0,
+    "poda_arbustos": 0,
+    "residuo_tomate": 0,
+    "verduras": 0
+   },
+   "hojas_secas": {
+    "aserrin": 0,
+    "fruta": 0,
+    "hojas_secas": 5,
+    "no_organico": 0,
+    "poda_arbustos": 2,
+    "residuo_tomate": 0,
+    "verduras": 0
+   },
+   "no_organico": {
+    "aserrin": 0,
+    "fruta": 1,
+    "hojas_secas": 0,
+    "no_organico": 5,
+    "poda_arbustos": 0,
+    "residuo_tomate": 0,
+    "verduras": 2
+   },
+   "poda_arbustos": {
+    "aserrin": 0,
+    "fruta": 1,
+    "hojas_secas": 0,
+    "no_organico": 0,
+    "poda_arbustos": 5,
+    "residuo_tomate": 0,
+    "verduras": 0
+   },
+   "residuo_tomate": {
+    "aserrin": 0,
+    "fruta": 0,
+    "hojas_secas": 0,
+    "no_organico": 0,
+    "poda_arbustos": 0,
+    "residuo_tomate": 7,
+    "verduras": 1
+   },
+   "verduras": {
+    "aserrin": 0,
+    "fruta": 0,
+    "hojas_secas": 0,
+    "no_organico": 1,
+    "poda_arbustos": 0,
+    "residuo_tomate": 1,
+    "verduras": 6
+   }
+  },
+  "top3": 0.9464285714285714
+ },
+ "sin_ia": {
+  "acierto": 0.3392857142857143,
+  "f1_macro": 0.3442316320467581,
+  "n": 56,
+  "confusion": {
+   "aserrin": {
+    "aserrin": 2,
+    "fruta": 0,
+    "hojas_secas": 1,
+    "no_organico": 0,
+    "poda_arbustos": 3,
+    "residuo_tomate": 2,
+    "verduras": 0
+   },
+   "fruta": {
+    "aserrin": 1,
+    "fruta": 3,
+    "hojas_secas": 0,
+    "no_organico": 0,
+    "poda_arbustos": 3,
+    "residuo_tomate": 1,
+    "verduras": 0
+   },
+   "hojas_secas": {
+    "aserrin": 1,
+    "fruta": 0,
+    "hojas_secas": 4,
+    "no_organico": 1,
+    "poda_arbustos": 0,
+    "residuo_tomate": 2,
+    "verduras": 0
+   },
+   "no_organico": {
+    "aserrin": 0,
+    "fruta": 1,
+    "hojas_secas": 2,
+    "no_organico": 2,
+    "poda_arbustos": 1,
+    "residuo_tomate": 1,
+    "verduras": 1
+   },
+   "poda_arbustos": {
+    "aserrin": 2,
+    "fruta": 0,
+    "hojas_secas": 0,
+    "no_organico": 2,
+    "poda_arbustos": 4,
+    "residuo_tomate": 0,
+    "verduras": 0
+   },
+   "residuo_tomate": {
+    "aserrin": 1,
+    "fruta": 0,
+    "hojas_secas": 3,
+    "no_organico": 1,
+    "poda_arbustos": 1,
+    "residuo_tomate": 2,
+    "verduras": 0
+   },
+   "verduras": {
+    "aserrin": 1,
+    "fruta": 0,
+    "hojas_secas": 0,
+    "no_organico": 3,
+    "poda_arbustos": 1,
+    "residuo_tomate": 1,
+    "verduras": 2
+   }
+  }
+ },
+ "alerta_plastico": {
+  "regla": "probabilidad de no orgánico >= 10%, fijada antes de evaluar",
+  "plasticos_detectados": 8,
+  "plasticos": 8,
+  "falsas_alarmas": 5,
+  "organicos": 48
+ },
+ "por_foto": [
+  {
+   "archivo": "aserrin_00.jpg",
+   "clase": "aserrin",
+   "clip": "cascarilla_arroz",
+   "combinada": "cascarilla_arroz",
+   "color": "poda_arbustos",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Saw_dust_pit.jpg"
+  },
+  {
+   "archivo": "aserrin_01.jpg",
+   "clase": "aserrin",
+   "clip": "aserrin",
+   "combinada": "aserrin",
+   "color": "poda_arbustos",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Sawdust_pile_at_BBQ_charcoal_factory_in_Springfield,_OR._(15108977618).jpg"
+  },
+  {
+   "archivo": "aserrin_02.jpg",
+   "clase": "aserrin",
+   "clip": "aserrin",
+   "combinada": "aserrin",
+   "color": "residuo_tomate",
+   "pagina": "https://commons.wikimedia.org/wiki/File:%22FALLER%22_D.JACKSON_DROPPING_A_RED_FIR_TREE_-_NARA_-_542785.jpg"
+  },
+  {
+   "archivo": "aserrin_03.jpg",
+   "clase": "aserrin",
+   "clip": "aserrin",
+   "combinada": "aserrin",
+   "color": "poda_arbustos",
+   "pagina": "https://commons.wikimedia.org/wiki/File:A_waste_wood_powder.jpg"
+  },
+  {
+   "archivo": "aserrin_04.jpg",
+   "clase": "aserrin",
+   "clip": "aserrin",
+   "combinada": "aserrin",
+   "color": "aserrin",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Texture_segatura-DSC_0081.jpg"
+  },
+  {
+   "archivo": "aserrin_05.jpg",
+   "clase": "aserrin",
+   "clip": "aserrin",
+   "combinada": "aserrin",
+   "color": "hojas_secas",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Paltrok_kot_met_zaagsel.jpg"
+  },
+  {
+   "archivo": "aserrin_06.jpg",
+   "clase": "aserrin",
+   "clip": "aserrin",
+   "combinada": "aserrin",
+   "color": "residuo_tomate",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Drechseln_Holzsp%C3%A4ne_Nussknackermuseum_Neuhausen_03.jpg"
+  },
+  {
+   "archivo": "aserrin_07.jpg",
+   "clase": "aserrin",
+   "clip": "poda_arbustos",
+   "combinada": "poda_arbustos",
+   "color": "aserrin",
+   "pagina": "https://commons.wikimedia.org/wiki/File:(20260321)_Magdeburg_14.jpg"
+  },
+  {
+   "archivo": "hojas_secas_00.jpg",
+   "clase": "hojas_secas",
+   "clip": "poda_arbustos",
+   "combinada": "poda_arbustos",
+   "color": "hojas_secas",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Andatzan_amaitu_gabe_utzitako_errotarria_erdiko_zuloarekin_orbel_eta_goroldioz_estalirik.jpg"
+  },
+  {
+   "archivo": "hojas_secas_01.jpg",
+   "clase": "hojas_secas",
+   "clip": "hojas_secas",
+   "combinada": "hojas_secas",
+   "color": "residuo_tomate",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Carpet_of_Momiji_(5026243386).jpg"
+  },
+  {
+   "archivo": "hojas_secas_02.jpg",
+   "clase": "hojas_secas",
+   "clip": "cascarilla_arroz",
+   "combinada": "cascarilla_arroz",
+   "color": "aserrin",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Fall_2.jpg"
+  },
+  {
+   "archivo": "hojas_secas_03.jpg",
+   "clase": "hojas_secas",
+   "clip": "hojas_secas",
+   "combinada": "hojas_secas",
+   "color": "residuo_tomate",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Gefallen_Im_Herbst_(126395739).jpeg"
+  },
+  {
+   "archivo": "hojas_secas_04.jpg",
+   "clase": "hojas_secas",
+   "clip": "hojas_secas",
+   "combinada": "hojas_secas",
+   "color": "hojas_secas",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Camino_dejado_por_el_araguaney.jpg"
+  },
+  {
+   "archivo": "hojas_secas_05.jpg",
+   "clase": "hojas_secas",
+   "clip": "hojas_secas",
+   "combinada": "hojas_secas",
+   "color": "hojas_secas",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Leaf_-_Flickr_-_Jeff_Kubina.jpg"
+  },
+  {
+   "archivo": "hojas_secas_06.jpg",
+   "clase": "hojas_secas",
+   "clip": "poda_arbustos",
+   "combinada": "poda_arbustos",
+   "color": "no_organico",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Birds_of_Russell_Cave_(c23ea643-eaa1-4512-9b72-eed3417af456).JPG"
+  },
+  {
+   "archivo": "hojas_secas_07.jpg",
+   "clase": "hojas_secas",
+   "clip": "hojas_secas",
+   "combinada": "hojas_secas",
+   "color": "hojas_secas",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Leaves_(16078998534).jpg"
+  },
+  {
+   "archivo": "poda_arbustos_00.jpg",
+   "clase": "poda_arbustos",
+   "clip": "pasto",
+   "combinada": "pasto",
+   "color": "poda_arbustos",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Sousa_-_Paraiba.jpg"
+  },
+  {
+   "archivo": "poda_arbustos_01.jpg",
+   "clase": "poda_arbustos",
+   "clip": "poda_arbustos",
+   "combinada": "poda_arbustos",
+   "color": "aserrin",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Brushwood.jpg"
+  },
+  {
+   "archivo": "poda_arbustos_02.jpg",
+   "clase": "poda_arbustos",
+   "clip": "cascarilla_arroz",
+   "combinada": "cascarilla_arroz",
+   "color": "aserrin",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Niger,_Dantchandou,_cleared_tiger_bush.jpg"
+  },
+  {
+   "archivo": "poda_arbustos_03.jpg",
+   "clase": "poda_arbustos",
+   "clip": "poda_arbustos",
+   "combinada": "poda_arbustos",
+   "color": "no_organico",
+   "pagina": "https://commons.wikimedia.org/wiki/File:%D0%A5%D0%BC%D0%B8%D0%B7.JPG"
+  },
+  {
+   "archivo": "poda_arbustos_04.jpg",
+   "clase": "poda_arbustos",
+   "clip": "poda_arbustos",
+   "combinada": "poda_arbustos",
+   "color": "poda_arbustos",
+   "pagina": "https://commons.wikimedia.org/wiki/File:I_Was_There_with_the_Yanks_on_the_Western_Front,_100h.jpg"
+  },
+  {
+   "archivo": "poda_arbustos_05.jpg",
+   "clase": "poda_arbustos",
+   "clip": "poda_arbustos",
+   "combinada": "poda_arbustos",
+   "color": "poda_arbustos",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Jeanne_d%27Arc_-_Joan_the_Woman_Scenes_1_1917.jpg"
+  },
+  {
+   "archivo": "poda_arbustos_06.jpg",
+   "clase": "poda_arbustos",
+   "clip": "fruta",
+   "combinada": "fruta",
+   "color": "no_organico",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Burdelibock.jpg"
+  },
+  {
+   "archivo": "poda_arbustos_07.jpg",
+   "clase": "poda_arbustos",
+   "clip": "poda_arbustos",
+   "combinada": "poda_arbustos",
+   "color": "poda_arbustos",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Fagot_(PSF).png"
+  },
+  {
+   "archivo": "fruta_00.jpg",
+   "clase": "fruta",
+   "clip": "cascarilla_arroz",
+   "combinada": "cascarilla_arroz",
+   "color": "fruta",
+   "pagina": "https://commons.wikimedia.org/wiki/File:House_spirits_ingedients.jpg"
+  },
+  {
+   "archivo": "fruta_01.jpg",
+   "clase": "fruta",
+   "clip": "cascarilla_arroz",
+   "combinada": "cascarilla_arroz",
+   "color": "fruta",
+   "pagina": "https://commons.wikimedia.org/wiki/File:%C3%98llebr%C3%B8d.jpg"
+  },
+  {
+   "archivo": "fruta_02.jpg",
+   "clase": "fruta",
+   "clip": "fruta",
+   "combinada": "fruta",
+   "color": "poda_arbustos",
+   "pagina": "https://commons.wikimedia.org/wiki/File:2019-02-07_13_32_24_A_single_Chiquita_banana_peel_in_the_Franklin_Farm_section_of_Oak_Hill,_Fairfax_County,_Virginia.jpg"
+  },
+  {
+   "archivo": "fruta_03.jpg",
+   "clase": "fruta",
+   "clip": "fruta",
+   "combinada": "fruta",
+   "color": "residuo_tomate",
+   "pagina": "https://commons.wikimedia.org/wiki/File:San_Cristobal_de_las_Casas,_Chiapas._22.jpg"
+  },
+  {
+   "archivo": "fruta_04.jpg",
+   "clase": "fruta",
+   "clip": "cascarilla_arroz",
+   "combinada": "cascarilla_arroz",
+   "color": "poda_arbustos",
+   "pagina": "https://commons.wikimedia.org/wiki/File:HK_YMT_%E6%B2%B9%E9%BA%BB%E5%9C%B0_Yau_Ma_Tei_%E7%AA%A9%E6%89%93%E8%80%81%E9%81%93_Waterloo_Road_Dec-2017_IX1_%E6%B2%B9%E9%BA%BB%E5%9C%B0%E6%9E%9C%E6%AC%84_Yau_Ma_Tei_Fruit_Market_peel_sun_drying.jpg"
+  },
+  {
+   "archivo": "fruta_05.jpg",
+   "clase": "fruta",
+   "clip": "fruta",
+   "combinada": "fruta",
+   "color": "fruta",
+   "pagina": "https://commons.wikimedia.org/wiki/File:BucciaD%27Arancia.jpg"
+  },
+  {
+   "archivo": "fruta_06.jpg",
+   "clase": "fruta",
+   "clip": "fruta",
+   "combinada": "fruta",
+   "color": "aserrin",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Banane-A-04.jpg"
+  },
+  {
+   "archivo": "fruta_07.jpg",
+   "clase": "fruta",
+   "clip": "fruta",
+   "combinada": "fruta",
+   "color": "poda_arbustos",
+   "pagina": "https://commons.wikimedia.org/wiki/File:2020-03-15_01_55_05_A_single_banana_peel_in_the_Franklin_Farm_section_of_Oak_Hill,_Fairfax_County,_Virginia.jpg"
+  },
+  {
+   "archivo": "residuo_tomate_00.jpg",
+   "clase": "residuo_tomate",
+   "clip": "residuo_tomate",
+   "combinada": "residuo_tomate",
+   "color": "no_organico",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Sunlit_green_tomato.jpg"
+  },
+  {
+   "archivo": "residuo_tomate_01.jpg",
+   "clase": "residuo_tomate",
+   "clip": "verduras",
+   "combinada": "verduras",
+   "color": "hojas_secas",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Food_-_Cibo_(16085499366).jpg"
+  },
+  {
+   "archivo": "residuo_tomate_02.jpg",
+   "clase": "residuo_tomate",
+   "clip": "residuo_tomate",
+   "combinada": "residuo_tomate",
+   "color": "hojas_secas",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Solanales_-_Solanum_lycopersicum_3.jpg"
+  },
+  {
+   "archivo": "residuo_tomate_03.jpg",
+   "clase": "residuo_tomate",
+   "clip": "residuo_tomate",
+   "combinada": "residuo_tomate",
+   "color": "aserrin",
+   "pagina": "https://commons.wikimedia.org/wiki/File:GeLa_Ochsenherz_Tomaten_im_Sommer.jpg"
+  },
+  {
+   "archivo": "residuo_tomate_04.jpg",
+   "clase": "residuo_tomate",
+   "clip": "residuo_tomate",
+   "combinada": "residuo_tomate",
+   "color": "residuo_tomate",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Crime_against_tomatoes_-_Flickr_-_katerha.jpg"
+  },
+  {
+   "archivo": "residuo_tomate_05.jpg",
+   "clase": "residuo_tomate",
+   "clip": "residuo_tomate",
+   "combinada": "residuo_tomate",
+   "color": "residuo_tomate",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Madrid_(27067447265).jpg"
+  },
+  {
+   "archivo": "residuo_tomate_06.jpg",
+   "clase": "residuo_tomate",
+   "clip": "residuo_tomate",
+   "combinada": "residuo_tomate",
+   "color": "poda_arbustos",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Fresh_Tomatoes_in_rolls_in_Barnawa_market_Kaduna_02.jpg"
+  },
+  {
+   "archivo": "residuo_tomate_07.jpg",
+   "clase": "residuo_tomate",
+   "clip": "residuo_tomate",
+   "combinada": "residuo_tomate",
+   "color": "hojas_secas",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Harrisonburg_VA_farmers_market_4_(4954063572).jpg"
+  },
+  {
+   "archivo": "verduras_00.jpg",
+   "clase": "verduras",
+   "clip": "verduras",
+   "combinada": "verduras",
+   "color": "verduras",
+   "pagina": "https://commons.wikimedia.org/wiki/File:A_full,_clean_container_from_a_food_retailer.jpg"
+  },
+  {
+   "archivo": "verduras_01.jpg",
+   "clase": "verduras",
+   "clip": "verduras",
+   "combinada": "verduras",
+   "color": "aserrin",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Water_buffalo_and_house_crow_at_food_waste_JEG7724.jpg"
+  },
+  {
+   "archivo": "verduras_02.jpg",
+   "clase": "verduras",
+   "clip": "verduras",
+   "combinada": "verduras",
+   "color": "no_organico",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Bway_51st_Av_Qns_td_(2019-11-02)_06_-_St._James_Compost.jpg"
+  },
+  {
+   "archivo": "verduras_03.jpg",
+   "clase": "verduras",
+   "clip": "verduras",
+   "combinada": "verduras",
+   "color": "residuo_tomate",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Consumer_Food_Waste.JPG"
+  },
+  {
+   "archivo": "verduras_04.jpg",
+   "clase": "verduras",
+   "clip": "verduras",
+   "combinada": "verduras",
+   "color": "poda_arbustos",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Banquet_food_waste.jpg"
+  },
+  {
+   "archivo": "verduras_05.jpg",
+   "clase": "verduras",
+   "clip": "verduras",
+   "combinada": "verduras",
+   "color": "verduras",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Wasted_potatoes.jpg"
+  },
+  {
+   "archivo": "verduras_06.jpg",
+   "clase": "verduras",
+   "clip": "residuo_tomate",
+   "combinada": "residuo_tomate",
+   "color": "no_organico",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Discarded_food_(2).jpg"
+  },
+  {
+   "archivo": "verduras_07.jpg",
+   "clase": "verduras",
+   "clip": "no_organico",
+   "combinada": "no_organico",
+   "color": "no_organico",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Abfall_Hamburger_Fischmarkt.jpg"
+  },
+  {
+   "archivo": "no_organico_00.jpg",
+   "clase": "no_organico",
+   "clip": "no_organico",
+   "combinada": "no_organico",
+   "color": "no_organico",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Bangun_2019_Nov_01.jpg"
+  },
+  {
+   "archivo": "no_organico_01.jpg",
+   "clase": "no_organico",
+   "clip": "no_organico",
+   "combinada": "no_organico",
+   "color": "fruta",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Latas_de_aluminio.jpg"
+  },
+  {
+   "archivo": "no_organico_02.jpg",
+   "clase": "no_organico",
+   "clip": "no_organico",
+   "combinada": "no_organico",
+   "color": "no_organico",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Basse_mannest%C3%A9s_Sidi_Smayil.JPG"
+  },
+  {
+   "archivo": "no_organico_03.jpg",
+   "clase": "no_organico",
+   "clip": "verduras",
+   "combinada": "verduras",
+   "color": "hojas_secas",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Punktert_traktoregg_ved_Olterudelva_11-10-19.jpg"
+  },
+  {
+   "archivo": "no_organico_04.jpg",
+   "clase": "no_organico",
+   "clip": "no_organico",
+   "combinada": "no_organico",
+   "color": "residuo_tomate",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Poorly_manage_plastic_waste_in_Nigeria.jpg"
+  },
+  {
+   "archivo": "no_organico_05.jpg",
+   "clase": "no_organico",
+   "clip": "fruta",
+   "combinada": "fruta",
+   "color": "verduras",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Berlin_marathon_freizeitlaeufer_wittenbergplatz_25.09.2011_12-17-18.jpg"
+  },
+  {
+   "archivo": "no_organico_06.jpg",
+   "clase": "no_organico",
+   "clip": "verduras",
+   "combinada": "verduras",
+   "color": "hojas_secas",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Colecci%C3%B3n_Cans_%26_Plastics_by_elduendesuarez_12.JPG"
+  },
+  {
+   "archivo": "no_organico_07.jpg",
+   "clase": "no_organico",
+   "clip": "no_organico",
+   "combinada": "no_organico",
+   "color": "poda_arbustos",
+   "pagina": "https://commons.wikimedia.org/wiki/File:Physical_weathering_clear_plastic_tub.jpg"
+  }
+ ],
+ "nota": "Fotos de Wikimedia Commons, no de mercados de Santa Cruz: falta probar con fotos locales."
+}

@@ -1,0 +1,779 @@
+{
+ "type": "FeatureCollection",
+ "attribution": "© OpenStreetMap contributors, ODbL 1.0",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/442805097",
+    "nombre": "Jose Manuel Mercado"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.186063,
+     -17.78355
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/392072329",
+    "nombre": "Los Pozos"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.177588,
+     -17.778514
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/506550855",
+    "nombre": "Mercado 2 de Agosto"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.14295,
+     -17.734064
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/717244846",
+    "nombre": "Mercado 25 de Mayo"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.239327,
+     -17.836955
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/319238346",
+    "nombre": "Mercado 26 de Abril"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.174442,
+     -17.829956
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/728079691",
+    "nombre": "Mercado 26 de Septiembre"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.104333,
+     -17.722288
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/406778946",
+    "nombre": "Mercado 4 de Noviembre"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.202931,
+     -17.778385
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "relation/5966029",
+    "nombre": "Mercado Abasto (Antiguo Abasto)"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.20437,
+     -17.79635
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/1132582399",
+    "nombre": "Mercado Amboro"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.136935,
+     -17.86629
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/397198777",
+    "nombre": "Mercado Belén"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.188103,
+     -17.755052
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/1209501682",
+    "nombre": "Mercado Central D-3"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.221386,
+     -17.893969
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/406854322",
+    "nombre": "Mercado El Dorado Norte"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.098154,
+     -17.73545
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/406854325",
+    "nombre": "Mercado El Espino"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.093733,
+     -17.74422
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/397118653",
+    "nombre": "Mercado El Fuerte"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.147845,
+     -17.847069
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/586403863",
+    "nombre": "Mercado El Recreo"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.095211,
+     -17.885485
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/4607905689",
+    "nombre": "Mercado El Trillo"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.128007,
+     -17.760571
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/3067926300",
+    "nombre": "Mercado El Trompillo"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.170166,
+     -17.800362
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/785253186",
+    "nombre": "Mercado El Turere"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.100559,
+     -17.842319
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/392071694",
+    "nombre": "Mercado Florida"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.187855,
+     -17.781572
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/629906135",
+    "nombre": "Mercado Fortaleza"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.160863,
+     -17.863329
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/371435748",
+    "nombre": "Mercado Guapuru"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.099717,
+     -17.851507
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/593557340",
+    "nombre": "Mercado La Cuchilla"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.20154,
+     -17.826328
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/458125028",
+    "nombre": "Mercado La Pampita"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.122597,
+     -17.769144
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/319251645",
+    "nombre": "Mercado La Primavera"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.163703,
+     -17.823377
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/4488900110",
+    "nombre": "Mercado La rotonda"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.131444,
+     -17.825171
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/303613464",
+    "nombre": "Mercado Lazareto"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.159887,
+     -17.783127
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "relation/13667563",
+    "nombre": "Mercado Los Bosques"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.214734,
+     -17.813427
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/1209501680",
+    "nombre": "Mercado Los Piyos"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.221339,
+     -17.900902
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/498121295",
+    "nombre": "Mercado Minorista La Ramada"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.215341,
+     -17.836823
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/728118429",
+    "nombre": "Mercado Miraflores"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.130423,
+     -17.800202
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/442102110",
+    "nombre": "Mercado Modelo"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.152364,
+     -17.800135
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/433056406",
+    "nombre": "Mercado Modelo La Chacarilla"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.150521,
+     -17.77297
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/288305127",
+    "nombre": "Mercado Modelo Plan 3000"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.147241,
+     -17.821588
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/396089609",
+    "nombre": "Mercado Municipal 7 Calles"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.185785,
+     -17.786429
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/1132573777",
+    "nombre": "Mercado Municipal El Triunfo"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.154585,
+     -17.861048
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/11182017638",
+    "nombre": "Mercado Municipal Magisterio Sur - 6 de Junio"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.178229,
+     -17.870835
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/1209535902",
+    "nombre": "Mercado Municipal Zona Sur D-3 La Guardia"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.234639,
+     -17.88149
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/288306864",
+    "nombre": "Mercado Mutualista"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.161798,
+     -17.76296
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/392071957",
+    "nombre": "Mercado Nuevo"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.17844,
+     -17.783757
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/540861435",
+    "nombre": "Mercado Nuevo Abasto (Abasto Sud)",
+    "organico_kg_dia_min": 20000,
+    "organico_fuente": "https://www.swisscontact.org/es/noticias/nace-una-alternativa-sostenible-para-la-gestion-y-aprovechamiento-de-los-residuos-organicos"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.230953,
+     -17.849799
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/1132586510",
+    "nombre": "Mercado Nuevo Palmar"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.160467,
+     -17.876357
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/1206684778",
+    "nombre": "Mercado Palmira"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.171066,
+     -17.877248
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/1206492912",
+    "nombre": "Mercado Parada 15"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.164004,
+     -17.869902
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/1206684232",
+    "nombre": "Mercado Plan 4000"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.177362,
+     -17.884069
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/13719770490",
+    "nombre": "Mercado Roca y Coronado"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.159128,
+     -17.840373
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/400996379",
+    "nombre": "Mercado San Antonio"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.227388,
+     -17.826495
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/402324230",
+    "nombre": "Mercado Santa Cruz Sur"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.181261,
+     -17.850634
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/165536532",
+    "nombre": "Mercado Santa Rosa (Alto San Pedro)"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.189615,
+     -17.810894
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/544943160",
+    "nombre": "Mercado Toborochi"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.078827,
+     -17.848737
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/452087008",
+    "nombre": "Mercado Urkupiña"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.114381,
+     -17.834058
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "node/6806429429",
+    "nombre": "Mercado Villa 1° de Mayo"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.132594,
+     -17.798054
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/475953774",
+    "nombre": "Mercado de El Quior"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.081413,
+     -17.847075
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/1247262395",
+    "nombre": "Mercado local"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.139294,
+     -17.693115
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/1092011132",
+    "nombre": "Mercado villa esperanza"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.168713,
+     -17.863057
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "way/703197428",
+    "nombre": "Nuevo Mercado Los Pozos"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.148871,
+     -17.725583
+    ]
+   }
+  }
+ ],
+ "nota": "Mercados con amenity=marketplace de OpenStreetMap. El Antiguo Abasto (relation/5966029, landuse=commercial) y el Nuevo Abasto (way/540861435, nombre en OSM: Abasto Sud) se agregaron a mano desde OSM porque abastecen a la planta del Jardín Botánico."
+}
