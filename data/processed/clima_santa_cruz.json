@@ -1,0 +1,916 @@
+{
+  "fuente": "NASA POWER (Agroclimatology, acceso abierto)",
+  "url": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M,T2M_MAX,T2M_MIN,RH2M,PRECTOTCORR&community=AG&longitude=-63.1821&latitude=-17.7833&start=20250101&end=20251231&format=JSON",
+  "licencia": "Acceso abierto (NASA)",
+  "ubicacion": "Santa Cruz de la Sierra, Bolivia",
+  "lat": -17.7833,
+  "lon": -63.1821,
+  "periodo": "20250101-20251231",
+  "n_dias": 365,
+  "resumen_anual": {
+    "t2m_media_c": 23.87,
+    "rh2m_media_pct": 71.21,
+    "dias_lluvia_10mm": 42,
+    "precipitacion_total_mm": 1419.7
+  },
+  "ventana_seca_56d": [
+    {
+      "fecha": "2025-06-24",
+      "t2m_c": 11.84,
+      "t2m_max_c": 16.36,
+      "t2m_min_c": 8.64,
+      "rh2m_pct": 70.42,
+      "precipitacion_mm": 0.01
+    },
+    {
+      "fecha": "2025-06-25",
+      "t2m_c": 15.59,
+      "t2m_max_c": 21.26,
+      "t2m_min_c": 9.4,
+      "rh2m_pct": 79.07,
+      "precipitacion_mm": 0.02
+    },
+    {
+      "fecha": "2025-06-26",
+      "t2m_c": 17.74,
+      "t2m_max_c": 21.72,
+      "t2m_min_c": 15.67,
+      "rh2m_pct": 81.37,
+      "precipitacion_mm": 0.66
+    },
+    {
+      "fecha": "2025-06-27",
+      "t2m_c": 17.59,
+      "t2m_max_c": 22.28,
+      "t2m_min_c": 13.33,
+      "rh2m_pct": 81.58,
+      "precipitacion_mm": 0.06
+    },
+    {
+      "fecha": "2025-06-28",
+      "t2m_c": 21.13,
+      "t2m_max_c": 26.04,
+      "t2m_min_c": 16.42,
+      "rh2m_pct": 88.33,
+      "precipitacion_mm": 0.03
+    },
+    {
+      "fecha": "2025-06-29",
+      "t2m_c": 17.03,
+      "t2m_max_c": 20.8,
+      "t2m_min_c": 13.25,
+      "rh2m_pct": 81.08,
+      "precipitacion_mm": 0.61
+    },
+    {
+      "fecha": "2025-06-30",
+      "t2m_c": 11.47,
+      "t2m_max_c": 14.52,
+      "t2m_min_c": 8.22,
+      "rh2m_pct": 62.7,
+      "precipitacion_mm": 0.09
+    },
+    {
+      "fecha": "2025-07-01",
+      "t2m_c": 9.93,
+      "t2m_max_c": 15.14,
+      "t2m_min_c": 6.02,
+      "rh2m_pct": 69.0,
+      "precipitacion_mm": 0.01
+    },
+    {
+      "fecha": "2025-07-02",
+      "t2m_c": 11.28,
+      "t2m_max_c": 17.34,
+      "t2m_min_c": 6.48,
+      "rh2m_pct": 70.34,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-07-03",
+      "t2m_c": 12.44,
+      "t2m_max_c": 19.01,
+      "t2m_min_c": 6.51,
+      "rh2m_pct": 69.66,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-07-04",
+      "t2m_c": 14.41,
+      "t2m_max_c": 21.71,
+      "t2m_min_c": 8.36,
+      "rh2m_pct": 73.41,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-07-05",
+      "t2m_c": 16.63,
+      "t2m_max_c": 23.82,
+      "t2m_min_c": 10.61,
+      "rh2m_pct": 73.89,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-07-06",
+      "t2m_c": 17.55,
+      "t2m_max_c": 24.59,
+      "t2m_min_c": 11.58,
+      "rh2m_pct": 78.66,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-07-07",
+      "t2m_c": 18.41,
+      "t2m_max_c": 25.3,
+      "t2m_min_c": 12.16,
+      "rh2m_pct": 78.19,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-07-08",
+      "t2m_c": 19.68,
+      "t2m_max_c": 25.7,
+      "t2m_min_c": 14.53,
+      "rh2m_pct": 71.54,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-07-09",
+      "t2m_c": 19.37,
+      "t2m_max_c": 25.55,
+      "t2m_min_c": 14.33,
+      "rh2m_pct": 72.56,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-07-10",
+      "t2m_c": 19.73,
+      "t2m_max_c": 25.62,
+      "t2m_min_c": 14.47,
+      "rh2m_pct": 74.4,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-07-11",
+      "t2m_c": 20.46,
+      "t2m_max_c": 25.39,
+      "t2m_min_c": 16.29,
+      "rh2m_pct": 75.06,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-07-12",
+      "t2m_c": 20.23,
+      "t2m_max_c": 25.37,
+      "t2m_min_c": 15.93,
+      "rh2m_pct": 74.52,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-07-13",
+      "t2m_c": 20.57,
+      "t2m_max_c": 25.49,
+      "t2m_min_c": 17.15,
+      "rh2m_pct": 73.72,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-07-14",
+      "t2m_c": 21.05,
+      "t2m_max_c": 26.2,
+      "t2m_min_c": 17.58,
+      "rh2m_pct": 73.28,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-07-15",
+      "t2m_c": 21.42,
+      "t2m_max_c": 27.15,
+      "t2m_min_c": 16.13,
+      "rh2m_pct": 76.78,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-07-16",
+      "t2m_c": 21.84,
+      "t2m_max_c": 27.7,
+      "t2m_min_c": 16.08,
+      "rh2m_pct": 77.59,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-07-17",
+      "t2m_c": 15.86,
+      "t2m_max_c": 20.39,
+      "t2m_min_c": 12.57,
+      "rh2m_pct": 55.56,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-07-18",
+      "t2m_c": 15.44,
+      "t2m_max_c": 19.94,
+      "t2m_min_c": 11.17,
+      "rh2m_pct": 55.9,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-07-19",
+      "t2m_c": 18.37,
+      "t2m_max_c": 24.92,
+      "t2m_min_c": 13.56,
+      "rh2m_pct": 59.09,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-07-20",
+      "t2m_c": 19.84,
+      "t2m_max_c": 26.7,
+      "t2m_min_c": 14.55,
+      "rh2m_pct": 66.24,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-07-21",
+      "t2m_c": 21.33,
+      "t2m_max_c": 28.22,
+      "t2m_min_c": 15.68,
+      "rh2m_pct": 70.68,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-07-22",
+      "t2m_c": 22.2,
+      "t2m_max_c": 28.87,
+      "t2m_min_c": 16.32,
+      "rh2m_pct": 70.93,
+      "precipitacion_mm": 0.05
+    },
+    {
+      "fecha": "2025-07-23",
+      "t2m_c": 23.16,
+      "t2m_max_c": 29.03,
+      "t2m_min_c": 18.57,
+      "rh2m_pct": 70.24,
+      "precipitacion_mm": 0.04
+    },
+    {
+      "fecha": "2025-07-24",
+      "t2m_c": 23.15,
+      "t2m_max_c": 29.36,
+      "t2m_min_c": 18.0,
+      "rh2m_pct": 68.9,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-07-25",
+      "t2m_c": 23.4,
+      "t2m_max_c": 29.7,
+      "t2m_min_c": 17.92,
+      "rh2m_pct": 67.6,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-07-26",
+      "t2m_c": 24.4,
+      "t2m_max_c": 30.04,
+      "t2m_min_c": 19.74,
+      "rh2m_pct": 66.34,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-07-27",
+      "t2m_c": 24.96,
+      "t2m_max_c": 30.94,
+      "t2m_min_c": 19.68,
+      "rh2m_pct": 67.7,
+      "precipitacion_mm": 0.06
+    },
+    {
+      "fecha": "2025-07-28",
+      "t2m_c": 18.81,
+      "t2m_max_c": 22.88,
+      "t2m_min_c": 15.68,
+      "rh2m_pct": 61.24,
+      "precipitacion_mm": 0.04
+    },
+    {
+      "fecha": "2025-07-29",
+      "t2m_c": 17.22,
+      "t2m_max_c": 22.66,
+      "t2m_min_c": 13.08,
+      "rh2m_pct": 57.27,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-07-30",
+      "t2m_c": 19.73,
+      "t2m_max_c": 26.42,
+      "t2m_min_c": 13.21,
+      "rh2m_pct": 59.17,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-07-31",
+      "t2m_c": 23.62,
+      "t2m_max_c": 29.62,
+      "t2m_min_c": 17.63,
+      "rh2m_pct": 62.57,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-08-01",
+      "t2m_c": 24.29,
+      "t2m_max_c": 28.26,
+      "t2m_min_c": 21.15,
+      "rh2m_pct": 69.28,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-08-02",
+      "t2m_c": 24.74,
+      "t2m_max_c": 28.67,
+      "t2m_min_c": 22.01,
+      "rh2m_pct": 70.48,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-08-03",
+      "t2m_c": 24.12,
+      "t2m_max_c": 28.16,
+      "t2m_min_c": 20.98,
+      "rh2m_pct": 76.23,
+      "precipitacion_mm": 1.37
+    },
+    {
+      "fecha": "2025-08-04",
+      "t2m_c": 20.79,
+      "t2m_max_c": 24.98,
+      "t2m_min_c": 16.98,
+      "rh2m_pct": 68.66,
+      "precipitacion_mm": 1.41
+    },
+    {
+      "fecha": "2025-08-05",
+      "t2m_c": 19.25,
+      "t2m_max_c": 25.34,
+      "t2m_min_c": 15.03,
+      "rh2m_pct": 57.79,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-08-06",
+      "t2m_c": 20.24,
+      "t2m_max_c": 26.76,
+      "t2m_min_c": 13.87,
+      "rh2m_pct": 65.12,
+      "precipitacion_mm": 0.01
+    },
+    {
+      "fecha": "2025-08-07",
+      "t2m_c": 21.97,
+      "t2m_max_c": 28.44,
+      "t2m_min_c": 15.62,
+      "rh2m_pct": 65.93,
+      "precipitacion_mm": 0.04
+    },
+    {
+      "fecha": "2025-08-08",
+      "t2m_c": 17.74,
+      "t2m_max_c": 20.25,
+      "t2m_min_c": 13.87,
+      "rh2m_pct": 66.57,
+      "precipitacion_mm": 0.16
+    },
+    {
+      "fecha": "2025-08-09",
+      "t2m_c": 15.27,
+      "t2m_max_c": 21.77,
+      "t2m_min_c": 10.62,
+      "rh2m_pct": 52.85,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-08-10",
+      "t2m_c": 15.88,
+      "t2m_max_c": 24.0,
+      "t2m_min_c": 8.86,
+      "rh2m_pct": 50.19,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-08-11",
+      "t2m_c": 17.94,
+      "t2m_max_c": 25.98,
+      "t2m_min_c": 10.58,
+      "rh2m_pct": 49.5,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-08-12",
+      "t2m_c": 19.37,
+      "t2m_max_c": 27.43,
+      "t2m_min_c": 12.23,
+      "rh2m_pct": 49.3,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-08-13",
+      "t2m_c": 22.45,
+      "t2m_max_c": 30.23,
+      "t2m_min_c": 16.03,
+      "rh2m_pct": 52.76,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-08-14",
+      "t2m_c": 22.16,
+      "t2m_max_c": 29.07,
+      "t2m_min_c": 17.05,
+      "rh2m_pct": 53.86,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-08-15",
+      "t2m_c": 21.15,
+      "t2m_max_c": 28.31,
+      "t2m_min_c": 14.06,
+      "rh2m_pct": 51.82,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-08-16",
+      "t2m_c": 22.94,
+      "t2m_max_c": 31.17,
+      "t2m_min_c": 15.0,
+      "rh2m_pct": 45.31,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-08-17",
+      "t2m_c": 24.85,
+      "t2m_max_c": 32.85,
+      "t2m_min_c": 17.57,
+      "rh2m_pct": 47.94,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-08-18",
+      "t2m_c": 26.6,
+      "t2m_max_c": 33.6,
+      "t2m_min_c": 19.17,
+      "rh2m_pct": 49.53,
+      "precipitacion_mm": 0.0
+    }
+  ],
+  "ventana_lluviosa_56d": [
+    {
+      "fecha": "2025-02-27",
+      "t2m_c": 25.39,
+      "t2m_max_c": 28.97,
+      "t2m_min_c": 23.03,
+      "rh2m_pct": 84.22,
+      "precipitacion_mm": 12.88
+    },
+    {
+      "fecha": "2025-02-28",
+      "t2m_c": 26.17,
+      "t2m_max_c": 31.41,
+      "t2m_min_c": 22.31,
+      "rh2m_pct": 78.37,
+      "precipitacion_mm": 2.17
+    },
+    {
+      "fecha": "2025-03-01",
+      "t2m_c": 26.22,
+      "t2m_max_c": 31.4,
+      "t2m_min_c": 22.26,
+      "rh2m_pct": 76.84,
+      "precipitacion_mm": 2.04
+    },
+    {
+      "fecha": "2025-03-02",
+      "t2m_c": 25.61,
+      "t2m_max_c": 29.46,
+      "t2m_min_c": 23.03,
+      "rh2m_pct": 81.41,
+      "precipitacion_mm": 5.72
+    },
+    {
+      "fecha": "2025-03-03",
+      "t2m_c": 26.2,
+      "t2m_max_c": 31.14,
+      "t2m_min_c": 21.93,
+      "rh2m_pct": 77.5,
+      "precipitacion_mm": 5.4
+    },
+    {
+      "fecha": "2025-03-04",
+      "t2m_c": 26.27,
+      "t2m_max_c": 30.98,
+      "t2m_min_c": 22.71,
+      "rh2m_pct": 76.31,
+      "precipitacion_mm": 2.46
+    },
+    {
+      "fecha": "2025-03-05",
+      "t2m_c": 26.0,
+      "t2m_max_c": 31.26,
+      "t2m_min_c": 22.2,
+      "rh2m_pct": 75.26,
+      "precipitacion_mm": 1.25
+    },
+    {
+      "fecha": "2025-03-06",
+      "t2m_c": 26.24,
+      "t2m_max_c": 31.62,
+      "t2m_min_c": 22.48,
+      "rh2m_pct": 75.66,
+      "precipitacion_mm": 3.39
+    },
+    {
+      "fecha": "2025-03-07",
+      "t2m_c": 25.78,
+      "t2m_max_c": 31.37,
+      "t2m_min_c": 21.68,
+      "rh2m_pct": 80.03,
+      "precipitacion_mm": 5.81
+    },
+    {
+      "fecha": "2025-03-08",
+      "t2m_c": 24.33,
+      "t2m_max_c": 28.36,
+      "t2m_min_c": 21.52,
+      "rh2m_pct": 88.24,
+      "precipitacion_mm": 22.13
+    },
+    {
+      "fecha": "2025-03-09",
+      "t2m_c": 24.26,
+      "t2m_max_c": 27.49,
+      "t2m_min_c": 21.37,
+      "rh2m_pct": 89.2,
+      "precipitacion_mm": 18.42
+    },
+    {
+      "fecha": "2025-03-10",
+      "t2m_c": 22.21,
+      "t2m_max_c": 26.87,
+      "t2m_min_c": 19.61,
+      "rh2m_pct": 84.55,
+      "precipitacion_mm": 6.33
+    },
+    {
+      "fecha": "2025-03-11",
+      "t2m_c": 23.15,
+      "t2m_max_c": 26.31,
+      "t2m_min_c": 20.87,
+      "rh2m_pct": 86.78,
+      "precipitacion_mm": 3.84
+    },
+    {
+      "fecha": "2025-03-12",
+      "t2m_c": 22.76,
+      "t2m_max_c": 26.15,
+      "t2m_min_c": 19.91,
+      "rh2m_pct": 87.34,
+      "precipitacion_mm": 6.59
+    },
+    {
+      "fecha": "2025-03-13",
+      "t2m_c": 23.38,
+      "t2m_max_c": 27.32,
+      "t2m_min_c": 20.9,
+      "rh2m_pct": 86.15,
+      "precipitacion_mm": 2.8
+    },
+    {
+      "fecha": "2025-03-14",
+      "t2m_c": 23.39,
+      "t2m_max_c": 27.74,
+      "t2m_min_c": 20.02,
+      "rh2m_pct": 81.14,
+      "precipitacion_mm": 0.67
+    },
+    {
+      "fecha": "2025-03-15",
+      "t2m_c": 24.9,
+      "t2m_max_c": 29.76,
+      "t2m_min_c": 20.56,
+      "rh2m_pct": 81.82,
+      "precipitacion_mm": 3.35
+    },
+    {
+      "fecha": "2025-03-16",
+      "t2m_c": 25.59,
+      "t2m_max_c": 30.31,
+      "t2m_min_c": 21.62,
+      "rh2m_pct": 81.38,
+      "precipitacion_mm": 5.58
+    },
+    {
+      "fecha": "2025-03-17",
+      "t2m_c": 26.34,
+      "t2m_max_c": 30.86,
+      "t2m_min_c": 22.26,
+      "rh2m_pct": 77.51,
+      "precipitacion_mm": 3.22
+    },
+    {
+      "fecha": "2025-03-18",
+      "t2m_c": 26.84,
+      "t2m_max_c": 31.77,
+      "t2m_min_c": 22.5,
+      "rh2m_pct": 72.62,
+      "precipitacion_mm": 0.58
+    },
+    {
+      "fecha": "2025-03-19",
+      "t2m_c": 25.13,
+      "t2m_max_c": 29.65,
+      "t2m_min_c": 21.99,
+      "rh2m_pct": 79.33,
+      "precipitacion_mm": 2.16
+    },
+    {
+      "fecha": "2025-03-20",
+      "t2m_c": 26.35,
+      "t2m_max_c": 31.71,
+      "t2m_min_c": 21.58,
+      "rh2m_pct": 73.26,
+      "precipitacion_mm": 0.16
+    },
+    {
+      "fecha": "2025-03-21",
+      "t2m_c": 26.7,
+      "t2m_max_c": 31.85,
+      "t2m_min_c": 22.52,
+      "rh2m_pct": 77.03,
+      "precipitacion_mm": 2.75
+    },
+    {
+      "fecha": "2025-03-22",
+      "t2m_c": 26.74,
+      "t2m_max_c": 31.99,
+      "t2m_min_c": 23.17,
+      "rh2m_pct": 77.89,
+      "precipitacion_mm": 3.16
+    },
+    {
+      "fecha": "2025-03-23",
+      "t2m_c": 26.75,
+      "t2m_max_c": 30.74,
+      "t2m_min_c": 23.51,
+      "rh2m_pct": 76.77,
+      "precipitacion_mm": 1.0
+    },
+    {
+      "fecha": "2025-03-24",
+      "t2m_c": 25.37,
+      "t2m_max_c": 28.67,
+      "t2m_min_c": 23.3,
+      "rh2m_pct": 87.66,
+      "precipitacion_mm": 16.03
+    },
+    {
+      "fecha": "2025-03-25",
+      "t2m_c": 24.55,
+      "t2m_max_c": 27.6,
+      "t2m_min_c": 22.89,
+      "rh2m_pct": 91.6,
+      "precipitacion_mm": 69.24
+    },
+    {
+      "fecha": "2025-03-26",
+      "t2m_c": 24.47,
+      "t2m_max_c": 27.47,
+      "t2m_min_c": 22.59,
+      "rh2m_pct": 91.51,
+      "precipitacion_mm": 46.56
+    },
+    {
+      "fecha": "2025-03-27",
+      "t2m_c": 24.65,
+      "t2m_max_c": 27.83,
+      "t2m_min_c": 22.8,
+      "rh2m_pct": 89.06,
+      "precipitacion_mm": 1.43
+    },
+    {
+      "fecha": "2025-03-28",
+      "t2m_c": 25.05,
+      "t2m_max_c": 28.87,
+      "t2m_min_c": 22.34,
+      "rh2m_pct": 86.35,
+      "precipitacion_mm": 0.25
+    },
+    {
+      "fecha": "2025-03-29",
+      "t2m_c": 24.0,
+      "t2m_max_c": 26.3,
+      "t2m_min_c": 22.35,
+      "rh2m_pct": 93.49,
+      "precipitacion_mm": 19.22
+    },
+    {
+      "fecha": "2025-03-30",
+      "t2m_c": 24.36,
+      "t2m_max_c": 28.14,
+      "t2m_min_c": 21.4,
+      "rh2m_pct": 89.62,
+      "precipitacion_mm": 1.47
+    },
+    {
+      "fecha": "2025-03-31",
+      "t2m_c": 24.48,
+      "t2m_max_c": 27.86,
+      "t2m_min_c": 19.82,
+      "rh2m_pct": 89.04,
+      "precipitacion_mm": 10.12
+    },
+    {
+      "fecha": "2025-04-01",
+      "t2m_c": 16.31,
+      "t2m_max_c": 20.05,
+      "t2m_min_c": 14.34,
+      "rh2m_pct": 83.38,
+      "precipitacion_mm": 9.24
+    },
+    {
+      "fecha": "2025-04-02",
+      "t2m_c": 19.68,
+      "t2m_max_c": 25.0,
+      "t2m_min_c": 14.4,
+      "rh2m_pct": 85.02,
+      "precipitacion_mm": 0.01
+    },
+    {
+      "fecha": "2025-04-03",
+      "t2m_c": 23.53,
+      "t2m_max_c": 28.42,
+      "t2m_min_c": 18.73,
+      "rh2m_pct": 84.53,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-04-04",
+      "t2m_c": 21.51,
+      "t2m_max_c": 24.41,
+      "t2m_min_c": 18.24,
+      "rh2m_pct": 78.36,
+      "precipitacion_mm": 0.01
+    },
+    {
+      "fecha": "2025-04-05",
+      "t2m_c": 18.77,
+      "t2m_max_c": 22.96,
+      "t2m_min_c": 15.57,
+      "rh2m_pct": 72.82,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-04-06",
+      "t2m_c": 19.69,
+      "t2m_max_c": 25.6,
+      "t2m_min_c": 13.89,
+      "rh2m_pct": 76.91,
+      "precipitacion_mm": 0.0
+    },
+    {
+      "fecha": "2025-04-07",
+      "t2m_c": 21.96,
+      "t2m_max_c": 27.22,
+      "t2m_min_c": 17.15,
+      "rh2m_pct": 81.04,
+      "precipitacion_mm": 0.22
+    },
+    {
+      "fecha": "2025-04-08",
+      "t2m_c": 22.78,
+      "t2m_max_c": 27.79,
+      "t2m_min_c": 17.89,
+      "rh2m_pct": 82.19,
+      "precipitacion_mm": 0.19
+    },
+    {
+      "fecha": "2025-04-09",
+      "t2m_c": 22.09,
+      "t2m_max_c": 25.66,
+      "t2m_min_c": 18.81,
+      "rh2m_pct": 85.17,
+      "precipitacion_mm": 0.83
+    },
+    {
+      "fecha": "2025-04-10",
+      "t2m_c": 23.52,
+      "t2m_max_c": 28.27,
+      "t2m_min_c": 19.53,
+      "rh2m_pct": 87.13,
+      "precipitacion_mm": 1.59
+    },
+    {
+      "fecha": "2025-04-11",
+      "t2m_c": 24.67,
+      "t2m_max_c": 28.73,
+      "t2m_min_c": 21.15,
+      "rh2m_pct": 86.18,
+      "precipitacion_mm": 1.76
+    },
+    {
+      "fecha": "2025-04-12",
+      "t2m_c": 24.15,
+      "t2m_max_c": 27.19,
+      "t2m_min_c": 21.18,
+      "rh2m_pct": 89.25,
+      "precipitacion_mm": 5.42
+    },
+    {
+      "fecha": "2025-04-13",
+      "t2m_c": 21.7,
+      "t2m_max_c": 24.49,
+      "t2m_min_c": 20.15,
+      "rh2m_pct": 89.07,
+      "precipitacion_mm": 32.12
+    },
+    {
+      "fecha": "2025-04-14",
+      "t2m_c": 21.97,
+      "t2m_max_c": 26.05,
+      "t2m_min_c": 18.9,
+      "rh2m_pct": 85.54,
+      "precipitacion_mm": 0.12
+    },
+    {
+      "fecha": "2025-04-15",
+      "t2m_c": 23.58,
+      "t2m_max_c": 27.99,
+      "t2m_min_c": 19.49,
+      "rh2m_pct": 87.25,
+      "precipitacion_mm": 0.07
+    },
+    {
+      "fecha": "2025-04-16",
+      "t2m_c": 24.42,
+      "t2m_max_c": 28.26,
+      "t2m_min_c": 21.54,
+      "rh2m_pct": 89.32,
+      "precipitacion_mm": 3.07
+    },
+    {
+      "fecha": "2025-04-17",
+      "t2m_c": 24.7,
+      "t2m_max_c": 28.51,
+      "t2m_min_c": 22.16,
+      "rh2m_pct": 87.88,
+      "precipitacion_mm": 1.58
+    },
+    {
+      "fecha": "2025-04-18",
+      "t2m_c": 25.43,
+      "t2m_max_c": 29.49,
+      "t2m_min_c": 22.82,
+      "rh2m_pct": 88.02,
+      "precipitacion_mm": 4.12
+    },
+    {
+      "fecha": "2025-04-19",
+      "t2m_c": 23.84,
+      "t2m_max_c": 25.7,
+      "t2m_min_c": 22.61,
+      "rh2m_pct": 92.17,
+      "precipitacion_mm": 33.19
+    },
+    {
+      "fecha": "2025-04-20",
+      "t2m_c": 23.62,
+      "t2m_max_c": 26.75,
+      "t2m_min_c": 21.41,
+      "rh2m_pct": 87.39,
+      "precipitacion_mm": 0.22
+    },
+    {
+      "fecha": "2025-04-21",
+      "t2m_c": 23.42,
+      "t2m_max_c": 26.82,
+      "t2m_min_c": 20.98,
+      "rh2m_pct": 87.45,
+      "precipitacion_mm": 0.8
+    },
+    {
+      "fecha": "2025-04-22",
+      "t2m_c": 21.56,
+      "t2m_max_c": 23.39,
+      "t2m_min_c": 19.95,
+      "rh2m_pct": 92.33,
+      "precipitacion_mm": 14.52
+    },
+    {
+      "fecha": "2025-04-23",
+      "t2m_c": 22.22,
+      "t2m_max_c": 25.31,
+      "t2m_min_c": 19.61,
+      "rh2m_pct": 93.72,
+      "precipitacion_mm": 29.64
+    }
+  ]
+}
