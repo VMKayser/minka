@@ -87,7 +87,9 @@
             <label class="campo" for="c-kg">¿Cuántos kg hay?</label>
             <div class="kg-caja"><input id="c-kg" type="number" min="1" step="50" value="1000" inputmode="numeric"><span>kg</span></div>
             <div class="rapidos" id="c-rapidos"></div>
-            <button type="button" class="secundario foto" disabled>Sugerir el tipo con una foto · Minka Visión, próximamente</button>
+            <input type="file" id="c-foto" accept="image/*" capture="environment" hidden>
+            <button type="button" class="secundario foto" id="c-boton-foto">📷 Sugerir el tipo con una foto (Minka Visión)</button>
+            <div id="c-vision" aria-live="polite"></div>
             <button type="submit" class="principal">Buscar planta</button>
           </form>
           <div id="c-resultado" aria-live="polite"></div>
@@ -163,6 +165,7 @@
   </main>
 
   <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
+  <script src="/static/vision.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>
