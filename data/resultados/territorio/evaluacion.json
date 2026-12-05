@@ -5,14 +5,14 @@
    "nombre": "San Ignacio de Velasco",
    "anio": 2024,
    "area_ref_ha": 3.24,
-   "area_umbral_ha": 2.4,
-   "area_rf_ha": 2.24,
-   "iou_umbral": 0.5,
-   "iou_rf": 0.5702005730659025,
-   "error_area_pct_umbral": 25.925925925925934,
-   "error_area_pct_rf": 30.864197530864196,
+   "area_umbral_ha": 2.36,
+   "area_rf_ha": 3.25,
+   "iou_umbral": 0.48936170212765956,
+   "iou_rf": 0.7878787878787878,
+   "error_area_pct_umbral": 27.160493827160504,
+   "error_area_pct_rf": 0.30864197530863535,
    "umbral": {
-    "bsi": -0.25,
+    "bsi": -2.7755575615628914e-17,
     "ndvi": 0.25
    }
   },
@@ -22,13 +22,13 @@
    "anio": 2024,
    "area_ref_ha": 2.64,
    "area_umbral_ha": 49.370000000000005,
-   "area_rf_ha": 3.21,
+   "area_rf_ha": 3.0500000000000003,
    "iou_umbral": 0.0313305572080111,
-   "iou_rf": 0.38954869358669836,
+   "iou_rf": 0.35799522673031026,
    "error_area_pct_umbral": 1770.0757575757577,
-   "error_area_pct_rf": 21.590909090909083,
+   "error_area_pct_rf": 15.530303030303036,
    "umbral": {
-    "bsi": -0.25,
+    "bsi": -2.7755575615628914e-17,
     "ndvi": 0.3
    }
   },
@@ -38,11 +38,107 @@
    "anio": 2024,
    "area_ref_ha": 5.32,
    "area_umbral_ha": 31.53,
-   "area_rf_ha": 8.13,
+   "area_rf_ha": 5.01,
    "iou_umbral": 0.10362383947289608,
-   "iou_rf": 0.3780737704918033,
+   "iou_rf": 0.49493487698986977,
    "error_area_pct_umbral": 492.6691729323308,
-   "error_area_pct_rf": 52.819548872180455,
+   "error_area_pct_rf": 5.827067669172941,
+   "umbral": {
+    "bsi": -0.25,
+    "ndvi": 0.25
+   }
+  },
+  {
+   "sitio_id": "santa-cruz-warnes",
+   "nombre": "Warnes",
+   "anio": 2024,
+   "area_ref_ha": 9.82,
+   "area_umbral_ha": 6.8,
+   "area_rf_ha": 11.16,
+   "iou_umbral": 0.6342182890855457,
+   "iou_rf": 0.8275261324041812,
+   "error_area_pct_umbral": 30.753564154786154,
+   "error_area_pct_rf": 13.645621181262726,
+   "umbral": {
+    "bsi": -0.25,
+    "ndvi": 0.25
+   }
+  },
+  {
+   "sitio_id": "santa-cruz-la-guardia",
+   "nombre": "La Guardia",
+   "anio": 2026,
+   "area_ref_ha": 1.67,
+   "area_umbral_ha": 0.0,
+   "area_rf_ha": 3.04,
+   "iou_umbral": 0.0,
+   "iou_rf": 0.15724815724815724,
+   "error_area_pct_umbral": 100.0,
+   "error_area_pct_rf": 82.0359281437126,
+   "umbral": {
+    "bsi": -0.25,
+    "ndvi": 0.25
+   }
+  },
+  {
+   "sitio_id": "santa-cruz-montero",
+   "nombre": "Montero",
+   "anio": 2026,
+   "area_ref_ha": 2.72,
+   "area_umbral_ha": 64.45,
+   "area_rf_ha": 5.74,
+   "iou_umbral": 0.01022710181982253,
+   "iou_rf": 0.3075734157650695,
+   "error_area_pct_umbral": 2269.4852941176473,
+   "error_area_pct_rf": 111.02941176470587,
+   "umbral": {
+    "bsi": -0.25,
+    "ndvi": 0.25
+   }
+  },
+  {
+   "sitio_id": "santa-cruz-cotoca",
+   "nombre": "Cotoca",
+   "anio": 2024,
+   "area_ref_ha": 2.21,
+   "area_umbral_ha": 4.0,
+   "area_rf_ha": 6.28,
+   "iou_umbral": 0.17836812144212524,
+   "iou_rf": 0.1426648721399731,
+   "error_area_pct_umbral": 80.99547511312217,
+   "error_area_pct_rf": 184.16289592760182,
+   "umbral": {
+    "bsi": -0.25,
+    "ndvi": 0.25
+   }
+  },
+  {
+   "sitio_id": "santa-cruz-pailon",
+   "nombre": "Pailón",
+   "anio": 2024,
+   "area_ref_ha": 0.71,
+   "area_umbral_ha": 77.71000000000001,
+   "area_rf_ha": 1.87,
+   "iou_umbral": 0.006675224646983312,
+   "iou_rf": 0.36507936507936506,
+   "error_area_pct_umbral": 10845.070422535215,
+   "error_area_pct_rf": 163.38028169014086,
+   "umbral": {
+    "bsi": -0.25,
+    "ndvi": 0.25
+   }
+  },
+  {
+   "sitio_id": "santa-cruz-san-julian",
+   "nombre": "San Julián",
+   "anio": 2024,
+   "area_ref_ha": 3.45,
+   "area_umbral_ha": 77.66,
+   "area_rf_ha": 1.43,
+   "iou_umbral": 0.006952203600248293,
+   "iou_rf": 0.2544987146529563,
+   "error_area_pct_umbral": 2151.0144927536226,
+   "error_area_pct_rf": 58.55072463768117,
    "umbral": {
     "bsi": -0.25,
     "ndvi": 0.25
@@ -50,20 +146,34 @@
   }
  ],
  "resumen": {
-  "n_sitios": 3,
-  "iou_mediana_umbral": 0.10362383947289608,
-  "iou_mediana_rf": 0.38954869358669836,
+  "n_sitios": 9,
+  "iou_mediana_umbral": 0.0313305572080111,
+  "iou_mediana_rf": 0.35799522673031026,
   "error_area_mediano_pct_umbral": 492.6691729323308,
-  "error_area_mediano_pct_rf": 30.864197530864196,
-  "sitios_donde_gana_rf": 3,
-  "sitios_donde_gana_umbral": 0,
-  "diferencia_iou_mediana": 0.27444993101890724,
+  "error_area_mediano_pct_rf": 58.55072463768117,
+  "sitios_donde_gana_rf": 8,
+  "sitios_donde_gana_umbral": 1,
+  "diferencia_iou_mediana": 0.297346313945247,
   "ic95_diferencia_iou": [
-   0.07020057306590255,
-   0.35821813637868727
+   0.15724815724815724,
+   0.3584041404323817
   ],
-  "wilcoxon_p": null,
-  "nota": "Con menos de 6 sitios no se puede afirmar una diferencia estadística: es prueba del pipeline."
+  "wilcoxon_p": 0.0078125,
+  "nota": ""
+ },
+ "comparacion_modelos": {
+  "regla": "RF + contexto reemplaza al RF solo si mejora la IoU mediana y gana en más de la mitad de los sitios (fijada antes de evaluar; misma validación dejando un sitio fuera)",
+  "rf": {
+   "iou_mediana": 0.35799522673031026,
+   "error_area_mediano_pct": 58.55072463768117
+  },
+  "rf_contexto": {
+   "iou_mediana": 0.39009287925696595,
+   "error_area_mediano_pct": 20.35928143712574,
+   "sitios_donde_gana_al_rf": 4
+  },
+  "n_sitios": 9,
+  "modelo_usado": "rf"
  },
  "descartadas": [
   {
@@ -73,6 +183,10 @@
   {
    "ref": "way/1434493095",
    "motivo": "a 21,568 m del sitio más cercano"
+  },
+  {
+   "ref": "El Torno",
+   "motivo": "0.13 ha, menos de 0.5 ha"
   }
  ]
 }

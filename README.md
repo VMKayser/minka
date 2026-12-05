@@ -56,22 +56,22 @@ flowchart LR
 |---|---|
 | **¿Para quién?** | **El operador de la planta de compostaje** del Jardín Botánico (EMACRUZ), que recibe residuo de los mercados Antiguo y Nuevo Abasto. |
 | **¿Qué decisión mejora?** | **Cuánto residuo húmedo recibir hoy y con qué mezcla de secos**, con lo que la planta tiene ese día. Si no alcanza, Minka dice qué material falta y a qué otra planta puede ir el resto. El operador aprueba cada receta. |
-| **¿Cómo se sabe que funciona?** | **Mezcla:** misma oferta y mismos materiales, receta fija frente a Minka, en un escenario reproducible con perfiles de Cornell. Es ilustrativo: falta repetirlo con lotes pesados en la planta. **IA:** IoU y error de área de los botaderos frente a un umbral sin IA, dejando cada sitio fuera de la prueba. Con 3 sitios de referencia el resultado es exploratorio; el equipo está sumando 12 o más. |
+| **¿Cómo se sabe que funciona?** | **Mezcla:** misma oferta y mismos materiales, receta fija frente a Minka, en un escenario reproducible con perfiles de Cornell. Es ilustrativo: falta repetirlo con lotes pesados en la planta. **IA:** IoU y error de área de los botaderos frente a un umbral sin IA, dejando cada sitio fuera de la prueba. Con 9 sitios de referencia (6 dibujados a mano por el equipo) la IA gana en 8 y la diferencia es estadística (Wilcoxon p = 0,008), aunque la muestra sigue siendo chica. |
 
 ## 4. Módulos
 
-El ciclo completo tiene 8 módulos, en el orden del documento técnico del equipo (Bioverse AI), del territorio al impacto. **No prometemos los 8 hoy.** El núcleo de la demo es Mezcla, Conecta y Territorio; los demás son agregados que se apoyan en ese núcleo. De los agregados, solo Visión tiene código hoy.
+El ciclo completo tiene 8 módulos, en el orden del documento técnico del equipo (Bioverse AI), del territorio al impacto. El núcleo de la demo es Mezcla, Conecta y Territorio; los demás son agregados que se apoyan en ese núcleo. Los cinco agregados ya tienen código; Visión, Lab y Doctor tienen su propia evaluación.
 
 | # | Minka | Documento técnico | Responsable | Estado |
 |---|---|---|---|---|
-| 1 | Territorio | BIO TERRA · análisis satelital y planificación territorial | *(completar)* | Pipeline, imágenes anuales 2018–2026, controles de calidad, mapa rediseñado y evaluación listos; faltan contornos de referencia del equipo |
+| 1 | Territorio | BIO TERRA · análisis satelital y planificación territorial | *(completar)* | Pipeline, imágenes anuales 2018–2026, controles de calidad, mapa rediseñado y evaluación con 9 sitios de referencia (6 dibujados por el equipo) listos |
 | 2 | Visión | BIO VISION · reconocimiento y clasificación de residuos | *(completar)* | Sugerencia por foto con CLIP (sin ajustar y ajustado con 198 fotos), aviso de plástico, confirmación humana en Conecta y evaluación frente a un método por color; falta probar con fotos de mercados locales |
-| 3 | Conecta | BIO MATCH · conexión con composteras | *(completar)* | Reparto entre plantas reales con Mezcla, reporte diario de cada planta, faltantes, API, web y registro de entregas listos |
-| 4 | Mezcla | BIO FORMULA · optimización fisicoquímica de mezclas | *(completar)* | Núcleo, API y web listos |
-| 5 | Lab | BIO TWIN · simulación interactiva en 3D | *(completar)* | Por hacer |
-| 6 | Doctor | BIO DOCTOR · diagnóstico y recuperación de procesos | *(completar)* | Por hacer |
-| 7 | Territorio · Agricultura | BIO TERRA · AGRICULTURA · demanda agrícola potencial | *(completar)* | Por hacer |
-| 8 | Impacto | BIO IMPACT · residuos adicionales aprovechados | *(completar)* | Por hacer |
+| 3 | Conecta | BIO MATCH · conexión con composteras | *(completar)* | Reparto entre plantas reales con Mezcla, rutas por carretera (OSRM), reporte diario de cada planta, faltantes, API, web y registro de entregas listos |
+| 4 | Mezcla | BIO FORMULA · optimización fisicoquímica de mezclas | *(completar)* | Núcleo, recomendaciones por residuo, plan de control, API y web listos |
+| 5 | Lab | BIO TWIN · simulación interactiva en 3D | *(completar)* | Motor térmico/C-N en 6 capas, clima NASA POWER, calibración LOOCV y visor 3D integrados |
+| 6 | Doctor | BIO DOCTOR · diagnóstico y recuperación de procesos | *(completar)* | Diagnóstico RAG sobre MMAyA con citas, corrección de mezcla, abstención y evaluación listos |
+| 7 | Territorio · Agricultura | BIO TERRA · AGRICULTURA · demanda agrícola potencial | *(completar)* | SoilGrids v2.0 + WorldCover 10 m en 5 zonas de Santa Cruz, dosis MMAyA y UI integrados |
+| 8 | Impacto | BIO IMPACT · residuos adicionales aprovechados | *(completar)* | Balance de masa en 3 niveles (estimado, recibido, verificado) integrado en API y web |
 
 Detalle de cada módulo:
 
@@ -107,9 +107,25 @@ python -m minka.mezcla    # demo en consola
 uvicorn minka.api:app --reload   # web local: http://localhost:8000
 ```
 
-La web tiene tres pestañas: **Territorio** (mapa de los 49 botaderos del inventario de Santa Cruz, con imágenes por año), **Conecta** (dónde llevar un lote de residuo, con la sugerencia por foto de Visión) y **Mezcla** (formulario y comparación con la receta fija).
+La web tiene siete pestañas. El núcleo: **Territorio** (mapa de los 49 botaderos del inventario de Santa Cruz, con imágenes por año), **Conecta** (dónde llevar un lote de residuo, con la sugerencia por foto de Visión y la ruta por carretera) y **Mezcla** (formulario, comparación con la receta fija, recomendación por tipo de residuo y plan de control). Los agregados: **Lab 3D**, **Doctor**, **Agricultura** e **Impacto**.
 
 Visión necesita PyTorch y open_clip, que pesan ~1 GB, y por eso van aparte: `pip install -r requirements-vision.txt`. Sin ellos la web funciona igual y el botón de la foto avisa que Visión no está instalada.
+
+
+```bash
+# Scripts reproducibles de descarga y preparación para Lab, Doctor y Agricultura
+python scripts/descargar_recursos_compost.py
+python scripts/preparar_temperaturas_lab.py
+python scripts/preparar_rosa_lab.py
+python scripts/extraer_conocimiento_mmaya.py
+python scripts/descargar_clima_santa_cruz.py
+python scripts/preparar_zonas_agricolas.py
+```
+
+Primeros resultados observados en evaluación honesta (sin ajuste sobre datos de prueba):
+
+- **Lab 3D (LOOCV `LCMS-2024`, 2 tratamientos × 35 días):** MAE promedio **4,19 °C** frente a **4,62 °C** del modelo KMSWC sin calibrar y **14,5 °C** de línea base ambiente (en el fold `FC → FS` KMSWC sin calibrar obtiene 4,31 °C MAE y 2,48 °C error pico frente a 4,32 °C y 10,74 °C del calibrado; en `FS → FC` el modelo calibrado mejora de 4,93 °C a 4,05 °C).
+- **Doctor (10 casos de prueba):** **100,0 %** de aciertos (10/10) y **3/3 abstenciones correctas** frente a **60,0 %** (6/10) de un baseline de reglas simples.
 
 | Escenario ilustrativo: 5 t de verduras, 2 t de cascarilla, 1 t de hojas secas, 0,8 t de residuo de tomate, planta de 7 t/día | Verduras aceptadas | C/N | Humedad |
 |---|---|---|---|
@@ -125,12 +141,27 @@ backend/.venv/bin/python scripts/descargar_sentinel.py   # compuestos Sentinel-2
 backend/.venv/bin/python scripts/evaluar_territorio.py   # umbral sin IA frente a Random Forest, y crecimiento
 ```
 
-Primer resultado, con los 3 contornos de referencia que ya existían en OpenStreetMap (dibujados por personas) y dejando un sitio fuera cada vez:
+Resultado con 9 contornos de referencia (3 dibujados por personas en OpenStreetMap y 6 dibujados a mano por el equipo con el modo Dibujar), dejando un sitio fuera cada vez:
 
 | | Umbral BSI/NDVI (sin IA) | Random Forest (IA) |
 |---|---|---|
-| IoU mediana | 0,10 | 0,39 |
-| Error de área mediano | 493 % | 31 % |
+| IoU mediana | 0,03 | **0,36** |
+| Error de área mediano | 493 % | **59 %** |
+| Sitios donde gana | 1 | 8 de 9 |
+
+| Sitio | Área de referencia | Sin IA: IoU · error de área | IA: IoU · error de área |
+|---|---|---|---|
+| San Ignacio de Velasco | 3,24 ha | 0,49 · 27 % | 0,79 · 0 % |
+| San José de Chiquitos | 2,64 ha | 0,03 · 1.770 % | 0,36 · 16 % |
+| Ascensión de Guarayos | 5,32 ha | 0,10 · 493 % | 0,49 · 6 % |
+| Warnes (equipo) | 9,82 ha | 0,63 · 31 % | 0,83 · 14 % |
+| La Guardia (equipo) | 1,67 ha | 0,00 · 100 % | 0,16 · 82 % |
+| Montero (equipo) | 2,72 ha | 0,01 · 2.269 % | 0,31 · 111 % |
+| Cotoca (equipo) | 2,21 ha | 0,18 · 81 % | 0,14 · 184 % |
+| Pailón (equipo) | 0,71 ha | 0,01 · 10.845 % | 0,37 · 163 % |
+| San Julián (equipo) | 3,45 ha | 0,01 · 2.151 % | 0,25 · 59 % |
+
+**Variante con contexto.** Probamos agregar al modelo el contexto del vecindario (media de BSI y NDVI en 70 y 150 m). Fijamos la regla antes de evaluar: reemplaza al RF solo si mejora la IoU mediana y gana en más de la mitad de los sitios. Resultado: IoU mediana 0,39 frente a 0,36, error de área mediano 20 % frente a 59 %, y ganó en 4 de 9 sitios. No cumplió la regla (tenía que ganar en más de la mitad), así que se usa el RF actual.
 
 En la web, cada sitio muestra la imagen Sentinel-2 de cada año (2018–2026) con el contorno que estima la IA, su curva de área y una línea de tiempo animada.
 
@@ -140,9 +171,9 @@ En la web, cada sitio muestra la imagen Sentinel-2 de cada año (2018–2026) co
 - la IA no encuentra el botadero en más de un año;
 - el área sube y baja bruscamente (dos o más saltos de más de 3 ha).
 
-Hoy quedan por revisar 21 de 49 sitios. Lo decimos así porque es el estado real del modelo, entrenado con solo 3 referencias.
+Hoy quedan por revisar 22 de 49 sitios. Lo decimos así porque es el estado real del modelo, entrenado con solo 9 referencias.
 
-**Con 3 sitios esto prueba que el pipeline funciona, no es evidencia estadística.** El equipo está dibujando 12 o más contornos con el **modo Dibujar** de la pestaña Territorio ([guía](docs/territorio-dibujo.md)). Mientras se dibuja se oculta lo que estimó la IA, para que la referencia no la copie, y la web propone el año de Sentinel-2 más cercano a la fecha de la foto Esri; con 6 o más sitios el script reporta también la prueba de Wilcoxon. Los resultados se regeneran con el script y quedan en `data/resultados/territorio/`.
+**Con 9 sitios la diferencia ya es estadística** (prueba de Wilcoxon, p = 0,008; IC 95 % de la diferencia de IoU: 0,16 a 0,36), pero la muestra sigue siendo chica y la IA todavía falla en sitios pequeños (Cotoca, La Guardia). Seis de las 9 referencias las dibujó a mano el equipo con el **modo Dibujar** de la pestaña Territorio ([guía](docs/territorio-dibujo.md)). Mientras se dibuja se oculta lo que estimó la IA, para que la referencia no la copie, y la web propone el año de Sentinel-2 más cercano a la fecha de la foto Esri; con 6 o más sitios el script reporta también la prueba de Wilcoxon. Los resultados se regeneran con el script y quedan en `data/resultados/territorio/`.
 
 ### Visión
 
@@ -187,9 +218,11 @@ Un mercado publica su residuo (dónde, qué y cuántos kg). Para cada planta, **
 
 **Lo que Minka no inventa:** el material para mezclar que tiene cada planta. Lo reporta la planta en la pestaña Conecta. Sin reporte, la planta no puede recibir residuo húmedo y Minka lo dice. Las demás plantas y empresas mencionadas en notas de prensa (Ecofractal, Lombricultura El Vallunito) no están en el mapa porque no publican ubicación ni capacidad.
 
+**Distancia por carretera, no en línea recta.** Las 110 rutas de cada mercado a cada planta se calcularon con el ruteador [OSRM](https://project-osrm.org/) sobre los caminos de OpenStreetMap (`scripts/calcular_rutas_conecta.py`) y se guardaron en el repo, así que la demo no depende de internet. La web dibuja la ruta y muestra km y minutos, sin tráfico. Ejemplo: del Antiguo Abasto al Jardín Botánico son 18,0 km y 26 min. En mediana, la carretera mide 1,34 veces la línea recta; ese factor solo se usa si falta una ruta, y entonces la distancia se marca como estimada.
+
 Las entregas confirmadas quedan registradas y solo cuentan como desviadas cuando la planta confirma la recepción. La prueba `test_minka_nunca_acepta_menos_que_la_planta_mas_cercana` verifica en 60 escenarios aleatorios que el reparto nunca acepta menos que mandar todo a la planta más cercana.
 
-**Estructura del repo:** `backend/` (Python: API, Mezcla, Territorio, Conecta) · `frontend/` (web sin compilación: HTML, JS y MapLibre) · `data/` (inventario, referencias, mercados/plantas y resultados) · `docs/` · `scripts/` · `.github/` (CI).
+**Estructura del repo:** `backend/` (Python: API, Mezcla, Territorio, Conecta, Visión, Lab, Doctor, Agricultura e Impacto) · `frontend/` (web sin compilación: HTML, JS y MapLibre) · `data/` (inventario, referencias, mercados/plantas y resultados) · `docs/` · `scripts/` · `.github/` (CI).
 
 **Documentación del equipo (lectura clave para personas y agentes):**
 - [Documento técnico](docs/documento-tecnico.md) — especificación científica y funcional de los 8 módulos y licencias
@@ -265,6 +298,8 @@ Los tokens usados para desarrollar el proyecto (investigación, debate y documen
 | [OpenCLIP](https://github.com/mlfoundations/open_clip), pesos `laion2b_s34b_b79k` | Modelo de Visión | MIT |
 | Swisscontact y El Mundo (2026), ver [Conecta](#conecta) | Plantas de compostaje reales y su capacidad | Publicaciones públicas |
 | [UMSA: cascarilla de arroz](https://www.umsa.bo/documents/3265709/5394859/Carla+Lizett+Kaune+Sarabia+031.pdf/82dd9eee-028c-043b-885a-b0f5ba1d65a8) | Producción y quema de cascarilla | Publicación académica |
+
+**Identidad visual:** tipografías Baloo 2 y Nunito (SIL Open Font License 1.1, copiadas con su licencia en `frontend/fuentes/`). La mascota Tatú (`frontend/tatu.svg`) es un dibujo propio del proyecto.
 
 **No usamos:** polígonos dibujados sobre Google Maps o Earth (sus términos lo prohíben) ni datasets sin licencia (UC-Food-Waste y Compost-Dataset en GitHub).
 

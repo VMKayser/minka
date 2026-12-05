@@ -19,7 +19,9 @@ from pathlib import Path
 
 from minka.mezcla import MATERIALES, Disponible, Rangos, optimizar
 
-FACTOR_RUTA = 1.3  # distancia por carretera ≈ 1,3 veces la línea recta (supuesto)
+# Solo si no hay ruta calculada: distancia por carretera ≈ FACTOR_RUTA veces la línea recta.
+# 1,34 es la mediana medida en las 110 rutas OSRM de mercados a plantas (data/conecta/rutas_osrm.json).
+FACTOR_RUTA = 1.34
 MINIMO_KG = 0.5
 RANGOS_GUIA = Rangos()
 
@@ -53,6 +55,7 @@ class Lote:
     lat: float
     lon: float
     origen: str = ""
+    origen_id: str = ""  # id del mercado en OSM, para usar su ruta por carretera
 
 
 @dataclass
@@ -68,6 +71,24 @@ class Opcion:
     explicacion: str
     necesitaria_kg: dict[str, float] = field(default_factory=dict)
     aceptaria_kg: float | None = None  # lo que aceptaría si consiguiera necesitaria_kg
+    distancia_fuente: str = "estimada"  # "ruta" (OSRM por carretera) o "estimada" (línea recta × FACTOR_RUTA)
+    minutos: float | None = None
+    ruta: list | None = None  # [[lon, lat], ...] por carretera
+
+
+def cargar_rutas(ruta: Path) -> dict:
+    """Rutas por carretera calculadas con scripts/calcular_rutas_conecta.py (OSRM sobre OSM)."""
+    if not ruta.exists():
+        return {}
+    return json.loads(ruta.read_text(encoding="utf-8")).get("rutas", {})
+
+
+def tramo(lote: Lote, planta: Planta, rutas: dict | None) -> tuple[float, str, float | None, list | None]:
+    """Distancia del lote a la planta: por carretera si hay ruta calculada; si no, estimada."""
+    r = (rutas or {}).get(f"{lote.origen_id}|{planta.id}")
+    if r:
+        return r["km"], "ruta", r["min"], r["geometria"]
+    return distancia_km(lote.lat, lote.lon, planta.lat, planta.lon), "estimada", None, None
 
 
 def distancia_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -106,7 +127,11 @@ def necesitaria(
 
 
 def evaluar_planta(
-    planta: Planta, lote: Lote, kg: float | None = None, rangos: Rangos = RANGOS_GUIA
+    planta: Planta,
+    lote: Lote,
+    kg: float | None = None,
+    rangos: Rangos = RANGOS_GUIA,
+    rutas: dict | None = None,
 ) -> Opcion:
     """Cuántos kg del lote acepta la planta hoy, con qué mezcla y por qué."""
     kg = lote.kg if kg is None else kg
@@ -136,10 +161,14 @@ def evaluar_planta(
     falta, aceptaria = ({}, None)
     if not todo and planta.capacidad_libre_kg > 0:
         falta, aceptaria = necesitaria(planta, lote, kg, rangos)
+    km, fuente, minutos, geometria = tramo(lote, planta, rutas)
     return Opcion(
         planta_id=planta.id,
         nombre=planta.nombre,
-        distancia_km=round(distancia_km(lote.lat, lote.lon, planta.lat, planta.lon), 1),
+        distancia_km=round(km, 1),
+        distancia_fuente=fuente,
+        minutos=minutos,
+        ruta=geometria,
         acepta_kg=round(acepta, 1),
         acepta_todo=todo,
         cn=r.cn,
@@ -151,16 +180,20 @@ def evaluar_planta(
     )
 
 
-def asignar(lote: Lote, plantas: list[Planta], rangos: Rangos = RANGOS_GUIA) -> dict:
+def asignar(
+    lote: Lote, plantas: list[Planta], rangos: Rangos = RANGOS_GUIA, rutas: dict | None = None
+) -> dict:
     if lote.material not in MATERIALES:
         raise ValueError(f"Material desconocido: {lote.material}")
-    opciones = sorted((evaluar_planta(p, lote, rangos=rangos) for p in plantas), key=lambda o: o.distancia_km)
+    opciones = sorted(
+        (evaluar_planta(p, lote, rangos=rangos, rutas=rutas) for p in plantas), key=lambda o: o.distancia_km
+    )
     por_id = {p.id: p for p in plantas}
     restante, plan = lote.kg, []
     for o in opciones:
         if restante < MINIMO_KG:
             break
-        parte = evaluar_planta(por_id[o.planta_id], lote, kg=restante, rangos=rangos)
+        parte = evaluar_planta(por_id[o.planta_id], lote, kg=restante, rangos=rangos, rutas=rutas)
         if parte.acepta_kg >= MINIMO_KG:
             plan.append(parte)
             restante -= parte.acepta_kg

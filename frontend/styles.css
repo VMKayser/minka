@@ -1,15 +1,29 @@
+/* Identidad "Tierra cruceña": compost, terracota, verde monte y rosa toborochi. Mascota: Tatú. */
+@font-face { font-family: "Baloo 2"; src: url("/static/fuentes/baloo2-latin.woff2") format("woff2"); font-weight: 500 800; font-display: swap; }
+@font-face { font-family: "Nunito"; src: url("/static/fuentes/nunito-latin.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }
+
 :root {
-  --fondo: #f6f4ee;
-  --panel: #ffffff;
-  --texto: #1f2a24;
-  --suave: #5f6b64;
-  --borde: #e2ded3;
-  --verde: #2f6b45;
-  --verde-claro: #e6f0e8;
+  --fondo: #faf4ea;
+  --panel: #fffcf6;
+  --texto: #2b1d14;
+  --suave: #6b5646;
+  --borde: #eadcc8;
+  --verde: #2d6a3e;
+  --verde-oscuro: #1d4a2a;
+  --verde-claro: #e5f0e1;
   --tierra: #8a5a2b;
   --alerta: #b4541a;
-  --radio: 12px;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --cafe: #3a2618;
+  --crema: #faf4ea;
+  --arena: #f3e9da;
+  --terracota: #b84a24;
+  --toborochi: #c2356f;
+  --toborochi-claro: #fbe3ee;
+  --maiz: #e9b949;
+  --radio: 16px;
+  --sombra: 0 1px 0 rgba(58, 38, 24, .05), 0 10px 24px -18px rgba(58, 38, 24, .45);
+  --fuente-titulo: "Baloo 2", "Nunito", system-ui, sans-serif;
+  font-family: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--texto);
   background: var(--fondo);
 }
@@ -400,3 +414,222 @@ fieldset.campo legend { padding: 0; margin-bottom: .4rem; }
 .equipo-ok .enlace { margin-left: auto; background: none; border: none; color: var(--alerta); cursor: pointer; font: inherit; text-decoration: underline; }
 .enlace-osm { display: inline-block; margin-top: .5rem; font-size: .8rem; color: var(--verde); }
 button.boton-principal { width: 100%; border: none; cursor: pointer; font: inherit; }
+
+/* Territorio · guía visual temporal y cola prioritaria */
+.prioridad-caja { border: 1px solid var(--borde); background: var(--fondo); border-radius: 10px; padding: .6rem .7rem; margin: .55rem 0; }
+.pri-cab { display: flex; justify-content: space-between; align-items: center; gap: .4rem; flex-wrap: wrap; font-size: .82rem; }
+.pri-barra { width: 100%; height: 8px; accent-color: var(--verde); margin: .4rem 0 .45rem; display: block; }
+.pri-acciones { display: flex; gap: .4rem; flex-wrap: wrap; }
+.pri-acciones button { margin: 0; flex: 1; min-height: 36px; background: #fff; border-style: solid; }
+.btn-siguiente { width: 100%; margin: .45rem 0; min-height: 40px; background: #fff; border-style: solid; font-weight: 600; }
+.cola-dib { margin: .45rem 0 0; font-size: .8rem; }
+.cola-dib summary { cursor: pointer; font-weight: 600; color: var(--texto); }
+.cola-lista { list-style: none; padding: 0; margin: .4rem 0 0; max-height: 170px; overflow-y: auto; }
+.cola-item { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: .4rem; padding: .35rem .45rem; border: none; border-top: 1px solid var(--borde); background: transparent; cursor: pointer; font: inherit; font-size: .78rem; color: var(--texto); min-height: 34px; text-align: left; }
+.cola-item:hover { background: #fff; }
+.cola-item.actual { background: var(--verde-claro); font-weight: 600; }
+
+.comparador-anios { border: 1px solid var(--borde); border-radius: 10px; padding: .6rem .7rem; margin: .55rem 0; }
+.comp-cab { display: flex; flex-direction: column; gap: .35rem; font-size: .82rem; margin-bottom: .45rem; }
+.tira-anios { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .3rem; }
+.mini-anio { border: 2px solid transparent; border-radius: 8px; padding: .15rem; background: var(--fondo); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: .15rem; font: inherit; color: var(--texto); }
+.mini-anio.activa { border-color: var(--verde); background: var(--verde-claro); }
+.mini-anio img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 6px; display: block; }
+.mini-anio span { font-size: .66rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.esp-caja { margin: .55rem 0 0; }
+svg.grafico-esp { width: 100%; height: auto; display: block; }
+svg.grafico-esp .base { stroke: var(--borde); }
+svg.grafico-esp .cero { stroke: var(--borde); stroke-dasharray: 3 3; }
+svg.grafico-esp .trazo-ndvi { fill: none; stroke: var(--verde); stroke-width: 2; }
+svg.grafico-esp .trazo-bsi { fill: none; stroke: var(--tierra); stroke-width: 2; stroke-dasharray: 4 2; }
+svg.grafico-esp .pt-ndvi { fill: var(--verde); }
+svg.grafico-esp .pt-bsi { fill: var(--tierra); }
+svg.grafico-esp text.eje { font-size: 10px; text-anchor: middle; fill: var(--texto); font-variant-numeric: tabular-nums; }
+svg.grafico-esp text.mes { font-size: 9px; text-anchor: middle; fill: var(--suave); }
+.esp-leyenda { display: flex; flex-wrap: wrap; gap: .25rem .8rem; font-size: .72rem; color: var(--suave); margin-top: .25rem; font-variant-numeric: tabular-nums; }
+.esp-leyenda i { display: inline-block; width: 14px; height: 0; border-top: 2.5px solid; margin-right: .3rem; vertical-align: 3px; }
+.esp-leyenda .m-ndvi { border-color: var(--verde); }
+.esp-leyenda .m-bsi { border-color: var(--tierra); border-top-style: dashed; }
+
+/* ---------- Lab, Doctor, Agricultura, Impacto y Mezcla ampliada (PR #18) ---------- */
+.ayuda-inline { color: var(--suave); font-size: .82rem; }
+.fuente, .fuente-chica { color: var(--suave); font-size: .75rem; margin: .8rem 0 0; }
+.margen-top { margin-top: .8rem; }
+.columnas-2 { display: grid; grid-template-columns: minmax(340px, 1fr) 1fr; gap: 1.2rem; padding: 1.2rem; width: 100%; align-items: start; }
+.pila-izq, .pila-der { display: flex; flex-direction: column; gap: 1rem; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+.grid-2-desigual { display: grid; grid-template-columns: 1.15fr 1fr; gap: 1rem; }
+.grid-3-chico { display: grid; grid-template-columns: 4.5rem 1fr 5.5rem; gap: .5rem; margin-bottom: .5rem; }
+.grid-3-chico label { font-size: .78rem; color: var(--suave); display: flex; flex-direction: column; gap: .2rem; }
+select, input[type=number], input[type=text], textarea {
+  padding: .45rem .6rem; border: 1px solid var(--borde); border-radius: 8px; font: inherit; background: #fff;
+  color: var(--texto); width: 100%; min-height: 40px;
+}
+.campo input, .campo select, .campo textarea { display: block; margin-top: .25rem; }
+.campo-inline { display: inline-flex; align-items: center; gap: .45rem; font-size: .84rem; color: var(--suave); }
+.campo-inline select { width: auto; min-height: 36px; }
+.check-inline { display: inline-flex; align-items: center; gap: .4rem; font-size: .84rem; cursor: pointer; margin: .3rem 0; }
+.check-inline input { width: 16px; height: 16px; accent-color: var(--verde); }
+button.secundario-lleno {
+  width: 100%; min-height: 44px; padding: .65rem; border: 1px solid var(--verde); border-radius: 10px;
+  background: var(--verde-claro); color: var(--verde); font-weight: 600; cursor: pointer;
+}
+.btn-accion-chica {
+  background: var(--verde); color: #fff; border: none; border-radius: 8px; padding: .42rem .75rem;
+  min-height: 36px; font-size: .82rem; font-weight: 600; cursor: pointer;
+}
+.btn-secundario-chico {
+  background: var(--fondo); color: var(--texto); border: 1px solid var(--borde); border-radius: 8px;
+  padding: .38rem .7rem; min-height: 36px; font-size: .82rem; cursor: pointer;
+}
+.chip-btn {
+  background: var(--fondo); border: 1px solid var(--borde); border-radius: 999px;
+  padding: .3rem .75rem; font-size: .8rem; cursor: pointer; color: var(--texto);
+}
+.chip-btn:hover, .chip-btn.activa { background: var(--verde-claro); border-color: var(--verde); color: var(--verde); font-weight: 600; }
+.acciones-fila { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.tarjeta-cab { display: flex; justify-content: space-between; align-items: center; gap: .6rem; flex-wrap: wrap; margin-bottom: .65rem; }
+.pasos-lista { margin: .5rem 0 0; padding-left: 1.2rem; font-size: .85rem; line-height: 1.5; }
+.pasos-lista li { margin: .35rem 0; }
+.lab-grid { display: grid; grid-template-columns: minmax(320px, 370px) 1fr; gap: 1rem; padding: 1.1rem; width: 100%; align-items: start; }
+.lab-col-izq, .lab-col-der { display: flex; flex-direction: column; gap: .9rem; }
+.presets-lab { display: flex; gap: .35rem; flex-wrap: wrap; margin-bottom: .7rem; }
+.balance-mini { background: var(--fondo); border-radius: 8px; padding: .6rem .75rem; margin-bottom: .7rem; font-size: .82rem; }
+.lista-sliders { display: flex; flex-direction: column; gap: .55rem; max-height: 360px; overflow-y: auto; padding-right: .2rem; }
+.slider-item { border: 1px solid var(--borde); border-radius: 8px; padding: .45rem .6rem; background: var(--fondo); }
+.slider-cab { display: flex; justify-content: space-between; font-size: .82rem; font-weight: 600; margin-bottom: .25rem; }
+.slider-ctrl { display: grid; grid-template-columns: 1fr 5.2rem; gap: .5rem; align-items: center; }
+.slider-ctrl input[type=range] { width: 100%; accent-color: var(--verde); cursor: pointer; }
+.slider-ctrl input[type=number] { min-height: 34px; padding: .25rem .4rem; font-size: .84rem; }
+.bloque-intervencion { border-top: 1px solid var(--borde); margin-top: .7rem; padding-top: .7rem; }
+.subtitulo-chico { font-size: .84rem; font-weight: 600; margin-bottom: .4rem; }
+.lista-iv { list-style: none; padding: 0; margin: .5rem 0 0; font-size: .8rem; color: var(--suave); }
+.lista-iv li { padding: .2rem 0; border-bottom: 1px dashed var(--borde); }
+.banda-procedencia { display: flex; justify-content: space-between; align-items: center; gap: .8rem; flex-wrap: wrap; padding: .75rem 1rem; }
+.kpis-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: .8rem; }
+.kpi-mini { background: var(--panel); border: 1px solid var(--borde); border-radius: var(--radio); padding: .75rem .9rem; display: flex; flex-direction: column; gap: .15rem; }
+.kpi-tit { font-size: .76rem; color: var(--suave); font-weight: 600; }
+.kpi-mini strong { font-size: 1.45rem; font-variant-numeric: tabular-nums; }
+.kpi-mini small { font-size: .76rem; color: var(--suave); }
+.visor-3d-panel { padding: .85rem; }
+.visor-barra { display: flex; justify-content: space-between; align-items: center; gap: .6rem; flex-wrap: wrap; margin-bottom: .5rem; }
+.canvas-3d { width: 100%; height: 340px; display: block; border-radius: 10px; border: 1px solid var(--borde); cursor: grab; touch-action: none; }
+.canvas-3d:active { cursor: grabbing; }
+.timelapse-barra { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-top: .7rem; }
+.timelapse-barra input[type=range] { flex: 1 1 160px; accent-color: var(--verde); cursor: pointer; }
+.velocidades { display: flex; gap: .3rem; }
+.vel-btn {
+  background: var(--fondo); border: 1px solid var(--borde); border-radius: 8px; padding: .32rem .6rem;
+  font-size: .78rem; cursor: pointer; min-height: 34px;
+}
+.vel-btn.activa { background: var(--tierra); color: #fff; border-color: var(--tierra); font-weight: 600; }
+.canvas-chart { width: 100%; height: 210px; display: block; }
+.lista-datos { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem .8rem; font-size: .83rem; margin-top: .5rem; }
+.lista-datos div { display: flex; justify-content: space-between; border-bottom: 1px solid var(--fondo); padding: .2rem 0; font-variant-numeric: tabular-nums; }
+.chips-sintomas { display: flex; flex-wrap: wrap; gap: .35rem; margin: .5rem 0; }
+.doc-cuerpo p { margin: .35rem 0; font-size: .88rem; }
+.correccion-caja { background: var(--verde-claro); border: 1px solid #c7dccb; border-radius: 10px; padding: .75rem .9rem; margin-top: .7rem; font-size: .86rem; }
+.historial-lista { display: flex; flex-direction: column; gap: .55rem; }
+.hist-item { border: 1px solid var(--borde); border-radius: 8px; padding: .55rem .75rem; background: var(--fondo); font-size: .83rem; }
+.tabla-scroll { overflow-x: auto; }
+.tabla-simple { width: 100%; border-collapse: collapse; font-size: .83rem; }
+.tabla-simple th, .tabla-simple td { padding: .48rem .45rem; border-bottom: 1px solid var(--borde); text-align: left; font-variant-numeric: tabular-nums; }
+.tabla-simple th { color: var(--suave); font-weight: 600; background: var(--fondo); }
+.impacto-wrap { padding: 1.2rem; width: 100%; display: flex; flex-direction: column; gap: 1rem; }
+.flujo-masa { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .7rem; margin-top: .8rem; }
+.nodo-flujo { border: 1px solid var(--borde); border-radius: 10px; padding: .65rem .8rem; background: var(--fondo); }
+.nodo-flujo.dest { background: var(--verde-claro); border-color: #c7dccb; }
+.nodo-flujo span { font-size: .76rem; color: var(--suave); display: block; }
+.nodo-flujo strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+@media (max-width: 960px) {
+  .columnas, .columnas-2, .territorio, .tarjetas, .lab-grid, .grid-2-desigual, .kpis-4, .grid-2 { grid-template-columns: 1fr; }
+  .mapa-contenedor { min-height: 68vh; }
+  .canvas-3d { height: 280px; }
+}
+.aviso-ok { background: var(--verde-claro); color: var(--verde); border: 1px solid #c7dccb; border-radius: 10px; padding: .6rem .8rem; font-size: .82rem; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+
+/* Ajustes compatibles para que entren las 7 pestañas y los módulos del PR #18 */
+.barra { flex-wrap: wrap; gap: .6rem; }
+.pestanas { flex-wrap: wrap; }
+.vista { width: 100%; }
+#avisos { z-index: 30; }
+.oculto { display: none !important; }
+
+
+/* ==================== Identidad Tierra cruceña ==================== */
+h1, h2, h3, h4, .cifra, .kpi b, .kpi-mini strong, .mejora b { font-family: var(--fuente-titulo); }
+h2 { color: var(--cafe); font-weight: 700; letter-spacing: -.005em; }
+h3 { color: var(--cafe); }
+
+/* Barra superior: tierra de compost con las 6 capas de la pila como franja */
+.barra {
+  position: relative; background: var(--cafe); color: var(--crema);
+  padding: .55rem 1.5rem .75rem;
+  background-image: radial-gradient(rgba(250, 244, 234, .06) 1.2px, transparent 1.3px);
+  background-size: 14px 14px;
+}
+.barra::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px;
+  background: linear-gradient(90deg, #6f4423 0 16.6%, #b98552 16.6% 33.3%, #7d4f2a 33.3% 50%, #c4935f 50% 66.6%, var(--verde) 66.6% 83.3%, var(--toborochi) 83.3% 100%);
+}
+.marca { gap: .6rem; }
+.logo-tatu {
+  width: 62px; height: 46px; padding: 4px 6px; border-radius: 14px; background: var(--crema);
+  box-shadow: inset 0 -3px 0 rgba(58, 38, 24, .18); display: block;
+}
+.marca h1 { font-size: 1.75rem; font-weight: 800; line-height: .95; letter-spacing: .01em; color: var(--crema); }
+.marca p { font-size: .8rem; opacity: .9; color: #f1dfc6; }
+.pestanas button {
+  font-family: var(--fuente-titulo); font-weight: 600; font-size: .98rem; color: var(--crema);
+  border: 1.5px solid rgba(250, 244, 234, .28); padding: .32rem .95rem; min-height: 40px;
+}
+.pestanas button:hover { background: rgba(250, 244, 234, .1); }
+.pestanas button.activa { background: var(--crema); color: var(--cafe); border-color: var(--crema); font-weight: 800; box-shadow: inset 0 -3px 0 var(--maiz); }
+
+/* Tarjetas y paneles cálidos */
+.panel, .tarjeta, .kpi-mini { border-radius: var(--radio); box-shadow: var(--sombra); border-color: var(--borde); }
+.tarjeta.destacada { border: 2px solid var(--verde); }
+.kpi { background: var(--arena); border-radius: 12px; }
+.cifra { font-weight: 800; line-height: 1.05; }
+.mejora { border-radius: var(--radio); }
+
+/* Botones: el principal se "aprieta" como un sello */
+button.principal, .boton-principal, button.boton-principal {
+  background: var(--verde); color: #fff; border: none; border-radius: 12px;
+  font-family: var(--fuente-titulo); font-weight: 700; font-size: 1.05rem; letter-spacing: .01em;
+  box-shadow: 0 3px 0 var(--verde-oscuro); transition: transform .06s ease, box-shadow .06s ease;
+}
+button.principal:active, .boton-principal:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--verde-oscuro); }
+button.secundario, .btn-secundario-chico {
+  background: var(--panel); color: var(--cafe); border: 1.5px solid var(--borde); border-radius: 12px; font-weight: 700;
+}
+button.secundario:hover, .btn-secundario-chico:hover { border-color: var(--tierra); }
+select, input[type=number], input[type=text], input[type=search], textarea { border-radius: 10px; border-color: var(--borde); background: #fff; }
+:focus-visible { outline: 3px solid var(--maiz); outline-offset: 2px; }
+
+/* Etiquetas */
+.chip-btn { border-radius: 999px; }
+.chip-btn:hover, .chip-btn.activa { background: var(--verde-claro); border-color: var(--verde); color: var(--verde); }
+
+/* Tatú habla: ayuda con la mascota */
+.tatu-dice { display: flex; align-items: flex-end; gap: .55rem; margin: .2rem 0 .9rem; }
+.tatu-dice img { width: 74px; flex: none; margin-bottom: -2px; }
+.tatu-dice p {
+  position: relative; margin: 0; background: var(--arena); color: var(--texto); border-radius: 14px 14px 14px 4px;
+  padding: .55rem .75rem; font-size: .86rem; line-height: 1.35;
+}
+.tatu-dice p::before {
+  content: ""; position: absolute; left: -7px; bottom: 6px; border: 7px solid transparent;
+  border-right-color: var(--arena); border-left: 0;
+}
+.tatu-dice b { color: var(--cafe); }
+
+@media (max-width: 900px) {
+  .logo-tatu { width: 52px; height: 38px; }
+  .marca h1 { font-size: 1.45rem; }
+}
+@media (max-width: 600px) {
+  .pestanas { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: .2rem; scrollbar-width: none; }
+  .pestanas button { flex: none; }
+}

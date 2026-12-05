@@ -6,53 +6,82 @@
   <title>Minka — del botadero a la parcela</title>
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css">
   <link rel="stylesheet" href="/static/styles.css">
+  <link rel="icon" href="/static/tatu.svg" type="image/svg+xml">
+  <link rel="preload" href="/static/fuentes/baloo2-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fuentes/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
   <header class="barra">
     <div class="marca">
-      <svg class="logo" viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="#fff" stroke-width="2.5"/><path d="M16 2a14 14 0 0 1 0 28z" fill="#fff"/><path d="M16 9c-3 3-3 11 0 14" fill="none" stroke="#2f6b45" stroke-width="2"/></svg>
+      <img class="logo-tatu" src="/static/tatu.svg" alt="Tatú, el armadillo de Minka" width="62" height="46">
       <div>
         <h1>Minka</h1>
         <p>del botadero a la parcela</p>
       </div>
     </div>
-    <nav class="pestanas" role="tablist">
-      <button role="tab" data-vista="territorio">Territorio</button>
-      <button role="tab" data-vista="conecta">Conecta</button>
-      <button role="tab" data-vista="mezcla">Mezcla</button>
+    <nav class="pestanas" role="tablist" aria-label="Módulos de Minka">
+      <button role="tab" data-vista="territorio" aria-selected="false">Territorio</button>
+      <button role="tab" data-vista="conecta" aria-selected="false">Conecta</button>
+      <button role="tab" data-vista="mezcla" aria-selected="false">Mezcla</button>
+      <button role="tab" data-vista="lab" aria-selected="false">Lab 3D</button>
+      <button role="tab" data-vista="doctor" aria-selected="false">Doctor</button>
+      <button role="tab" data-vista="agricultura" aria-selected="false">Agricultura</button>
+      <button role="tab" data-vista="impacto" aria-selected="false">Impacto</button>
     </nav>
   </header>
 
   <main>
-    <!-- MEZCLA -->
+    <!-- 1. MEZCLA (BIO FORMULA) -->
     <section id="vista-mezcla" class="vista">
       <div class="columnas">
-        <form id="form-mezcla" class="panel">
-          <h2>Lo que llegó y lo que hay hoy</h2>
-          <p class="ayuda">Marca como <b>entrante</b> el residuo que quieres aceptar. El resto son materiales para mezclar. Los kg precargados son un <b>escenario de prueba ingresado</b>, no mediciones de una planta: cámbialos por los de tu planta.</p>
-          <table class="tabla-materiales">
-            <thead><tr><th>Material</th><th>kg</th><th>Entrante</th><th></th></tr></thead>
-            <tbody id="filas"></tbody>
-          </table>
-          <button type="button" id="agregar" class="secundario">+ Agregar material</button>
+        <div class="pila-izq">
+          <form id="form-mezcla" class="panel">
+            <h2>Lo que llegó y lo que hay hoy</h2>
+            <p class="ayuda">Marca como <b>entrante</b> el residuo que quieres aceptar. El resto son materiales disponibles para mezclar. Los kg precargados son un <b>escenario de prueba ingresado</b>, no mediciones de una planta: cámbialos por los de tu planta.</p>
+            <table class="tabla-materiales">
+              <thead><tr><th>Material</th><th>kg</th><th>Entrante</th><th></th></tr></thead>
+              <tbody id="filas"></tbody>
+            </table>
+            <button type="button" id="agregar" class="secundario">+ Agregar material</button>
 
-          <label class="campo">Capacidad de la planta (kg/día)
-            <input id="capacidad" type="number" min="1" step="100">
-          </label>
+            <label class="campo">Capacidad de la planta (kg/día)
+              <input id="capacidad" type="number" min="1" step="100">
+            </label>
 
-          <details>
-            <summary>Rangos (guía del MMAyA, Anexo 1)</summary>
-            <div class="rangos">
-              <label>C/N mín <input id="cn_min" type="number" step="1" value="20"></label>
-              <label>C/N máx <input id="cn_max" type="number" step="1" value="30"></label>
-              <label>Humedad mín % <input id="humedad_min" type="number" step="1" value="40"></label>
-              <label>Humedad máx % <input id="humedad_max" type="number" step="1" value="60"></label>
+            <details>
+              <summary>Rangos (guía del MMAyA, Anexo 1)</summary>
+              <div class="rangos">
+                <label>C/N mín <input id="cn_min" type="number" step="1" value="20"></label>
+                <label>C/N máx <input id="cn_max" type="number" step="1" value="30"></label>
+                <label>Humedad mín % <input id="humedad_min" type="number" step="1" value="40"></label>
+                <label>Humedad máx % <input id="humedad_max" type="number" step="1" value="60"></label>
+              </div>
+            </details>
+
+            <button type="submit" class="principal">Calcular mezcla</button>
+            <p class="fuente">Perfiles: Cornell On-Farm Composting Handbook, Tabla A.1. Reemplazar por mediciones locales.</p>
+          </form>
+
+          <form id="form-recomendar" class="panel">
+            <h2>Mejor combinación según residuo</h2>
+            <p class="ayuda">¿Qué material quieres compostar hoy? El optimizador calcula qué ingredientes combinan mejor, sus porcentajes y el paso a paso.</p>
+            <div class="grid-2">
+              <label class="campo">Tipo de residuo
+                <select id="rec-tipo">
+                  <option value="general">General (mercado mixto)</option>
+                  <option value="verduras">Verduras de mercado</option>
+                  <option value="fruta">Frutas</option>
+                  <option value="flores">Flores y poda verde</option>
+                  <option value="pasto">Pasto cortado</option>
+                </select>
+              </label>
+              <label class="campo">Cantidad entrante (kg)
+                <input id="rec-kg" type="number" min="50" step="50" value="1000">
+              </label>
             </div>
-          </details>
-
-          <button type="submit" class="principal">Calcular mezcla</button>
-          <p class="fuente">Perfiles: Cornell On-Farm Composting Handbook, Tabla A.1. Reemplazar por mediciones locales.</p>
-        </form>
+            <button type="submit" class="secundario-lleno">Recomendar combinación y guía</button>
+          </form>
+        </div>
 
         <div class="resultados">
           <div id="mejora" class="mejora oculto"></div>
@@ -62,10 +91,27 @@
               <div class="contenido"></div>
             </article>
             <article class="tarjeta destacada" id="tarjeta-opt">
-              <h3>Minka Mezcla <span class="etiqueta">optimizada</span></h3>
+              <div class="tarjeta-cab">
+                <h3>Minka Mezcla <span class="etiqueta">optimizada</span></h3>
+                <button type="button" id="btn-opt-a-lab" class="btn-accion-chica">Simular en 3D →</button>
+              </div>
               <div class="contenido"></div>
             </article>
           </div>
+
+          <article id="tarjeta-recomendacion" class="tarjeta oculto">
+            <div class="tarjeta-cab">
+              <div>
+                <h3 id="rec-titulo">Combinación recomendada</h3>
+                <span class="etiqueta">Cálculo determinista · Cornell + MMAyA</span>
+              </div>
+              <div class="acciones-fila">
+                <button type="button" id="btn-rec-cargar" class="btn-secundario-chico">Cargar en inventario</button>
+                <button type="button" id="btn-rec-a-lab" class="btn-accion-chica">Simular en Lab 3D →</button>
+              </div>
+            </div>
+            <div id="rec-contenido"></div>
+          </article>
         </div>
       </div>
     </section>
@@ -75,7 +121,7 @@
       <div class="conecta">
         <aside class="panel-t panel-c" aria-label="Conectar un residuo con una planta">
           <h2>¿A qué planta va este residuo?</h2>
-          <p class="ayuda">Publica lo que tienes hoy. Minka busca las plantas que pueden aceptarlo sin arruinar su pila de compost.</p>
+          <div class="tatu-dice"><img src="/static/tatu.svg" alt="" width="74" height="51"><p><b>¡Hola, soy Tatú!</b> Publica lo que tienes hoy y busco las plantas que pueden recibirlo sin arruinar su pila de compost.</p></div>
           <form id="form-conecta">
             <label class="campo">¿Dónde está el residuo?
               <select id="c-origen"></select>
@@ -162,9 +208,363 @@
         </div>
       </div>
     </section>
+
+    <!-- 2. LAB 3D (BIO TWIN) -->
+    <section id="vista-lab" class="vista">
+      <div class="lab-grid">
+        <aside class="lab-col-izq">
+          <div class="panel">
+            <div class="tarjeta-cab">
+              <h2>Proporciones y materiales</h2>
+              <button type="button" id="btn-lab-demo" class="btn-secundario-chico">Restaurar óptima</button>
+            </div>
+            <p class="ayuda">Ajusta los kg de cada material y observa cómo cambia la evolución térmica y el resultado final.</p>
+            <div class="presets-lab">
+              <button type="button" class="chip-btn" data-preset="optima">Mezcla óptima</button>
+              <button type="button" class="chip-btn" data-preset="humeda">Mala: muy húmeda</button>
+              <button type="button" class="chip-btn" data-preset="seca">Mala: muy seca</button>
+            </div>
+            <div id="lab-balance-box" class="balance-mini"></div>
+            <div id="lab-materiales-lista" class="lista-sliders"></div>
+          </div>
+
+          <div class="panel">
+            <h2>Condiciones e intervenciones</h2>
+            <div class="grid-2">
+              <label class="campo">Clima (NASA POWER)
+                <select id="lab-clima">
+                  <option value="santa_cruz_seco">Santa Cruz · época seca</option>
+                  <option value="santa_cruz_lluvioso">Santa Cruz · época lluviosa</option>
+                  <option value="templado_25c">Templado constante (25 °C)</option>
+                </select>
+              </label>
+              <label class="campo">Aireación
+                <select id="lab-aireacion">
+                  <option value="normal">Normal (volteos)</option>
+                  <option value="forzada">Aireación forzada</option>
+                  <option value="pasiva_baja">Pasiva baja (riesgo hipoxia)</option>
+                </select>
+              </label>
+            </div>
+            <label class="check-inline">
+              <input type="checkbox" id="lab-protegida" checked>
+              <span>Pila cubierta frente a lluvias</span>
+            </label>
+
+            <div class="bloque-intervencion">
+              <div class="subtitulo-chico">Agregar intervención en día específico</div>
+              <div class="grid-3-chico">
+                <label>Día <input id="iv-dia" type="number" min="1" max="55" value="10"></label>
+                <label>Acción
+                  <select id="iv-tipo">
+                    <option value="volteo">Volteo (airear)</option>
+                    <option value="agregar_seco">+ Cascarilla arroz</option>
+                    <option value="agregar_agua">+ Agua (riego)</option>
+                    <option value="lluvia_fuerte">Lluvia intensa</option>
+                  </select>
+                </label>
+                <label>kg / mm <input id="iv-cantidad" type="number" min="0" step="50" value="400"></label>
+              </div>
+              <div class="acciones-fila">
+                <button type="button" id="btn-iv-agregar" class="btn-secundario-chico">+ Aplicar intervención</button>
+                <button type="button" id="btn-iv-limpiar" class="btn-secundario-chico">Limpiar</button>
+              </div>
+              <ul id="iv-lista" class="lista-iv"></ul>
+            </div>
+          </div>
+        </aside>
+
+        <div class="lab-col-der">
+          <div class="panel banda-procedencia">
+            <div>
+              <span id="lab-modo-chip" class="estado ok">Simulación física calibrada (6 capas · 56 días)</span>
+              <span id="lab-nota-origen" class="ayuda-inline"></span>
+            </div>
+            <div class="acciones-fila">
+              <label class="campo-inline">Modo
+                <select id="lab-modo">
+                  <option value="simulacion">Simulación de tu mezcla (56 días)</option>
+                  <option value="FC">Experimento real LCMS · FC (35 días)</option>
+                  <option value="FS">Experimento real LCMS · FS (35 días)</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="kpis-4">
+            <article class="kpi-mini"><span class="kpi-tit">Tiempo</span><strong id="lab-kpi-dia">Día 0</strong><small id="lab-kpi-fase">Mesófila</small></article>
+            <article class="kpi-mini"><span class="kpi-tit">Temperatura núcleo</span><strong id="lab-kpi-temp">—</strong><small id="lab-kpi-amb">Amb: —</small></article>
+            <article class="kpi-mini"><span class="kpi-tit">Humedad · O₂</span><strong id="lab-kpi-hum-o2">—</strong><small id="lab-kpi-vol">Volumen: 100 %</small></article>
+            <article class="kpi-mini"><span class="kpi-tit">Masa actual</span><strong id="lab-kpi-masa">—</strong><small id="lab-kpi-vs">VS: —</small></article>
+          </div>
+
+          <div class="panel visor-3d-panel">
+            <div class="visor-barra">
+              <span class="ayuda-inline">Arrastra para rotar · Rueda para zoom · Corte muestra las 6 capas térmicas</span>
+              <div class="acciones-fila">
+                <label class="check-inline"><input type="checkbox" id="lab-corte" checked><span>Corte 6 capas</span></label>
+                <button type="button" id="btn-3d-centrar" class="btn-secundario-chico">Centrar</button>
+              </div>
+            </div>
+            <canvas id="lab-3d-canvas" class="canvas-3d" tabindex="0" aria-label="Simulador 3D interactivo de pila de compostaje"></canvas>
+            <div class="timelapse-barra">
+              <div class="acciones-fila">
+                <button type="button" id="btn-lab-play" class="btn-accion-chica">Reproducir</button>
+                <button type="button" id="btn-lab-dia0" class="btn-secundario-chico">Día 0</button>
+              </div>
+              <input id="lab-slider-dia" type="range" min="0" max="56" step="1" value="0" aria-label="Seleccionar día de simulación">
+              <div class="velocidades" role="group" aria-label="Velocidad de timelapse">
+                <button type="button" class="vel-btn" data-vel="1">1 d/s</button>
+                <button type="button" class="vel-btn" data-vel="15">15 d/s</button>
+                <button type="button" class="vel-btn activa" data-vel="28">1 mes/s</button>
+                <button type="button" class="vel-btn" data-vel="56">2 meses/s</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2-desigual">
+            <div class="panel">
+              <div class="tarjeta-cab">
+                <h3>Curva térmica, humedad y O₂</h3>
+                <span class="fuente-chica">Clic en el gráfico para saltar al día</span>
+              </div>
+              <canvas id="lab-chart-canvas" class="canvas-chart" aria-label="Gráfico de evolución temporal"></canvas>
+            </div>
+
+            <div class="panel" id="lab-resultado-final">
+              <div class="tarjeta-cab">
+                <h3>Resultado final (Día 56)</h3>
+                <span id="lab-final-badge" class="estado ok">—</span>
+              </div>
+              <p id="lab-final-resumen" class="ayuda"></p>
+              <div id="lab-final-metricas" class="lista-datos"></div>
+              <ul id="lab-final-alertas" class="limitantes"></ul>
+              <div class="acciones-fila margen-top">
+                <button type="button" id="btn-lab-a-doctor" class="btn-secundario-chico">Diagnosticar en Doctor →</button>
+                <button type="button" id="btn-lab-a-agro" class="btn-accion-chica">Destino agrícola →</button>
+              </div>
+              <p class="fuente">Nota: completar la simulación no certifica madurez ni inocuidad sanitaria sin prueba de laboratorio.</p>
+            </div>
+          </div>
+
+          <details class="panel">
+            <summary>Evidencia científica y calibración (LCMS-2024 y Rosa et al. 2024)</summary>
+            <div id="lab-calibracion-box" class="margen-top"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. DOCTOR (BIO DOCTOR) -->
+    <section id="vista-doctor" class="vista">
+      <div class="columnas-2">
+        <div class="pila-izq">
+          <form id="form-doctor" class="panel">
+            <div class="tarjeta-cab">
+              <h2>Diagnóstico de fallos en pila</h2>
+              <button type="button" id="btn-doc-desde-lab" class="btn-secundario-chico">Traer datos de Lab 3D</button>
+            </div>
+            <div class="tatu-dice"><img src="/static/tatu.svg" alt="" width="74" height="51"><p><b>Cuéntame qué le pasa a tu pila:</b> olor, temperatura, humedad, moscas o dudas sanitarias. Doctor cita la guía oficial del MMAyA, calcula la corrección y no responde si falta evidencia.</p></div>
+
+            <div class="grid-2">
+              <label class="campo">ID del lote
+                <input id="doc-lote" type="text" value="LOTE-SCZ-01">
+              </label>
+              <label class="campo">Día del proceso
+                <input id="doc-dia" type="number" min="0" max="90" value="10">
+              </label>
+              <label class="campo">Humedad medida (%)
+                <input id="doc-humedad" type="number" min="0" max="100" step="0.5" placeholder="Ej: 74">
+              </label>
+              <label class="campo">Temperatura núcleo (°C)
+                <input id="doc-temp" type="number" min="-5" max="110" step="0.5" placeholder="Ej: 36">
+              </label>
+              <label class="campo">Masa del lote (kg)
+                <input id="doc-masa" type="number" min="1" step="50" value="1000">
+              </label>
+              <label class="campo">Material seco disponible
+                <select id="doc-seco">
+                  <option value="cascarilla_arroz">Cascarilla de arroz</option>
+                  <option value="hojas_secas">Hojas secas</option>
+                  <option value="poda_arbustos">Poda de arbustos</option>
+                  <option value="paja">Paja seca</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="chips-sintomas" id="doc-chips"></div>
+
+            <label class="campo">Síntoma observado
+              <textarea id="doc-texto" rows="3" placeholder="Ej: La pila tiene mal olor a podrido y está muy húmeda por lluvia..."></textarea>
+            </label>
+            <button type="submit" class="principal">Diagnosticar y calcular solución</button>
+          </form>
+
+          <article id="doc-resultado" class="panel oculto">
+            <div class="tarjeta-cab">
+              <h3>Diagnóstico y acción correctiva</h3>
+              <span id="doc-estado-badge" class="estado ok">—</span>
+            </div>
+            <div id="doc-res-cuerpo" class="doc-cuerpo"></div>
+            <div id="doc-correccion-box" class="correccion-caja oculto"></div>
+            <div class="acciones-fila margen-top">
+              <button type="button" id="btn-doc-simular-fix" class="btn-accion-chica oculto">Simular corrección en Lab 3D →</button>
+            </div>
+          </article>
+        </div>
+
+        <div class="pila-der">
+          <article class="panel">
+            <div class="tarjeta-cab">
+              <h3>Paso a paso de control operativo</h3>
+              <span class="etiqueta">MMAyA pp. 19–22, 38</span>
+            </div>
+            <ol id="doc-plan-control" class="pasos-lista"></ol>
+          </article>
+
+          <article class="panel">
+            <div class="tarjeta-cab">
+              <h3>Historial de controles del lote</h3>
+              <button type="button" id="btn-doc-limpiar-hist" class="btn-secundario-chico">Limpiar</button>
+            </div>
+            <div id="doc-historial" class="historial-lista"></div>
+          </article>
+
+          <details class="panel">
+            <summary>Evaluación: RAG MMAyA frente a reglas simples sin IA</summary>
+            <div id="doc-eval-box" class="margen-top"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. AGRICULTURA (BIO TERRA AGRICULTURA) -->
+    <section id="vista-agricultura" class="vista">
+      <div class="columnas-2">
+        <div class="pila-izq">
+          <form id="form-agricultura" class="panel">
+            <h2>Dosis orientativa y demanda agrícola</h2>
+            <p class="ayuda">Relaciona el compost producido en Lab 3D con cultivos de Santa Cruz (MMAyA pp. 38, 53).</p>
+            <div class="grid-2">
+              <label class="campo">Cultivo receptor
+                <select id="agr-cultivo">
+                  <option value="tomate">Tomate y pimentón (17 t/ha)</option>
+                  <option value="citricos">Cítricos (20 t/ha)</option>
+                  <option value="hortalizas">Hortalizas (17 t/ha)</option>
+                  <option value="maiz">Maíz (8 t/ha)</option>
+                  <option value="pastos">Pastos (17 t/ha)</option>
+                  <option value="arroz">Arroz (20 t/ha)</option>
+                  <option value="jardin">Jardín / áreas verdes (1–2 kg/m²)</option>
+                  <option value="general">General (sin especificar cultivo)</option>
+                </select>
+              </label>
+              <label class="campo">Superficie objetivo (m²)
+                <input id="agr-superficie" type="number" min="1" step="50" value="1000">
+              </label>
+              <label class="campo">Compost de tu lote (kg)
+                <input id="agr-compost-kg" type="number" min="0" step="50" value="1200">
+              </label>
+              <label class="campo">Zona agrícola Santa Cruz
+                <select id="agr-zona"></select>
+              </label>
+            </div>
+            <button type="submit" class="principal">Calcular demanda y cobertura</button>
+          </form>
+
+          <article id="agr-resultado" class="panel oculto">
+            <div class="tarjeta-cab">
+              <h3>Referencia agronómica</h3>
+              <span class="etiqueta">Orientativo · no es prescripción local</span>
+            </div>
+            <div id="agr-res-cuerpo"></div>
+            <button type="button" id="btn-agr-a-impacto" class="btn-accion-chica margen-top">Usar destino en Impacto →</button>
+          </article>
+        </div>
+
+        <div class="pila-der">
+          <article class="panel">
+            <div class="tarjeta-cab">
+              <h3>Priorización territorial de suelos (Santa Cruz)</h3>
+              <span class="etiqueta">SoilGrids 250 m + WorldCover 10 m</span>
+            </div>
+            <p id="agr-criterio-txt" class="ayuda"></p>
+            <div class="tabla-scroll">
+              <table class="tabla-simple">
+                <thead>
+                  <tr><th>Municipio / Zona</th><th>Distancia</th><th>Área agrícola</th><th>SOC 0–5 cm (IC 90 %)</th><th>pH</th><th>Score</th></tr>
+                </thead>
+                <tbody id="agr-zonas-body"></tbody>
+              </table>
+            </div>
+            <p class="fuente">Fuente: ISRIC SoilGrids v2.0 y ESA WorldCover 2021 (CC BY 4.0). Los píxeles agrícolas son oferta potencial de suelo, no compradores confirmados.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. IMPACTO (BIO IMPACT) -->
+    <section id="vista-impacto" class="vista">
+      <div class="impacto-wrap">
+        <div class="panel">
+          <div class="tarjeta-cab">
+            <div>
+              <h2>Balance de desvío de tu escenario actual (Mezcla + Lab 3D)</h2>
+              <p class="ayuda">Compara el residuo orgánico aceptado por Minka frente a la receta fija. No suma agua evaporada ni peso de compost terminado.</p>
+            </div>
+            <span class="etiqueta">Calculado + Simulado (pendiente pesaje real)</span>
+          </div>
+          <div id="imp-escenario-kpis" class="kpis-4"></div>
+          <div id="imp-flujo-masa" class="flujo-masa"></div>
+        </div>
+
+        <div class="columnas-2">
+          <form id="form-impacto" class="panel">
+            <h3>Registrar lote verificado (3 niveles sin doble conteo)</h3>
+            <p class="ayuda">Deja vacío (null) lo que aún no mediste. Mismo ID sobrescribe el registro previo.</p>
+            <div class="grid-2">
+              <label class="campo">ID de lote *
+                <input id="imp-lote-id" type="text" value="LOTE-SCZ-01" required>
+              </label>
+              <label class="campo">Destino confirmado *
+                <input id="imp-destino" type="text" value="Parcela agrícola Montero" required>
+              </label>
+              <label class="campo">Nivel 1 · Estimado (kg)
+                <input id="imp-est" type="number" min="0" step="10" placeholder="null">
+              </label>
+              <label class="campo">Nivel 2 · Recibido báscula (kg)
+                <input id="imp-rec" type="number" min="0" step="10" placeholder="null">
+              </label>
+              <label class="campo">Nivel 3 · Verificado destino útil (kg)
+                <input id="imp-ver" type="number" min="0" step="10" placeholder="null">
+              </label>
+              <label class="campo">Línea base comparable (kg)
+                <input id="imp-base" type="number" min="0" step="10" placeholder="null">
+              </label>
+            </div>
+            <button type="submit" class="principal">Calcular y guardar lote</button>
+          </form>
+
+          <article class="panel">
+            <div class="tarjeta-cab">
+              <h3>Lotes registrados</h3>
+              <span id="imp-resumen-kpis" class="etiqueta">0 lotes</span>
+            </div>
+            <div class="tabla-scroll">
+              <table class="tabla-simple">
+                <thead>
+                  <tr><th>Lote</th><th>Destino</th><th>N1 Est.</th><th>N2 Rec.</th><th>N3 Verif.</th><th>Base</th><th>Delta</th><th>Estado</th><th></th></tr>
+                </thead>
+                <tbody id="imp-tabla-body"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
   </main>
 
   <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
+  <script src="/static/lab3d.js"></script>
   <script src="/static/vision.js"></script>
   <script src="/static/dibujo.js"></script>
   <script src="/static/app.js"></script>

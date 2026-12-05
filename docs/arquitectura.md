@@ -177,7 +177,7 @@ Swagger interactivo local: `http://localhost:8000/docs`.
 | `GET /imagenes/{sitio_id}/{anio}.jpg` | Activo | — | Imagen Sentinel-2 color natural (`320 × 320` px) con estiramiento `1–99 %` común por sitio. |
 | `GET /api/conecta/plantas` | Activo | — | `nota` + plantas reales (`id`, `nombre`, `lat`, `lon`, `capacidad_libre_kg`, `stock`, `operador`, `metodo`, `capacidad_nota`, `fuentes`). `PUT /api/conecta/plantas/{id}/reporte` guarda lo que la planta reporta hoy. |
 | `GET /api/conecta/mercados` | Activo | — | GeoJSON `FeatureCollection` de los 55 mercados de Santa Cruz de la Sierra (OpenStreetMap, ODbL). |
-| `POST /api/conecta/asignar` | Activo | `material`, `kg (0..100000]`, `lat`, `lon`, `origen?` | Evalúa cada planta con `mezcla.optimizar` y reparte por distancia: `opciones[]`, `plan[]`, `aceptado_kg`, `sobrante_kg`, `km_totales`, `un_solo_viaje`, `linea_base`, `mejora_kg`. Error `422` si material desconocido. |
+| `POST /api/conecta/asignar` | Activo | `material`, `kg (0..100000]`, `lat`, `lon`, `origen?`, `origen_id?` (id OSM del mercado) | Evalúa cada planta con `mezcla.optimizar` y reparte por distancia por carretera (`data/conecta/rutas_osrm.json`; cada opción trae `distancia_fuente` `ruta` o `estimada`, `minutos` y `ruta` `[[lon, lat], …]`): `opciones[]`, `plan[]`, `aceptado_kg`, `sobrante_kg`, `km_totales`, `un_solo_viaje`, `linea_base`, `mejora_kg`. Error `422` si material desconocido. |
 | `GET /api/conecta/entregas` | Activo | — | Lista de entregas registradas (se guardan con los reportes de las plantas en `data/conecta/registro_local.json`, ignorado por git) (`id`, `origen`, `material`, `kg`, `planta_id`, `planta`, `distancia_km`, `estado`, `kg_recibidos`, `creada`). |
 | `POST /api/conecta/entregas` | Activo | `origen`, `material`, `kg`, `planta_id`, `planta?`, `distancia_km?` | Registra entrega con `estado="pendiente"` y `kg_recibidos=null`. |
 | `POST /api/conecta/entregas/{id_entrega}/recibir` | Activo | `kg_recibidos >= 0` | Confirma recepción (`estado="recibida"`) con peso real de balanza. Error `404` si no existe. |
@@ -192,6 +192,26 @@ Swagger interactivo local: `http://localhost:8000/docs`.
 - **Degradación elegante:** si falla el mapa o no hay internet para tiles Esri/OSM, la pestaña **Mezcla** y los endpoints locales deben seguir operando normalmente.
 
 ---
+
+### 4.1 Endpoints activos de Lab, Doctor, Agricultura, Impacto y Mezcla ampliada (PR #18)
+
+Están implementados en `backend/minka/api.py` (no en un `router.py` propio) y probados en `backend/tests/test_api.py`, `test_lab.py`, `test_doctor.py`, `test_agricultura.py` e `test_impacto.py`. Reemplazan a los contratos planeados de la sección 5 para estos módulos.
+
+| Endpoint | Qué hace |
+|---|---|
+| `GET /api/mezcla/perfiles` | Perfiles de mezcla por tipo de residuo |
+| `POST /api/mezcla/balance` | C/N y humedad de una mezcla dada (`kg` por material) |
+| `POST /api/mezcla/recomendar` | Mezcla recomendada por tipo de residuo, paso a paso y plan de control |
+| `GET /api/lab/referencias` | Datos de referencia del Lab (clima NASA POWER, experimentos LCMS-2024 y Rosa 2024) |
+| `GET /api/lab/calibracion` | Validación cruzada dejando un tratamiento fuera: modelo calibrado, KMSWC sin calibrar y temperatura ambiente |
+| `POST /api/lab/simular` | Simulación de la pila en 6 capas (hasta 56 días) con intervenciones |
+| `GET /api/doctor/control` | Plan de control operativo de la guía MMAyA |
+| `GET /api/doctor/evaluacion` | Doctor frente a reglas simples en 10 casos |
+| `POST /api/doctor/diagnosticar` | Diagnóstico con citas a la guía MMAyA; se abstiene sin evidencia |
+| `GET /api/territorio/agricultura/zonas` | Zonas agrícolas de Santa Cruz (SoilGrids + WorldCover) con puntaje |
+| `POST /api/territorio/agricultura/dosis` | Dosis de compost por cultivo y superficie (MMAyA) |
+| `POST /api/impacto/lote` | Balance de masa de un lote en 3 niveles |
+| `POST /api/impacto/escenario` | Desvío adicional frente a la línea base, sin doble conteo |
 
 ## 5. Contratos estándar para los módulos en desarrollo
 

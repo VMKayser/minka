@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 244 168" role="img" aria-labelledby="tatu-titulo">
+  <title id="tatu-titulo">Tatú, el armadillo de Minka</title>
+  <defs>
+    <clipPath id="tatu-caparazon">
+      <path d="M36 124 C36 74 74 50 112 50 C152 50 188 74 188 124 Z"/>
+    </clipPath>
+  </defs>
+  <!-- sombra -->
+  <ellipse cx="124" cy="152" rx="96" ry="7" fill="#3a2618" opacity=".14"/>
+  <g stroke="#3a2618" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- cola -->
+    <path d="M42 112 C26 116 14 128 5 144 C16 139 30 131 46 124 Z" fill="#e2b083"/>
+    <path d="M30 120 L34 129 M20 128 L24 136" fill="none" stroke-width="2.5"/>
+    <!-- patas traseras y delanteras -->
+    <path d="M54 118 V140 Q54 146 61 146 H66 Q72 146 72 140 V118 Z" fill="#d49d6c"/>
+    <path d="M78 118 V141 Q78 147 85 147 H90 Q96 147 96 141 V118 Z" fill="#e2b083"/>
+    <path d="M140 118 V140 Q140 146 147 146 H152 Q158 146 158 140 V118 Z" fill="#d49d6c"/>
+    <path d="M162 118 V141 Q162 147 169 147 H174 Q180 147 180 141 V118 Z" fill="#e2b083"/>
+    <!-- caparazón: escudos y 6 bandas, como las 6 capas de la pila -->
+    <g clip-path="url(#tatu-caparazon)" stroke="none">
+      <rect x="30" y="40" width="44" height="90" fill="#9c6a3c"/>
+      <rect x="74" y="40" width="13" height="90" fill="#6f4423"/>
+      <rect x="87" y="40" width="13" height="90" fill="#b98552"/>
+      <rect x="100" y="40" width="13" height="90" fill="#7d4f2a"/>
+      <rect x="113" y="40" width="13" height="90" fill="#c4935f"/>
+      <rect x="126" y="40" width="13" height="90" fill="#8a5a2b"/>
+      <rect x="139" y="40" width="13" height="90" fill="#d1a26e"/>
+      <rect x="152" y="40" width="44" height="90" fill="#9c6a3c"/>
+      <!-- escamas de los escudos -->
+      <g fill="#b07b49">
+        <circle cx="48" cy="104" r="4"/><circle cx="60" cy="92" r="4"/><circle cx="52" cy="80" r="3.5"/><circle cx="64" cy="70" r="3.5"/><circle cx="62" cy="112" r="3.5"/>
+        <circle cx="166" cy="70" r="3.5"/><circle cx="172" cy="86" r="4"/><circle cx="162" cy="100" r="4"/><circle cx="176" cy="104" r="3.5"/><circle cx="164" cy="114" r="3.5"/>
+      </g>
+      <!-- borde inferior -->
+      <rect x="30" y="116" width="170" height="10" fill="#6f4423" opacity=".45"/>
+    </g>
+    <path d="M74 56 Q71 90 74 124 M87 52 Q85 90 87 124 M100 50 Q99 90 100 124 M113 50 Q113 90 113 124 M126 50 Q127 90 126 124 M139 52 Q141 90 139 124 M152 56 Q155 90 152 124" fill="none" stroke-width="2.4"/>
+    <path d="M36 124 C36 74 74 50 112 50 C152 50 188 74 188 124 Z" fill="none"/>
+    <!-- brote: del botadero a la parcela -->
+    <path d="M112 50 C112 42 113 36 117 29" fill="none" stroke="#2f6b3a" stroke-width="3"/>
+    <path d="M114 40 C104 30 93 31 90 36 C96 45 107 46 114 40 Z" fill="#5aa35e" stroke="#2f6b3a" stroke-width="2.8"/>
+    <path d="M116 33 C121 20 134 17 140 21 C136 33 125 37 116 33 Z" fill="#76b96b" stroke="#2f6b3a" stroke-width="2.8"/>
+    <!-- oreja -->
+    <path d="M182 100 C176 88 178 76 186 74 C194 74 196 88 192 100 Z" fill="#e2b083"/>
+    <path d="M184 94 C182 86 184 81 187 81 C190 82 190 89 189 95 Z" fill="#f0a6c2" stroke="none"/>
+    <!-- cabeza con hocico largo -->
+    <path d="M174 108 C178 92 200 88 212 100 L238 125 C242 130 238 136 232 135 L206 132 C190 134 174 126 174 108 Z" fill="#e2b083"/>
+    <!-- escudo de la cabeza -->
+    <path d="M182 98 C190 90 204 92 212 100 L222 110 C210 106 196 104 184 106 Z" fill="#c4935f" stroke-width="2.6"/>
+  </g>
+  <!-- ojo, nariz, mejilla rosa toborochi y sonrisa -->
+  <circle cx="200" cy="112" r="5.2" fill="#2b1d14"/>
+  <circle cx="202" cy="110" r="1.8" fill="#fff"/>
+  <ellipse cx="208" cy="123" rx="6" ry="3.4" fill="#f08bb4" opacity=".85"/>
+  <circle cx="236" cy="129" r="3" fill="#2b1d14"/>
+  <path d="M215 128 Q219 132 224 129" fill="none" stroke="#3a2618" stroke-width="2.4" stroke-linecap="round"/>
+</svg>
