@@ -6,7 +6,7 @@
 
 | Herramienta | Modelo | Para qué | Tokens |
 |---|---|---|---|
-| Claude Code (Anthropic) | Claude Opus 5.5 (`claude-opus-5-5`) | Análisis del reto y la rúbrica; búsqueda y verificación de fuentes; extracción de coordenadas del Inventario Nacional; prueba de imágenes satelitales y APIs de suelo y clima; moderación del debate de ideas; redacción del README y de estos documentos; **código inicial de `backend/minka/mezcla.py` y sus pruebas, CI, guía de contribución y `scripts/contar_tokens_claude.py`** | Medido a las 15:31 (ver tabla abajo) |
+| Claude Code (Anthropic) | Claude Opus 5.5 (`claude-opus-5-5`) | Análisis del reto y la rúbrica; búsqueda y verificación de fuentes; extracción de coordenadas del Inventario Nacional; prueba de imágenes satelitales y APIs de suelo y clima; moderación del debate de ideas; redacción del README y de estos documentos; **código inicial de Mezcla (`backend/minka/mezcla.py`), de Territorio (descarga Sentinel-2, segmentación y evaluación), de la API y de la web, con sus pruebas; CI, guía de contribución, AGENTS.md y scripts** | Medido a las 15:31 (ver tabla abajo) |
 | Claude Code, subagentes de lectura web | Claude Haiku 5.5 (`claude-haiku-5-5`) | Lectura de páginas y PDFs de fuentes | Medido a las 15:31 (ver tabla abajo) |
 | Codex CLI (OpenAI), "Astra" | GPT-6.2 Astra, razonamiento xhigh | 4 rondas de debate y crítica de ideas | **254.742**, reportados por la CLI (50.187 + 46.117 + 70.868 + 87.570) |
 | Antigravity CLI (Google), "Neon" | Gemini 4 Neon, esfuerzo xhigh | 4 rondas de debate y crítica de ideas | No reportados por la CLI. Estimado visible: ≈ 15.700 de entrada + ≈ 8.100 de salida, sin razonamiento interno |

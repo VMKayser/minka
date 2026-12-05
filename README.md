@@ -62,7 +62,7 @@ El ciclo completo tiene 8 módulos. Siguen el orden del documento técnico del e
 
 | # | Minka | Documento técnico | Responsable | Estado |
 |---|---|---|---|---|
-| 1 | Territorio | BIO TERRA · análisis satelital y planificación territorial | *(completar)* | Mapa de sitios listo; segmentación en desarrollo |
+| 1 | Territorio | BIO TERRA · análisis satelital y planificación territorial | *(completar)* | Pipeline, mapa y evaluación listos; faltan contornos de referencia del equipo |
 | 2 | Visión | BIO VISION · reconocimiento y clasificación de residuos | *(completar)* | Por hacer |
 | 3 | Conecta | BIO MATCH · conexión con composteras | *(completar)* | Por hacer |
 | 4 | Mezcla | BIO FORMULA · optimización fisicoquímica de mezclas | *(completar)* | Núcleo, API y web listos |
@@ -112,6 +112,22 @@ La web tiene dos pestañas: **Mezcla** (formulario y comparación con la receta 
 | Minka Mezcla | **2.538 kg** | 30,0 | 60,0 % |
 
 Los perfiles de materiales vienen de la Tabla A.1 de Cornell y deben reemplazarse por mediciones locales en el piloto. Una prueba automática verifica, en 200 escenarios aleatorios, que el optimizador nunca acepta menos que una receta fija válida.
+
+### Territorio
+
+```bash
+backend/.venv/bin/python scripts/descargar_sentinel.py   # compuestos Sentinel-2 de época seca, 49 sitios × 2018–2026
+backend/.venv/bin/python scripts/evaluar_territorio.py   # umbral sin IA frente a Random Forest, y crecimiento
+```
+
+Primer resultado, con los 3 contornos de referencia que ya existían en OpenStreetMap (dibujados por personas) y dejando un sitio fuera cada vez:
+
+| | Umbral BSI/NDVI (sin IA) | Random Forest (IA) |
+|---|---|---|
+| IoU mediana | 0,10 | 0,39 |
+| Error de área mediano | 493 % | 31 % |
+
+**Con 3 sitios esto prueba que el pipeline funciona, no es evidencia estadística.** El equipo está dibujando 12 o más contornos ([guía](docs/territorio-dibujo.md)); con 6 o más sitios el script reporta también la prueba de Wilcoxon. Los resultados se regeneran con el script y quedan en `data/resultados/territorio/`.
 
 **Estructura del repo:** `backend/` (Python: API, Mezcla, Territorio) · `frontend/` (web sin compilación: HTML, JS y MapLibre) · `data/` (inventario y referencias) · `docs/` · `scripts/` · `.github/` (CI). Cómo trabajamos: [CONTRIBUTING.md](CONTRIBUTING.md).
 

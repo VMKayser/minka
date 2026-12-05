@@ -39,7 +39,7 @@ Minka compite en la Hackathon Nacional 2026, sede Santa Cruz, reto *De la basura
 
 | # | Minka | Documento técnico | Carpeta | Estado |
 |---|---|---|---|---|
-| 1 | Territorio | BIO TERRA | `backend/minka/territorio/` | Sitios y mapa listos; segmentación en desarrollo |
+| 1 | Territorio | BIO TERRA | `backend/minka/territorio/` | Pipeline, mapa y evaluación listos; faltan contornos de referencia del equipo |
 | 2 | Visión | BIO VISION | `backend/minka/vision/` | Por hacer |
 | 3 | Conecta | BIO MATCH | `backend/minka/conecta/` | Por hacer |
 | 4 | Mezcla | BIO FORMULA | `backend/minka/mezcla.py` | Núcleo, API y web listos |
