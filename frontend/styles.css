@@ -1,15 +1,29 @@
+/* Identidad "Tierra cruceña": compost, terracota, verde monte y rosa toborochi. Mascota: Tatú. */
+@font-face { font-family: "Baloo 2"; src: url("/static/fuentes/baloo2-latin.woff2") format("woff2"); font-weight: 500 800; font-display: swap; }
+@font-face { font-family: "Nunito"; src: url("/static/fuentes/nunito-latin.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }
+
 :root {
-  --fondo: #f6f4ee;
-  --panel: #ffffff;
-  --texto: #1f2a24;
-  --suave: #5f6b64;
-  --borde: #e2ded3;
-  --verde: #2f6b45;
-  --verde-claro: #e6f0e8;
+  --fondo: #faf4ea;
+  --panel: #fffcf6;
+  --texto: #2b1d14;
+  --suave: #6b5646;
+  --borde: #eadcc8;
+  --verde: #2d6a3e;
+  --verde-oscuro: #1d4a2a;
+  --verde-claro: #e5f0e1;
   --tierra: #8a5a2b;
   --alerta: #b4541a;
-  --radio: 12px;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --cafe: #3a2618;
+  --crema: #faf4ea;
+  --arena: #f3e9da;
+  --terracota: #b84a24;
+  --toborochi: #c2356f;
+  --toborochi-claro: #fbe3ee;
+  --maiz: #e9b949;
+  --radio: 16px;
+  --sombra: 0 1px 0 rgba(58, 38, 24, .05), 0 10px 24px -18px rgba(58, 38, 24, .45);
+  --fuente-titulo: "Baloo 2", "Nunito", system-ui, sans-serif;
+  font-family: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--texto);
   background: var(--fondo);
 }
@@ -541,3 +555,81 @@ button.secundario-lleno {
 .vista { width: 100%; }
 #avisos { z-index: 30; }
 .oculto { display: none !important; }
+
+
+/* ==================== Identidad Tierra cruceña ==================== */
+h1, h2, h3, h4, .cifra, .kpi b, .kpi-mini strong, .mejora b { font-family: var(--fuente-titulo); }
+h2 { color: var(--cafe); font-weight: 700; letter-spacing: -.005em; }
+h3 { color: var(--cafe); }
+
+/* Barra superior: tierra de compost con las 6 capas de la pila como franja */
+.barra {
+  position: relative; background: var(--cafe); color: var(--crema);
+  padding: .55rem 1.5rem .75rem;
+  background-image: radial-gradient(rgba(250, 244, 234, .06) 1.2px, transparent 1.3px);
+  background-size: 14px 14px;
+}
+.barra::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px;
+  background: linear-gradient(90deg, #6f4423 0 16.6%, #b98552 16.6% 33.3%, #7d4f2a 33.3% 50%, #c4935f 50% 66.6%, var(--verde) 66.6% 83.3%, var(--toborochi) 83.3% 100%);
+}
+.marca { gap: .6rem; }
+.logo-tatu {
+  width: 62px; height: 46px; padding: 4px 6px; border-radius: 14px; background: var(--crema);
+  box-shadow: inset 0 -3px 0 rgba(58, 38, 24, .18); display: block;
+}
+.marca h1 { font-size: 1.75rem; font-weight: 800; line-height: .95; letter-spacing: .01em; color: var(--crema); }
+.marca p { font-size: .8rem; opacity: .9; color: #f1dfc6; }
+.pestanas button {
+  font-family: var(--fuente-titulo); font-weight: 600; font-size: .98rem; color: var(--crema);
+  border: 1.5px solid rgba(250, 244, 234, .28); padding: .32rem .95rem; min-height: 40px;
+}
+.pestanas button:hover { background: rgba(250, 244, 234, .1); }
+.pestanas button.activa { background: var(--crema); color: var(--cafe); border-color: var(--crema); font-weight: 800; box-shadow: inset 0 -3px 0 var(--maiz); }
+
+/* Tarjetas y paneles cálidos */
+.panel, .tarjeta, .kpi-mini { border-radius: var(--radio); box-shadow: var(--sombra); border-color: var(--borde); }
+.tarjeta.destacada { border: 2px solid var(--verde); }
+.kpi { background: var(--arena); border-radius: 12px; }
+.cifra { font-weight: 800; line-height: 1.05; }
+.mejora { border-radius: var(--radio); }
+
+/* Botones: el principal se "aprieta" como un sello */
+button.principal, .boton-principal, button.boton-principal {
+  background: var(--verde); color: #fff; border: none; border-radius: 12px;
+  font-family: var(--fuente-titulo); font-weight: 700; font-size: 1.05rem; letter-spacing: .01em;
+  box-shadow: 0 3px 0 var(--verde-oscuro); transition: transform .06s ease, box-shadow .06s ease;
+}
+button.principal:active, .boton-principal:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--verde-oscuro); }
+button.secundario, .btn-secundario-chico {
+  background: var(--panel); color: var(--cafe); border: 1.5px solid var(--borde); border-radius: 12px; font-weight: 700;
+}
+button.secundario:hover, .btn-secundario-chico:hover { border-color: var(--tierra); }
+select, input[type=number], input[type=text], input[type=search], textarea { border-radius: 10px; border-color: var(--borde); background: #fff; }
+:focus-visible { outline: 3px solid var(--maiz); outline-offset: 2px; }
+
+/* Etiquetas */
+.chip-btn { border-radius: 999px; }
+.chip-btn:hover, .chip-btn.activa { background: var(--verde-claro); border-color: var(--verde); color: var(--verde); }
+
+/* Tatú habla: ayuda con la mascota */
+.tatu-dice { display: flex; align-items: flex-end; gap: .55rem; margin: .2rem 0 .9rem; }
+.tatu-dice img { width: 74px; flex: none; margin-bottom: -2px; }
+.tatu-dice p {
+  position: relative; margin: 0; background: var(--arena); color: var(--texto); border-radius: 14px 14px 14px 4px;
+  padding: .55rem .75rem; font-size: .86rem; line-height: 1.35;
+}
+.tatu-dice p::before {
+  content: ""; position: absolute; left: -7px; bottom: 6px; border: 7px solid transparent;
+  border-right-color: var(--arena); border-left: 0;
+}
+.tatu-dice b { color: var(--cafe); }
+
+@media (max-width: 900px) {
+  .logo-tatu { width: 52px; height: 38px; }
+  .marca h1 { font-size: 1.45rem; }
+}
+@media (max-width: 600px) {
+  .pestanas { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: .2rem; scrollbar-width: none; }
+  .pestanas button { flex: none; }
+}

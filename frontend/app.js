@@ -1642,7 +1642,7 @@ function crearMapaC() {
         type: "line",
         source: "rutas",
         layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": "#2f6b45", "line-width": ["interpolate", ["linear"], ["get", "kg"], 0, 2.5, 1500, 10], "line-opacity": 0.85 },
+        paint: { "line-color": "#2d6a3e", "line-width": ["interpolate", ["linear"], ["get", "kg"], 0, 2.5, 1500, 10], "line-opacity": 0.85 },
       });
       mapaC.addSource("mercados", { type: "geojson", data: { type: "FeatureCollection", features: MERCADOS }, attribution: "Mercados © OpenStreetMap (ODbL)" });
       mapaC.addLayer({ id: "mercados", type: "circle", source: "mercados", paint: { "circle-radius": 5, "circle-color": "#5f6b64", "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
@@ -1651,7 +1651,7 @@ function crearMapaC() {
         type: "circle",
         source: "mercados",
         filter: ["==", ["get", "id"], ""],
-        paint: { "circle-radius": 10, "circle-color": "#2f6b45", "circle-stroke-color": "#fff", "circle-stroke-width": 3 },
+        paint: { "circle-radius": 10, "circle-color": "#2d6a3e", "circle-stroke-color": "#fff", "circle-stroke-width": 3 },
       });
       const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10, className: "tip" });
       mapaC.on("mousemove", "mercados", (e) => {
