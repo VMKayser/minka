@@ -10,13 +10,19 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from minka.conecta import Lote, asignar, cargar_plantas
 from minka.mezcla import MATERIALES, Disponible, Rangos, escenario_demo, optimizar, receta_fija
 from minka.territorio.sitios import RAIZ, cargar_sitios, como_geojson
+from minka.vision.router import router as router_vision
 
 FRONTEND = RAIZ / "frontend"
 REFERENCIA_OSM = RAIZ / "data" / "referencia" / "osm_landfill_santa_cruz.geojson"
+RESULTADOS = RAIZ / "data" / "resultados" / "territorio"
+PLANTAS = RAIZ / "data" / "conecta" / "plantas.json"
+MERCADOS = RAIZ / "data" / "conecta" / "mercados_osm.geojson"
 
 app = FastAPI(title="Minka", version="0.1.0")
+app.include_router(router_vision)
 
 
 class DisponibleIn(BaseModel):
@@ -90,6 +96,140 @@ def sitios(departamento: str = "Santa Cruz") -> dict:
 def referencia() -> dict:
     return json.loads(REFERENCIA_OSM.read_text(encoding="utf-8"))
 
+
+def _resultado(nombre: str, vacio: dict) -> dict:
+    ruta = RESULTADOS / nombre
+    return json.loads(ruta.read_text(encoding="utf-8")) if ruta.exists() else vacio
+
+
+@app.get("/api/territorio/evaluacion")
+def evaluacion() -> dict:
+    """Umbral sin IA frente a Random Forest, dejando un sitio fuera (scripts/evaluar_territorio.py)."""
+    return _resultado("evaluacion.json", {"disponible": False})
+
+
+@app.get("/api/territorio/contornos")
+def contornos() -> dict:
+    return _resultado("contornos.geojson", {"type": "FeatureCollection", "features": []})
+
+
+@app.get("/api/territorio/crecimiento")
+def crecimiento() -> dict:
+    return _resultado("crecimiento.json", {"sitios": {}})
+
+
+# ---------- Conecta ----------
+
+
+class LoteIn(BaseModel):
+    material: str
+    kg: float = Field(gt=0, le=100_000)
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+    origen: str = ""
+
+
+class EntregaIn(BaseModel):
+    origen: str
+    material: str
+    kg: float = Field(gt=0, le=100_000)
+    planta_id: str
+    planta: str = ""
+    distancia_km: float = 0
+
+
+class ReporteIn(BaseModel):
+    """Lo que la planta reporta hoy: capacidad libre y material disponible para mezclar (kg)."""
+
+    capacidad_libre_kg: float | None = Field(default=None, ge=0, le=1_000_000)
+    stock: dict[str, float] = Field(default_factory=dict)
+
+
+class RecepcionIn(BaseModel):
+    kg_recibidos: float = Field(ge=0, le=100_000)
+
+
+# Registros en memoria para la demo; en producción van a una base de datos.
+ENTREGAS: list[dict] = []
+REPORTES: dict[str, dict] = {}
+
+
+def plantas_de_hoy():
+    plantas, nota = cargar_plantas(PLANTAS)
+    for p in plantas:
+        r = REPORTES.get(p.id, {})
+        if r.get("capacidad_libre_kg") is not None:
+            p.capacidad_libre_kg = r["capacidad_libre_kg"]
+        p.stock = dict(r.get("stock", {}))
+    return plantas, nota
+
+
+@app.get("/api/conecta/plantas")
+def conecta_plantas() -> dict:
+    plantas, nota = plantas_de_hoy()
+    return {"nota": nota, "plantas": [asdict(p) for p in plantas]}
+
+
+@app.put("/api/conecta/plantas/{planta_id}/reporte")
+def conecta_reporte(planta_id: str, reporte: ReporteIn) -> dict:
+    plantas, _ = cargar_plantas(PLANTAS)
+    if planta_id not in {p.id for p in plantas}:
+        raise HTTPException(404, "Planta no encontrada")
+    desconocidos = [k for k in reporte.stock if k not in MATERIALES]
+    if desconocidos or any(v < 0 for v in reporte.stock.values()):
+        raise HTTPException(422, f"Stock inválido: {', '.join(desconocidos) or 'kg negativos'}")
+    REPORTES[planta_id] = {
+        "capacidad_libre_kg": reporte.capacidad_libre_kg,
+        "stock": {k: v for k, v in reporte.stock.items() if v > 0},
+    }
+    return REPORTES[planta_id]
+
+
+@app.get("/api/conecta/mercados")
+def conecta_mercados() -> dict:
+    """Mercados de Santa Cruz de la Sierra (OpenStreetMap, ODbL): generadores grandes de orgánico."""
+    return json.loads(MERCADOS.read_text(encoding="utf-8"))
+
+
+@app.post("/api/conecta/asignar")
+def conecta_asignar(lote: LoteIn) -> dict:
+    if lote.material not in MATERIALES:
+        raise HTTPException(422, f"Material desconocido: {lote.material}")
+    plantas, _ = plantas_de_hoy()
+    return asignar(Lote(**lote.model_dump()), plantas)
+
+
+@app.get("/api/conecta/entregas")
+def conecta_entregas() -> list[dict]:
+    return ENTREGAS
+
+
+@app.post("/api/conecta/entregas")
+def conecta_registrar(entrega: EntregaIn) -> dict:
+    from datetime import datetime
+
+    nueva = {
+        "id": len(ENTREGAS) + 1,
+        **entrega.model_dump(),
+        "estado": "pendiente",
+        "kg_recibidos": None,
+        "creada": datetime.now().isoformat(timespec="minutes"),
+    }
+    ENTREGAS.append(nueva)
+    return nueva
+
+
+@app.post("/api/conecta/entregas/{id_entrega}/recibir")
+def conecta_recibir(id_entrega: int, recepcion: RecepcionIn) -> dict:
+    if not 1 <= id_entrega <= len(ENTREGAS):
+        raise HTTPException(404, "Entrega no encontrada")
+    entrega = ENTREGAS[id_entrega - 1]
+    entrega.update(estado="recibida", kg_recibidos=recepcion.kg_recibidos)
+    return entrega
+
+
+# Imágenes Sentinel-2 por sitio y año (scripts/evaluar_territorio.py). Sin ellas, solo hay contornos.
+app.mount("/imagenes", StaticFiles(directory=RESULTADOS / "imagenes", check_dir=False), name="imagenes")
 
 if FRONTEND.exists():
     app.mount("/static", StaticFiles(directory=FRONTEND), name="static")

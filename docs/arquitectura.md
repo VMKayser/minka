@@ -1,81 +1,255 @@
-# Minka | Arquitectura y guía de integración
+# Arquitectura de Software y Guía de Integración — Minka
 
-**Decisión principal.** El operador de una planta de Santa Cruz compara una oferta del mercado con su disponibilidad del día y decide qué cantidad podría recibir. La salida es una recomendación que el operador puede rechazar. El técnico territorial usa otra vista para revisar sitios candidatos.
+> **Documento obligatorio para desarrolladores y agentes de IA** antes de crear ramas, endpoints o pantallas nuevas.
+> **Lectura relacionada:** [Documento técnico](documento-tecnico.md) · [Normas de diseño UX/UI](diseno.md) · [Validación y defensa](validacion.md) · [Cómo contribuir](../CONTRIBUTING.md) · [Reglas para agentes](../AGENTS.md)
 
-[Cómo contribuir](../CONTRIBUTING.md) · [Validación y demo](validacion.md) · [Declaración de IA](declaracion-ia.md) · [Producto](../README.md)
+---
 
-## Antes de tomar una tarea
+## 1. Principio de arquitectura para la hackathon
 
-1. Elegí una fila del reparto y anotá en el PR quién la asume, qué archivos toca y qué entrega. Si dos personas necesitan el mismo archivo, acuerden quién integra antes de editarlo.
-2. Arrancá desde `develop`. Consultá [OpenAPI local](http://localhost:8000/docs) para ver el contrato de tu rama. La rama de Territorio puede tener rutas adicionales.
-3. Conectá primero un caso completo y un fallo recuperable. Dejá al siguiente compañero una entrada reproducible y el resultado esperado. Para ensayar usá la [lista de validación](validacion.md).
-
-## Arquitectura durante el evento
-
-Un proceso FastAPI sirve la web y la API. El navegador envía datos, muestra resultados y pide confirmación. Python concentra validaciones y cálculos. El trabajo satelital pesado se ejecuta por separado para evitar descargas o entrenamiento en cada visita.
+Minka usa un **monorepo liviano con un solo servidor FastAPI** que sirve tanto la API JSON como la interfaz web estática (HTML + CSS + JS sin bundler + MapLibre). El procesamiento satelital pesado (descarga Sentinel-2 y entrenamiento/inferencia por sitio y año) corre **fuera de línea en `scripts/`** y escribe artefactos livianos y verificables en `data/resultados/territorio/`.
 
 ```mermaid
 flowchart TB
-  O[Operador] --> W[Web HTML y JavaScript]
-  T[Técnico territorial] --> W
-  W -->|HTTP y JSON| A[FastAPI y Pydantic]
-  A --> M[Mezcla]
-  M --> F[Receta fija y optimizador]
-  A --> S[Territorio]
-  S --> I[(Inventario y referencias)]
-  S -. lectura .-> R[(Resultados JSON y GeoJSON)]
-  I --> E[Evaluación por sitio]
-  D[Sentinel-2 local] --> E
-  E --> R
-  W -. propuesta .-> C[Conecta y confirmación]
-  C -. eventos de lote .-> P[Impacto]
+  subgraph Usuarios
+    O[Operador de planta]
+    T[Técnico territorial]
+    G[Generador / Mercado]
+  end
+
+  subgraph Web["frontend/ (HTML · CSS · JS · MapLibre)"]
+    UI[Pestañas: Territorio · Conecta · Mezcla · nuevos módulos]
+  end
+
+  subgraph API["backend/minka/api.py (FastAPI + Pydantic)"]
+    R_MEZ[Rutas /api/mezcla y /api/materiales]
+    R_TER[Rutas /api/territorio/* + /imagenes]
+    R_CON[Rutas /api/conecta/*]
+    R_NEW[APIRouters nuevos: /api/lab, /api/doctor, /api/vision, /api/impacto]
+  end
+
+  subgraph Dominio["backend/minka/ (lógica desacoplada)"]
+    MEZ[mezcla.py · LP HiGHS · sin IA]
+    TER[territorio/ · sitios, indices, segmentacion RF, imagenes]
+    CON[conecta/ · reparto entre plantas con Mezcla]
+    MOD[Módulos pendientes: lab/ · doctor/ · vision/ · impacto/]
+  end
+
+  subgraph Batch["scripts/ (procesamiento offline)"]
+    S_DL[descargar_sentinel.py]
+    S_EV[evaluar_territorio.py]
+    S_OSM[actualizar_referencias_osm.py]
+  end
+
+  subgraph Datos["data/"]
+    RAW[(data/raw/s2/*.npz · ignorado en git)]
+    INV[(data/inventario/ + data/referencia/ · en git)]
+    RES[(data/resultados/territorio/ · JSON, GeoJSON, JPG)]
+  end
+
+  O --> UI
+  T --> UI
+  G --> UI
+  UI -->|HTTP JSON| API
+  R_MEZ --> MEZ
+  R_TER --> TER
+  R_CON --> CON
+  CON --> MEZ
+  R_NEW --> MOD
+  TER --> INV
+  R_TER -. lectura .-> RES
+  S_DL --> RAW
+  RAW --> S_EV
+  INV --> S_EV
+  S_OSM --> INV
+  S_EV --> RES
 ```
 
-**Corte revisado el 5 de diciembre.** En `develop` (4cc073e) están Mezcla, inventario y referencias. En `feature/territorio-segmentacion` (b82e030) se añaden evaluación, contornos y crecimiento. Los resultados locales de esa revisión estaban fuera de Git. Al cambiar de equipo hay que generarlos o transferir los derivados autorizados y comprobar su procedencia.
+### Decisiones de arquitectura (ADRs del evento)
 
-El diseño completo de BIOVERSE AI es la hoja de ruta. Conservamos la web sin compilación, el monorepo y las rutas actuales. Posponemos la migración a React, PostGIS y colas hasta que exista una necesidad medida de edición concurrente, consultas espaciales o ejecución en segundo plano. Hoy la API de Mezcla calcula por solicitud y no guarda recepciones.
+1. **Sin migración a React/Vite/Docker/PostGIS durante el evento:** la especificación general (*BIOVERSE AI*) contempla React + TypeScript + PostGIS + colas como evolución post-hackathon. Hoy conservamos **HTML/JS sin compilación y FastAPI directo** porque cualquier compañero o agente puede correr todo con `uvicorn minka.api:app --reload` en 10 segundos y el CI ejecuta en menos de 1 minuto.
+2. **Precomputación satelital en `scripts/`:** nunca descargar Sentinel-2 ni entrenar Random Forest dentro de un request HTTP. `evaluar_territorio.py` genera `evaluacion.json`, `crecimiento.json`, `contornos.geojson` y los `imagenes/<sitio>/<anio>.jpg` (ya versionados en `develop` para los 49 sitios de Santa Cruz).
+3. **Cálculos críticos deterministas:** Mezcla (`linprog`), Lab (`solve_ivp`), áreas geoespaciales (`pyproj`/`shapely`) e Impacto son funciones puras en Python testeadas sin red.
+4. **Persistencia simple para nuevos módulos con escritura (Conecta/Impacto):** usar SQLite local (o JSON con bloqueo/transacción atómica en `data/local/` ignorado o semillas en `data/<modulo>/`) con restricciones de unicidad por `evento_id`. Migrar a PostgreSQL/PostGIS solo post-evento.
+5. **Nombres en español:** módulos, endpoints, campos JSON, pruebas y commits en español, consistentes con `mezcla.py` y `territorio/`.
 
-## Reparto propuesto por entregable
+---
 
-| Prioridad y frente | Archivos a coordinar | Resultado que recibe el equipo |
+## 2. Estructura real del repositorio y propiedad de archivos
+
+> **Importante para agentes:** el PDF técnico de referencia mostraba carpetas tipo `apps/web/` y `backend/app/services/`. **NO crear esas carpetas.** La estructura oficial del repositorio es la siguiente:
+
+```text
+minka/
+├── AGENTS.md                         # Reglas globales para todos los agentes
+├── CLAUDE.md                         # Importa @AGENTS.md
+├── CONTRIBUTING.md                   # Ramas, commits, CI y code freeze (21:15)
+├── README.md                         # Portada, estado, cifras verificadas y fuentes
+├── .github/
+│   ├── pull_request_template.md      # Checklist obligatorio de PR
+│   └── workflows/ci.yml              # CI: ruff + pytest + higiene repo + declaración IA
+├── backend/
+│   ├── pyproject.toml                # Config ruff (line-length=110) y pytest
+│   ├── requirements.txt              # Dependencias de ejecución
+│   ├── requirements-dev.txt          # Dependencias + pytest + ruff + httpx
+│   ├── minka/
+│   │   ├── api.py                    # Punto de entrada FastAPI (monta routers)
+│   │   ├── mezcla.py                 # Módulo 4: optimizador lineal (listo)
+│   │   ├── territorio/               # Módulo 1 y 7:
+│   │   │   ├── sitios.py             #   Inventario 49 sitios + coordenada dudosa
+│   │   │   ├── sentinel.py           #   Descarga STAC Sentinel-2 L2A + offset 04.00
+│   │   │   ├── indices.py            #   6 bandas → 13 features espectrales y textura
+│   │   │   ├── segmentacion.py       #   Umbral vs RF, posproceso, calidad y LOSO
+│   │   │   ├── imagenes.py           #   RGB 1–99% compartido + JPEG + esquinas
+│   │   │   └── agricultura.py        #   [Pendiente] SoilGrids + WorldCover (Módulo 7)
+│   │   ├── conecta/                  # Módulo 3: reparto entre plantas con Mezcla (listo)
+│   │   │   └── __init__.py           #   evaluar_planta, asignar, cargar_plantas
+│   │   ├── lab/                      # [Pendiente] Módulo 5: cinética / replay
+│   │   ├── doctor/                   # [Pendiente] Módulo 6: reglas + RAG con citas
+│   │   ├── vision/                   # [Pendiente] Módulo 2: clasificación por foto
+│   │   └── impacto/                  # [Pendiente] Módulo 8: balance en 3 niveles
+│   └── tests/
+│       ├── test_mezcla.py            # Pruebas unitarias Mezcla (sin red)
+│       ├── test_territorio.py        # Pruebas unitarias Territorio (sin red)
+│       ├── test_conecta.py           # Pruebas unitarias Conecta (60 escenarios, sin red)
+│       ├── test_api.py               # Pruebas de integración FastAPI (sin red)
+│       └── test_<modulo>.py          # Una suite nueva por cada módulo agregado
+├── frontend/
+│   ├── index.html                    # Pestañas y contenedores por vista (abre en Territorio)
+│   ├── styles.css                    # Tokens visuales de docs/diseno.md
+│   ├── app.js                        # Núcleo actual (Territorio + Conecta + Mezcla)
+│   └── <modulo>.js                   # Recomendado: 1 archivo JS por módulo nuevo
+├── data/
+│   ├── README.md                     # Licencias y trazabilidad de archivos en data/
+│   ├── inventario/botaderos_301.csv  # Inventario MMAyA/Helvetas 2025
+│   ├── referencia/                   # Polígonos humanos (OSM y opcional equipo)
+│   ├── conecta/                      # Mercados OSM (55) y plantas reales con fuente (2)
+│   ├── resultados/territorio/        # Derivados reproducibles (JSON, GeoJSON, JPG)
+│   └── raw/                          # [IGNORADO POR GIT] Sentinel-2 .npz, rasters
+├── scripts/
+│   ├── descargar_sentinel.py         # Descarga Sentinel-2 a data/raw/s2/
+│   ├── evaluar_territorio.py         # Evalúa LOSO y genera data/resultados/territorio/
+│   ├── actualizar_referencias_osm.py # Trae landuse=landfill de OSM (excluye conflictos)
+│   ├── actualizar_mercados_osm.py    # Trae mercados de Santa Cruz de OSM (ODbL)
+│   └── contar_tokens_claude.py       # Conteo de tokens para docs/declaracion-ia.md
+└── docs/
+    ├── documento-tecnico.md          # Especificación científica y funcional (8 módulos)
+    ├── arquitectura.md               # Este documento (contratos e integración)
+    ├── diseno.md                     # Normas UX/UI, tokens, accesibilidad y copy
+    ├── validacion.md                 # Evidencia, baseline sin IA, aceptación y demo
+    ├── modelo-negocio.md             # Segmentos, precios hipótesis, costos y semilla
+    ├── territorio-dibujo.md          # Guía manual para dibujar referencias en OSM
+    └── declaracion-ia.md             # Registro obligatorio de herramientas/modelos/tokens
+```
+
+---
+
+## 3. Reglas anti-conflicto para trabajar en paralelo con múltiples agentes
+
+Cuando varias personas y agentes trabajan al mismo tiempo sobre ramas `feature/<modulo>-<tema>`, la principal causa de pérdida de tiempo son los conflictos de merge en `api.py`, `frontend/app.js`, `frontend/styles.css` y `backend/tests/test_api.py`. Sigue estas 5 reglas:
+
+1. **Cada módulo nuevo expone su propio `APIRouter`:** crear `backend/minka/<modulo>/router.py` con `router = APIRouter(prefix="/api/<modulo>", tags=["<modulo>"])`. En `backend/minka/api.py` solo se agregan **2 líneas** (`from minka.<modulo>.router import router as ...` y `app.include_router(...)`).
+2. **Cada módulo nuevo crea su propio archivo de pruebas:** `backend/tests/test_<modulo>.py`. No mezclar pruebas de módulos nuevos al final de `test_api.py` si otro compañero está tocando ese archivo.
+3. **Cada pestaña nueva en frontend va en su propio JS:** crear `frontend/<modulo>.js`, importarlo en `frontend/index.html` con `<script src="/static/<modulo>.js"></script>` y reutilizar las utilidades globales (`$`, `$$`, `el`, `fmt`, `api`, `avisar`) y los tokens CSS de `frontend/styles.css` (ver [docs/diseno.md](diseno.md)).
+4. **No modificar contratos existentes sin avisar:** las rutas `/api/salud`, `/api/materiales`, `/api/mezcla/*`, `/api/territorio/*` y `/imagenes/*` están vivas y testeadas. Solo se extienden de forma retrocompatible (nuevos campos opcionales con valor por defecto).
+5. **No commitear archivos pesados (> 5 MB) ni secretos:** el CI falla automáticamente si detecta `.env` o archivos `> 5 MB` (`.github/workflows/ci.yml`). Todo dato pesado va en `data/raw/` con un script reproducible en `scripts/`.
+
+---
+
+## 4. Contratos REST actuales (verificados en `develop`)
+
+Swagger interactivo local: `http://localhost:8000/docs`.
+
+| Método y ruta | Estado | Entrada | Salida y comportamiento |
+|---|---|---|---|
+| `GET /api/salud` | Activo | — | `{"ok": true}` |
+| `GET /api/materiales` | Activo | — | Lista de perfiles `Material` (`clave`, `nombre`, `n_pct`, `cn`, `humedad_pct`, `fuente`) |
+| `GET /api/mezcla/demo` | Activo | — | Escenario precargado (`disponibles`, `capacidad_kg`, `receta`) reenviable tal cual a `POST /api/mezcla` |
+| `POST /api/mezcla` | Activo | `disponibles[{clave, kg>=0, entrante}]`, `capacidad_kg>0`, `rangos?`, `receta?` | `optimizada`, `receta_fija` (o `null`), `rangos`, `mejora_kg`, `mejora_pct`. Error `422` si clave desconocida o número inválido. `200` con `cumple=false` si no hay mezcla factible. |
+| `GET /api/territorio/sitios` | Activo | `?departamento=Santa%20Cruz` | GeoJSON `FeatureCollection` de puntos (`id`, `departamento`, `municipio`, `poblacion`, `tipo`, `coordenada_dudosa`). Coordenadas `[lon, lat]`. |
+| `GET /api/territorio/referencia` | Activo | — | GeoJSON de contornos humanos en OSM (ODbL), excluyendo sitios fuera de alcance. |
+| `GET /api/territorio/evaluacion` | Activo | — | `evaluacion.json`: `por_sitio[]`, `resumen` (IoU mediana, error área %, IC 95 %, Wilcoxon, nota) y `descartadas[]`. Sin archivo: `{"disponible": false}`. |
+| `GET /api/territorio/contornos` | Activo | — | GeoJSON `FeatureCollection` con capas `referencia`, `umbral`, `rf` y `estimado` (con propiedad `anio`). Sin archivo: colección vacía. |
+| `GET /api/territorio/crecimiento` | Activo | — | `crecimiento.json`: `error_area_mediano_pct`, `nota` y `sitios[id]` con `municipio`, `tipo`, `area_ha_por_anio`, `revisar` (`str \| null`), `esquinas` (4 pares `[lon, lat]` para `image` source de MapLibre) y `escenas`. |
+| `GET /imagenes/{sitio_id}/{anio}.jpg` | Activo | — | Imagen Sentinel-2 color natural (`320 × 320` px) con estiramiento `1–99 %` común por sitio. |
+| `GET /api/conecta/plantas` | Activo | — | `nota` + plantas reales (`id`, `nombre`, `lat`, `lon`, `capacidad_libre_kg`, `stock`, `operador`, `metodo`, `capacidad_nota`, `fuentes`). `PUT /api/conecta/plantas/{id}/reporte` guarda lo que la planta reporta hoy. |
+| `GET /api/conecta/mercados` | Activo | — | GeoJSON `FeatureCollection` de los 54 mercados de Santa Cruz de la Sierra (OpenStreetMap, ODbL). |
+| `POST /api/conecta/asignar` | Activo | `material`, `kg (0..100000]`, `lat`, `lon`, `origen?` | Evalúa cada planta con `mezcla.optimizar` y reparte por distancia: `opciones[]`, `plan[]`, `aceptado_kg`, `sobrante_kg`, `km_totales`, `un_solo_viaje`, `linea_base`, `mejora_kg`. Error `422` si material desconocido. |
+| `GET /api/conecta/entregas` | Activo | — | Lista de entregas registradas en memoria (`id`, `origen`, `material`, `kg`, `planta_id`, `planta`, `distancia_km`, `estado`, `kg_recibidos`, `creada`). |
+| `POST /api/conecta/entregas` | Activo | `origen`, `material`, `kg`, `planta_id`, `planta?`, `distancia_km?` | Registra entrega con `estado="pendiente"` y `kg_recibidos=null`. |
+| `POST /api/conecta/entregas/{id_entrega}/recibir` | Activo | `kg_recibidos >= 0` | Confirma recepción (`estado="recibida"`) con peso real de balanza. Error `404` si no existe. |
+
+### Reglas de consumo para clientes (frontend y otros módulos)
+
+- **Unidades:** siempre `kg` para masas, `ha` para superficies, `%` explícito en nombres que acaben en `_pct` (ej. `humedad_pct`), fracción `0–1` en campos `_frac`, fechas en ISO 8601.
+- **Comparación válida en Mezcla:** solo mostrar ganancia porcentual cuando `receta_fija` exista, `receta_fija.cumple === true` y `receta_fija.aceptado_kg > 0`.
+- **Incertidumbre en Territorio:** cuando `sitios[id].revisar != null`, mostrar el motivo textual al usuario y **no sumar** esa serie a los KPIs agregados.
+- **Degradación elegante:** si falla el mapa o no hay internet para tiles Esri/OSM, la pestaña **Mezcla** y los endpoints locales deben seguir operando normalmente.
+
+---
+
+## 5. Contratos estándar para los módulos en desarrollo
+
+Los equipos/agentes que implementen los módulos pendientes deben adoptar estos contratos para integrarse limpiamente entre sí y con el frontend:
+
+### 5.1 Minka Conecta — Extensiones futuras (ya tiene núcleo activo en `/api/conecta/*`)
+
+Los endpoints de reparto y registro de entregas ya están activos en la sección 4. Para evolución a piloto: persistir `ENTREGAS` en SQLite con `evento_id` idempotente, descontar cupo al reservar y registrar motivos de rechazo/cancelación.
+
+### 5.2 Minka Lab (`backend/minka/lab/router.py`)
+
+| Método y ruta | Acción | Contrato de salida |
 |---|---|---|
-| P0 · Integración | `backend/minka/api.py`, CI y contratos | Una persona integra rutas. Conserva rutas públicas, prueba la web y revisa errores junto a cada autor. |
-| P0 · Mezcla | `backend/minka/mezcla.py`, `backend/tests/test_mezcla.py` | Compara la misma oferta, capacidad y existencias. Devuelve restricciones y explica un caso inviable. |
-| P0 · Territorio e IA | `backend/minka/territorio/`, `scripts/`, `data/` | Paquete de resultados rastreable, prueba por sitio, referencia humana y caso desfavorable. |
-| P0 · Interfaz y demo | `frontend/index.html`, `app.js`, `styles.css` | Un responsable integra la pantalla. Muestra unidades, origen, estado vacío y corrección de errores. |
-| P0 · Validación de campo | `docs/`, evidencia autorizada | Contrasta supuestos con operador, registra fuente y límites, ensaya el minuto de demo. |
-| P1 · Conecta e Impacto | Propuestos en `backend/minka/conecta/` e `impacto/` | Una oferta confirmada, recepción o rechazo y registro sin duplicados. |
-| Después del flujo central | Visión, Lab, Doctor y Agricultura | Visión sugiere una categoría revisable. Lab diferencia observaciones y simulaciones. Doctor cita o se abstiene. Agricultura muestra interés potencial, sujeto a confirmación. |
+| `GET /api/lab/experimentos` | Lista experimentos públicos disponibles para reproducción | `experimento_id`, `nombre`, `fuente`, `licencia`, `duracion_dias` |
+| `POST /api/lab/simular` | Ejecuta reproducción o escenario con eventos (riego/volteo/clima) | `run_id`, `mode` (`"replay" \| "prediction" \| "illustrative"`), `model_version`, `source_ids[]`, `frames[{t_horas, capa, temp_c, agua_kg, humedad_frac, oxigeno_pct, vs_kg, masa_humeda_kg, altura_m}]`, `eventos[]`, `incertidumbre`, `advertencias[]` |
 
-Si son pocos, agrupen integración con Mezcla y validación con interfaz. Cada autor mantiene sus pruebas. Eviten repartir una sola pantalla entre todas las ramas.
+> **Regla:** en `frames`, todo campo no medido ni modelado va como `null`, nunca `0`.
 
-## Contrato que ya puede consumir la web
+### 5.3 Minka Doctor (`backend/minka/doctor/router.py`)
 
-| Método y ruta | Uso y comportamiento esperado |
-|---|---|
-| GET `/api/salud` | Devuelve `{"ok":true}`. Comprueba el proceso, no la disponibilidad de imágenes. |
-| GET `/api/materiales` y GET `/api/mezcla/demo` | Catálogo y ejemplo completo que se puede reenviar al POST. |
-| POST `/api/mezcla` | Recibe `disponibles[{clave,kg,entrante}]`, `capacidad_kg`, `rangos` opcionales y `receta` opcional. Devuelve `optimizada`, `receta_fija`, `rangos`, `mejora_kg` y `mejora_pct`. |
-| GET `/api/territorio/sitios?departamento=Santa%20Cruz` y GET `/api/territorio/referencia` | GeoJSON. Conservar el indicador de coordenada dudosa. Coordenadas en orden longitud, latitud. |
-| GET `/api/territorio/{evaluacion,contornos,crecimiento}` | Tres rutas de la rama de segmentación. Sin archivos devuelven respectivamente `{"disponible":false}`, colección vacía y `{"sitios":{}}`. Un 404 indica otra versión de la API. |
+| Método y ruta | Acción | Contrato de salida |
+|---|---|---|
+| `POST /api/doctor/diagnosticar` | Evalúa síntomas + mediciones del lote con reglas + RAG | `hipotesis[]`, `verificaciones_previas[]`, `acciones[]`, `citas[{fuente, seccion, extracto}]`, `contraindicaciones[]`, `abstenido` (`bool`), `requiere_aprobacion: true`, `tokens_usados?` |
 
-**Reglas de integración.** Usar kg para masas y ha para superficies. El campo `entrante` distingue lo que se desea aceptar de los insumos existentes. La capacidad aplica a la masa total. Mostrar `aceptado_kg` por separado. Redondear solo en pantalla. Ante 422, conservar los datos y señalar el campo a corregir. Una respuesta 200 con `cumple=false` representa un escenario inviable. Si falla el mapa, el operador debe poder seguir usando Mezcla.
+### 5.4 Minka Territorio · Agricultura (`backend/minka/territorio/agricultura.py`)
 
-**Comparación válida.** Exigir una receta fija presente, factible y con kg aceptados positivos antes de mostrar una ganancia porcentual. Si falta la referencia, rotular «Sin comparación». Esta rama devuelve `null` en ambas mejoras cuando no hay una base válida y positiva. Los clientes de versiones anteriores deben comprobar también `receta_fija`. Ver [prueba de regresión](validacion.md#casos-de-aceptación).
+| Método y ruta | Acción | Contrato de salida |
+|---|---|---|
+| `GET /api/territorio/agricultura?sitio_id=<id>` | Resumen orientativo de suelo agrícola en radio de 20 km | `sitio_id`, `radio_km`, `area_agricola_ha`, `soc_mediana_g_kg`, `soc_q05`, `soc_q95`, `demanda_potencial_t_anio`, `fuentes: ["SoilGrids (CC BY 4.0)", "ESA WorldCover (CC BY 4.0)"]`, `nota: "Estimación orientativa a 250 m; no reemplaza análisis de laboratorio ni confirma compra."` |
 
-## Siguiente contrato propuesto para trazabilidad
+### 5.5 Minka Visión (`backend/minka/vision/router.py`)
 
-Esta sección describe trabajo pendiente. Acordar el esquema con integración antes de crear rutas.
+| Método y ruta | Acción | Contrato de salida |
+|---|---|---|
+| `POST /api/vision/analizar` | Recibe imagen del lote y sugiere clasificación | `candidatos[{material_clave, confianza}]`, `contaminantes_detectados[]`, `requiere_confirmacion: true`, `model_version` |
 
-- **Oferta** lleva `lote_id`, `origen_id` anónimo, `material_clave`, `ofertado_kg`, fecha con zona horaria y `source_id`. Visión puede sugerir la clave. La persona confirma clase y pesaje.
-- **Decisión** guarda `decision_id`, `lote_id`, versión y copia de los insumos, método, resultado estimado y motivo de aprobación o rechazo. Modificar una oferta invalida la recomendación previa.
-- **Recepción** guarda `evento_id`, lote, kg pesados, fecha y responsable por rol. Reintentar el mismo evento no suma kilos. Una reserva consume cupo temporal y se libera al cancelar.
-- **Impacto** distingue estimación, recepción y destino comprobado. Conciliar por lote, descontar rechazos y material previamente aprovechado. Sin destino documentado mantener «pendiente». Nunca sumar pesos de etapas sucesivas.
+### 5.6 Minka Impacto (`backend/minka/impacto/router.py`)
 
-Secuencia propuesta: oferta → revisión → reserva → recepción → destino confirmado. Rechazo o cancelación conservan el motivo. Para un piloto local con escritura, SQLite y restricciones únicas sobre los eventos bastan. Recalcular y reservar en una transacción para impedir que dos solicitudes gasten el mismo cupo.
+| Método y ruta | Acción | Contrato de salida |
+|---|---|---|
+| `GET /api/impacto/resumen` | Devuelve balance en 3 niveles separados | `estimado_kg`, `recibido_kg`, `aprovechado_verificado_kg`, `rechazado_kg`, `desvio_incremental_kg`, `supuestos[]`, `nota` |
 
-## Decisiones que debe poder defender cualquier integrante
+---
 
-- **¿Dónde aporta IA?** En la comparación territorial sobre imágenes. El optimizador y el balance de masa son deterministas. Una mejora en el mapa no demuestra más kg en planta.
-- **¿Qué se rompe sin red?** La API local puede operar con dependencias instaladas. MapLibre llega por CDN y el fondo del mapa depende de servicios de red. Declarar solo el alcance que pase una recarga sin caché.
-- **¿Qué se mantiene?** Operación revisa inventarios y pesajes. El frente territorial versiona referencias, imágenes, semilla y resultados. Integración conserva los contratos y controla la publicación. Los costos de cómputo, revisión y soporte siguen existiendo aunque la inferencia local no consuma tokens.
+## 6. Reparto sugerido por frente y orden de prioridad
+
+Para llegar sólidos al **code freeze de las 21:15**, priorizar en este orden:
+
+| Prioridad | Frente | Carpeta principal | Criterio de "listo" |
+|---|---|---|---|
+| **P0** | **Mezcla** | `backend/minka/mezcla.py`, `frontend/` | Hecho; mantener comparación justa cuando falta receta fija y verificar 0 errores 422/500 |
+| **P0** | **Territorio (contornos humanos)** | `data/referencia/`, `scripts/evaluar_territorio.py` | Subir de 3 a **12+ contornos dibujados por personas** (4 tipo A + 8 tipo B) para activar Wilcoxon (`n >= 6`) y regenerar resultados |
+| **P1** | **Conecta + Impacto** | `backend/minka/conecta/`, `backend/minka/impacto/` | Conecta listo en `develop`; conectar registro de entregas con contadores de Impacto en 3 niveles |
+| **P1** | **Territorio · Agricultura** | `backend/minka/territorio/agricultura.py` | Capa orientativa SoilGrids + WorldCover en radio 20 km sobre los sitios clave (Montero, Warnes, Cotoca, La Guardia) |
+| **P1** | **Lab (reproducción)** | `backend/minka/lab/` | Reproducir 1 experimento real CC BY 4.0 con gráfica temporal + alerta por lluvia NASA POWER |
+| **P2** | **Doctor / Visión / Bonus i18n-offline** | `backend/minka/doctor/`, `frontend/` | Solo si P0 y P1 están en verde en `develop`; empaquetar MapLibre en `frontend/vendor/` para demo offline real |
+
+---
+
+## 7. Checklist rápido antes de abrir un PR
+
+1. Correr local desde `backend/`: `ruff check . && ruff format --check . && pytest -q`.
+2. Si editaste JS, correr desde la raíz: `node --check frontend/app.js` (y cualquier `frontend/<modulo>.js`).
+3. Comprobar que el frontend abre limpio en `http://localhost:8000` sin errores en consola y cumple [docs/diseno.md](diseno.md).
+4. Actualizar [docs/declaracion-ia.md](declaracion-ia.md) con herramienta, modelo, qué se hizo y tokens si están disponibles (sin `Co-Authored-By:` en commits).
+5. Abrir PR hacia `develop`, esperar CI en verde y hacer merge con **merge commit** (nunca squash).

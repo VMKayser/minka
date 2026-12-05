@@ -1,12 +1,11 @@
 # Cómo trabajamos
 
-Empezá por el [reparto y los contratos](docs/arquitectura.md). Para la entrega usá los [casos de aceptación](docs/validacion.md).
-
-## Qué exige el evento y qué acuerda el equipo
-
-La convocatoria pide historial continuo durante las 12 horas, declaración de IA y detener el desarrollo 15 minutos antes de los pitches. El equipo fijó el cierre a las **21:15 del 5 de diciembre de 2026, hora de Bolivia**. Si la organización adelanta el pitch, adelantar también el cierre. Desde el corte solo se presenta lo ya integrado.
-
-Las ramas, la cadencia sugerida y el tipo de merge son acuerdos internos. Priorizar cambios verificables, sin commits vacíos ni reconstrucción artificial del historial.
+Antes de empezar una tarea o lanzar un agente, revisa:
+- [docs/arquitectura.md](docs/arquitectura.md) — estructura real, contratos REST y reglas para no generar conflictos en paralelo
+- [docs/documento-tecnico.md](docs/documento-tecnico.md) — especificación científica y funcional de los 8 módulos
+- [docs/diseno.md](docs/diseno.md) — normas UX/UI y tokens visuales
+- [docs/validacion.md](docs/validacion.md) — casos de aceptación, comparación sin IA y defensa
+- [AGENTS.md](AGENTS.md) — reglas no negociables para personas y agentes de IA
 
 ## Ramas
 
@@ -27,7 +26,7 @@ Las ramas, la cadencia sugerida y el tipo de merge son acuerdos internos. Priori
 
 ## Commits
 
-- Como referencia interna, guardar avances reales cada 30–45 minutos por persona.
+- Al menos uno cada 30–45 minutos por persona. La convocatoria pide commits continuos.
 - Mensaje en español con prefijo: `feat:`, `fix:`, `docs:`, `test:`, `data:`, `chore:`.
   Ej.: `feat(mezcla): explica qué material limita la aceptación`.
 - **Después de las 21:15 no se hace ningún commit.**
@@ -36,8 +35,9 @@ Las ramas, la cadencia sugerida y el tipo de merge son acuerdos internos. Priori
 
 La convocatoria exige declararla. Si un commit tiene código o texto generado con IA:
 
-- anotar herramienta, modelo y, si se tienen, los tokens en `docs/declaracion-ia.md`;
-- registrar también las decisiones humanas. No agregar líneas de coautoría de IA en los commits.
+- anotar herramienta, modelo, qué hizo y, si se tienen, los tokens en `docs/declaracion-ia.md`;
+- registrar también qué decisiones y componentes diseñó el equipo;
+- **no agregar líneas `Co-Authored-By:` de IA en los commits** (ver [AGENTS.md](AGENTS.md)).
 
 Para contar los tokens de Claude Code al cierre: `python3 scripts/contar_tokens_claude.py`.
 
@@ -55,15 +55,14 @@ Para contar los tokens de Claude Code al cierre: `python3 scripts/contar_tokens_
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
-ruff check . && ruff format --check . && pytest -q        # lo mismo que corre el CI
-python -m minka.mezcla           # demo de Mezcla: receta fija frente a optimizada
-uvicorn minka.api:app --reload   # web local en http://localhost:8000
+ruff check . && ruff format --check . && pytest -q  # lo mismo que corre el CI
+python -m minka.mezcla                               # demo de Mezcla: receta fija frente a optimizada
+uvicorn minka.api:app --reload                       # web local en http://localhost:8000 (Swagger en /docs)
 ```
 
+## Antes de abrir un PR
 
-## Antes de integrar
-
-- Probar desde la raíz `node --check frontend/app.js` y abrir la web. El trabajo frontend del CI omite npm mientras no exista `frontend/package.json`.
-- Si cambia un contrato, actualizar cliente, prueba y guía en el mismo PR. Revisar una entrada válida y otra que falle.
-- Comprobar en una copia limpia qué resultados dependen de archivos locales. Adjuntar al PR el comando, resultado y limitaciones. Verificar el CI del PR, ya que la insignia del README muestra `main`.
-- En el último hito, revisar las contribuciones humanas en la declaración, ensayar con el equipo de presentación y anotar el commit que se mostrará.
+- Si editaste JavaScript, comprobar sintaxis desde la raíz: `node --check frontend/app.js` (y cada `frontend/<modulo>.js`).
+- Para módulos nuevos, usar `APIRouter` en `backend/minka/<modulo>/router.py` y su propia suite `backend/tests/test_<modulo>.py` para evitar conflictos en `api.py` y `test_api.py`.
+- Si cambia un contrato de API, actualizar cliente, pruebas y [docs/arquitectura.md](docs/arquitectura.md) en el mismo PR.
+- Verificar que el CI del PR quede en verde (la insignia del README muestra `main`).

@@ -61,3 +61,51 @@ def test_referencia_osm_sin_sitios_fuera_de_alcance():
         for f in cliente.get("/api/territorio/referencia").json()["features"]
     ]
     assert not any("normand" in n or "junos" in n for n in nombres)
+
+
+def test_resultados_de_territorio_tienen_forma_valida():
+    ev = cliente.get("/api/territorio/evaluacion").json()
+    assert "resumen" in ev or ev == {"disponible": False}
+    assert cliente.get("/api/territorio/contornos").json()["type"] == "FeatureCollection"
+    assert "sitios" in cliente.get("/api/territorio/crecimiento").json()
+
+
+def test_conecta_asigna_y_registra_entrega():
+    mercados = cliente.get("/api/conecta/mercados").json()["features"]
+    assert mercados
+    lon, lat = mercados[0]["geometry"]["coordinates"]
+    r = cliente.post("/api/conecta/asignar", json={"material": "verduras", "kg": 300, "lat": lat, "lon": lon})
+    assert r.status_code == 200
+    assert r.json()["aceptado_kg"] >= r.json()["linea_base"]["acepta_kg"]
+    assert (
+        cliente.post("/api/conecta/asignar", json={"material": "x", "kg": 1, "lat": 0, "lon": 0}).status_code
+        == 422
+    )
+    e = cliente.post(
+        "/api/conecta/entregas",
+        json={"origen": "Mercado", "material": "verduras", "kg": 100, "planta_id": "jardin-botanico"},
+    ).json()
+    assert e["estado"] == "pendiente"
+    recibida = cliente.post(f"/api/conecta/entregas/{e['id']}/recibir", json={"kg_recibidos": 95}).json()
+    assert recibida["estado"] == "recibida" and recibida["kg_recibidos"] == 95
+
+
+def test_conecta_usa_el_reporte_de_la_planta():
+    lote = {"material": "verduras", "kg": 1000, "lat": -17.79635, "lon": -63.20437}
+    cliente.put("/api/conecta/plantas/jardin-botanico/reporte", json={"stock": {}})
+    sin = cliente.post("/api/conecta/asignar", json=lote).json()
+    jb = next(o for o in sin["opciones"] if o["planta_id"] == "jardin-botanico")
+    assert jb["acepta_kg"] == 0 and jb["necesitaria_kg"]
+    r = cliente.put(
+        "/api/conecta/plantas/jardin-botanico/reporte",
+        json={"stock": {"hojas_secas": 800, "residuo_tomate": 300}},
+    )
+    assert r.status_code == 200
+    con = cliente.post("/api/conecta/asignar", json=lote).json()
+    assert next(o for o in con["opciones"] if o["planta_id"] == "jardin-botanico")["acepta_kg"] > 0
+    assert cliente.put("/api/conecta/plantas/no-existe/reporte", json={"stock": {}}).status_code == 404
+    assert (
+        cliente.put("/api/conecta/plantas/jardin-botanico/reporte", json={"stock": {"oro": 1}}).status_code
+        == 422
+    )
+    cliente.put("/api/conecta/plantas/jardin-botanico/reporte", json={"stock": {}})
