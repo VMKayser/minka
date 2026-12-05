@@ -48,7 +48,7 @@ flowchart LR
   P -->|Impacto| I["kg desviados verificados"]
 ```
 
-**Núcleo de hoy:** Conecta, Mezcla y Territorio (botaderos). **Agregados:** Visión, Lab, Doctor, suelos agrícolas e Impacto. Se apoyan en el núcleo y los presentamos como hoja de ruta, no como algo que ya funcione.
+**Núcleo de hoy:** Conecta, Mezcla y Territorio (botaderos). **Agregados:** Visión ya funciona dentro de Conecta como sugerencia por foto, evaluada frente a un método sin IA. Lab, Doctor, suelos agrícolas e Impacto se apoyan en el núcleo y los presentamos como hoja de ruta, no como algo que ya funcione.
 
 ### Las tres preguntas de la convocatoria
 
@@ -60,12 +60,12 @@ flowchart LR
 
 ## 4. Módulos
 
-El ciclo completo tiene 8 módulos, en el orden del documento técnico del equipo (Bioverse AI), del territorio al impacto. **No prometemos los 8 hoy.** El núcleo de la demo es Mezcla, Conecta y Territorio; los demás son agregados que se apoyan en ese núcleo.
+El ciclo completo tiene 8 módulos, en el orden del documento técnico del equipo (Bioverse AI), del territorio al impacto. **No prometemos los 8 hoy.** El núcleo de la demo es Mezcla, Conecta y Territorio; los demás son agregados que se apoyan en ese núcleo. De los agregados, solo Visión tiene código hoy.
 
 | # | Minka | Documento técnico | Responsable | Estado |
 |---|---|---|---|---|
 | 1 | Territorio | BIO TERRA · análisis satelital y planificación territorial | *(completar)* | Pipeline, imágenes anuales 2018–2026, controles de calidad, mapa rediseñado y evaluación listos; faltan contornos de referencia del equipo |
-| 2 | Visión | BIO VISION · reconocimiento y clasificación de residuos | *(completar)* | Por hacer |
+| 2 | Visión | BIO VISION · reconocimiento y clasificación de residuos | *(completar)* | Sugerencia por foto con CLIP (sin entrenamiento propio), confirmación humana en Conecta y evaluación frente a un método por color; falta probar con fotos de mercados locales |
 | 3 | Conecta | BIO MATCH · conexión con composteras | *(completar)* | Reparto entre plantas reales con Mezcla, reporte diario de cada planta, faltantes, API, web y registro de entregas listos |
 | 4 | Mezcla | BIO FORMULA · optimización fisicoquímica de mezclas | *(completar)* | Núcleo, API y web listos |
 | 5 | Lab | BIO TWIN · simulación interactiva en 3D | *(completar)* | Por hacer |
@@ -80,7 +80,7 @@ Detalle de cada módulo:
 | **Minka Mezcla** | Optimiza los kg aceptables con lo disponible (C/N, humedad, stock y capacidad) y explica qué material limita la aceptación | No: optimizador lineal auditable | **Núcleo** · listo ([`mezcla.py`](backend/minka/mezcla.py)) |
 | **Minka Conecta** | Un mercado publica su residuo y Minka lo reparte entre plantas reales según lo que cada una puede mezclar ese día; dice qué material le falta a cada planta | No: reparto con Mezcla | **Núcleo** · listo |
 | **Minka Territorio** | Segmenta botaderos en Sentinel-2 (2018 → hoy) y mide su área y crecimiento, para planificar dónde replicar. El orgánico desviable se calcula con las t/día del inventario, no con el área | **Sí**: segmentación supervisada (Random Forest) | **Núcleo** · pipeline y evaluación listos; faltan contornos de referencia |
-| **Minka Visión** | Reconoce por foto qué trae el lote, para elegir su perfil en Mezcla; el operador confirma | Sí | Agregado |
+| **Minka Visión** | Sugiere el tipo de residuo a partir de una foto; la persona lo confirma antes de buscar planta | **Sí**: CLIP local, sin entrenamiento propio | Agregado · funciona en Conecta; falta probar con fotos de mercados locales |
 | **Minka Lab** | Laboratorio virtual: reproduce un experimento real de compostaje y simula la pila (temperatura, humedad, degradación) con el clima local de NASA POWER, con visualización interactiva en 3D | No: modelo cinético calibrado | Agregado |
 | **Minka Doctor** | Diagnóstico de la pila (mal olor, amoníaco, poca temperatura) con citas a la guía oficial; se abstiene si no hay evidencia | **Sí**: búsqueda en la guía + modelo de lenguaje | Agregado |
 | **Minka Agricultura** | Suelos agrícolas cercanos con bajo carbono orgánico (SoilGrids), como compradores del compost | No | Agregado |
@@ -107,7 +107,9 @@ python -m minka.mezcla    # demo en consola
 uvicorn minka.api:app --reload   # web local: http://localhost:8000
 ```
 
-La web tiene dos pestañas: **Mezcla** (formulario y comparación con la receta fija) y **Territorio** (mapa de los 49 botaderos del inventario de Santa Cruz, con enlace para dibujar cada contorno en OpenStreetMap).
+La web tiene tres pestañas: **Territorio** (mapa de los 49 botaderos del inventario de Santa Cruz, con imágenes por año), **Conecta** (dónde llevar un lote de residuo, con la sugerencia por foto de Visión) y **Mezcla** (formulario y comparación con la receta fija).
+
+Visión necesita PyTorch y open_clip, que pesan ~1 GB, y por eso van aparte: `pip install -r requirements-vision.txt`. Sin ellos la web funciona igual y el botón de la foto avisa que Visión no está instalada.
 
 | Escenario ilustrativo: 5 t de verduras, 2 t de cascarilla, 1 t de hojas secas, 0,8 t de residuo de tomate, planta de 7 t/día | Verduras aceptadas | C/N | Humedad |
 |---|---|---|---|
@@ -141,6 +143,24 @@ En la web, cada sitio muestra la imagen Sentinel-2 de cada año (2018–2026) co
 Hoy quedan por revisar 21 de 49 sitios. Lo decimos así porque es el estado real del modelo, entrenado con solo 3 referencias.
 
 **Con 3 sitios esto prueba que el pipeline funciona, no es evidencia estadística.** El equipo está dibujando 12 o más contornos ([guía](docs/territorio-dibujo.md)); con 6 o más sitios el script reporta también la prueba de Wilcoxon. Los resultados se regeneran con el script y quedan en `data/resultados/territorio/`.
+
+### Visión
+
+La persona saca una foto del residuo. CLIP (open_clip ViT-B-32, pesos públicos entrenados en LAION-2B) la compara con descripciones de texto de 9 tipos de residuo, sin entrenamiento propio, y muestra los 3 tipos más probables. La persona toca el correcto y ese tipo pasa a Conecta. **La IA sugiere; la persona decide.** Corre en la máquina, sin enviar la foto a nadie y sin costo de tokens.
+
+**Evaluación** (`scripts/evaluar_vision.py`): 56 fotos de Wikimedia Commons con licencia libre, 8 por cada una de 7 clases. La etiqueta es la categoría de Commons que puso una persona, no la decide un modelo. La línea base sin IA es un histograma de color con el promedio más cercano de cada clase, evaluado dejando una foto fuera.
+
+| Método (mismas 56 fotos) | Acierto | F1 macro | Tipo correcto entre las 3 sugerencias |
+|---|---|---|---|
+| Sin IA: color | 34 % | 0,34 | — |
+| **CLIP (IA)** | **70 %** | **0,74** | **93 %** |
+
+**Dónde falla la IA:**
+- **3 de 8 fotos de plástico las tomó por orgánico** (2 como verduras, 1 como fruta). Por eso Visión nunca decide sola.
+- 6 errores cayeron en cascarilla de arroz, una clase sin fotos de prueba en Commons.
+- Confunde hojas secas y aserrín con poda.
+
+Son fotos de Commons, no de mercados de Santa Cruz. Falta repetir la prueba con fotos del Abasto antes de afirmar algo sobre el uso real.
 
 ### Conecta
 
@@ -181,6 +201,7 @@ Usamos los mismos casos para el método tradicional y para Minka. No publicamos 
 | Territorio | Área declarada en el inventario; umbral NDVI/BSI | IoU, error de área (ha y %), falsos positivos; validación dejando sitios fuera, con intervalo de confianza; resultados por tamaño |
 | Lab (agregado) | Curva promedio / cinética sin calibrar | Error (MAE/RMSE) de temperatura y humedad, por lote independiente |
 | Doctor (agregado) | Reglas fijas del manual | Aciertos en casos etiquetados, citas correctas, abstención |
+| Visión (agregado) | Histograma de color, promedio más cercano | Acierto, F1 macro, tipo correcto entre las 3 sugerencias, en las mismas 56 fotos: **CLIP 70 % frente a color 34 %** (ver [Visión](#visión)) |
 
 **Datos de prueba:**
 - 12–20 botaderos con polígono dibujado por el equipo;
@@ -232,6 +253,9 @@ Los tokens usados para desarrollar el proyecto (investigación, debate y documen
 | [Cornell On-Farm Composting Handbook, Ap. A](https://hdl.handle.net/1813/112240) | Perfiles N, C/N y humedad por material | Publicación académica |
 | [Mendeley: residuos gastronómicos (Rosa et al.)](https://data.mendeley.com/datasets/bbwfrkr97n/1) · [compost de residuos de comida](https://data.mendeley.com/datasets/mszr2gddgj/1) | Calibración y validación de Lab | CC BY 4.0 |
 | [KMSWC](https://github.com/Mahim-Sama/kmswc) | Referencia de modelo de compostaje | MIT |
+| [Wikimedia Commons](https://commons.wikimedia.org/) (56 fotos; autor, licencia y enlace de cada una en `data/vision/manifiesto.json`) | Prueba de Visión | CC0, dominio público, CC BY y CC BY-SA |
+| [OpenCLIP](https://github.com/mlfoundations/open_clip), pesos `laion2b_s34b_b79k` | Modelo de Visión | MIT |
+| Swisscontact y El Mundo (2026), ver [Conecta](#conecta) | Plantas de compostaje reales y su capacidad | Publicaciones públicas |
 | [UMSA: cascarilla de arroz](https://www.umsa.bo/documents/3265709/5394859/Carla+Lizett+Kaune+Sarabia+031.pdf/82dd9eee-028c-043b-885a-b0f5ba1d65a8) | Producción y quema de cascarilla | Publicación académica |
 
 **No usamos:** polígonos dibujados sobre Google Maps o Earth (sus términos lo prohíben) ni datasets sin licencia (UC-Food-Waste y Compost-Dataset en GitHub).
@@ -267,4 +291,4 @@ Minka mide y ayuda a planificar el aprovechamiento. **No** evalúa cumplimiento 
 
 ### English summary
 
-**Minka — from dump to farmland.** Market organic waste in Santa Cruz, Bolivia is too wet and nitrogen-rich to compost alone, while dry residues such as rice husk are burned. Minka helps the compost-plant operator decide how much organic waste to accept each day and with which mix of local dry residues, using an auditable optimizer based on the official C/N and moisture method. Conecta splits a market's batch across real plants and reports which material each plant lacks. Territorio uses AI segmentation of Sentinel-2 imagery to measure the growth of the 49 dumps in the department's inventory, evaluated against hand-drawn outlines and a non-AI threshold on held-out sites. Vision, a virtual lab, a diagnosis assistant and a farmland module are add-ons on the roadmap.
+**Minka — from dump to farmland.** Market organic waste in Santa Cruz, Bolivia is too wet and nitrogen-rich to compost alone, while dry residues such as rice husk are burned. Minka helps the compost-plant operator decide how much organic waste to accept each day and with which mix of local dry residues, using an auditable optimizer based on the official C/N and moisture method. Conecta splits a market's batch across real plants and reports which material each plant lacks. Territorio uses AI segmentation of Sentinel-2 imagery to measure the growth of the 49 dumps in the department's inventory, evaluated against hand-drawn outlines and a non-AI threshold on held-out sites. A Vision add-on suggests the waste type from a photo with a local CLIP model and the person confirms it (70 % accuracy vs 34 % for a colour baseline on 56 Wikimedia Commons photos). A virtual lab, a diagnosis assistant and a farmland module are add-ons on the roadmap.

@@ -1155,6 +1155,7 @@ async function cargarConecta() {
     e.preventDefault();
     buscarPlanta();
   });
+  iniciarVision();
   crearMapaC();
   await mapaCListo;
   await buscarPlanta();

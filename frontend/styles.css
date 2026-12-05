@@ -288,7 +288,7 @@ fieldset.campo legend { padding: 0; margin-bottom: .4rem; }
 .kg-caja span { color: var(--suave); }
 .rapidos { display: flex; gap: .35rem; margin: .5rem 0 .2rem; flex-wrap: wrap; }
 .rapido { border: 1px solid var(--borde); background: var(--fondo); border-radius: 8px; padding: .35rem .65rem; cursor: pointer; font-size: .8rem; color: var(--texto); }
-.secundario.foto { width: 100%; margin: .7rem 0; color: var(--suave); cursor: not-allowed; }
+.secundario.foto { width: 100%; margin: .7rem 0 .4rem; padding: .6rem; font-size: .88rem; }
 #form-conecta .principal { margin-top: .2rem; }
 #c-resultado { margin-top: 1.2rem; display: flex; flex-direction: column; gap: .7rem; }
 #c-resultado .principal { margin-top: .2rem; }
@@ -363,3 +363,16 @@ fieldset.campo legend { padding: 0; margin-bottom: .4rem; }
 .faltantes { list-style: none; padding: 0; margin: 0; }
 .faltantes li { border: 1px solid var(--borde); border-left: 4px solid var(--alerta); border-radius: 10px; padding: .55rem .75rem; margin-bottom: .45rem; font-size: .85rem; }
 .faltantes li p { margin: .3rem 0 0; font-size: .8rem; color: var(--suave); }
+
+#c-vision { margin-bottom: .6rem; }
+.vision-caja { display: grid; grid-template-columns: 96px 1fr; gap: .7rem; align-items: start; border: 1px solid var(--borde); border-radius: 10px; padding: .6rem; }
+.vision-caja img { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; }
+.vision-titulo { font-size: .86rem; font-weight: 600; display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.sugerencias { list-style: none; padding: 0; margin: .4rem 0; display: flex; flex-direction: column; gap: .3rem; }
+.sugerencia { width: 100%; display: grid; grid-template-columns: 1fr 60px 3rem; gap: .4rem; align-items: center; border: 1px solid var(--borde); background: #fff; border-radius: 8px; padding: .4rem .5rem; cursor: pointer; font: inherit; font-size: .8rem; color: var(--texto); text-align: left; min-height: 36px; }
+.sugerencia:hover { border-color: var(--verde); }
+.barra-p { height: 6px; background: #eeeae0; border-radius: 3px; overflow: hidden; }
+.barra-p span { display: block; height: 100%; background: #7a4fa3; }
+.sugerencia b { text-align: right; font-variant-numeric: tabular-nums; }
+.vision-caja .fuente, .vision-caja .aviso { margin: .2rem 0 0; font-size: .74rem; }
+#c-vision > .fuente { margin: .4rem 0 0; }

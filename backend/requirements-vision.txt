@@ -1,0 +1,5 @@
+-r requirements.txt
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch>=2.3
+torchvision>=0.18
+open_clip_torch>=2.24

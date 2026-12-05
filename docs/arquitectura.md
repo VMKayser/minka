@@ -123,7 +123,7 @@ minka/
 │   ├── README.md                     # Licencias y trazabilidad de archivos en data/
 │   ├── inventario/botaderos_301.csv  # Inventario MMAyA/Helvetas 2025
 │   ├── referencia/                   # Polígonos humanos (OSM y opcional equipo)
-│   ├── conecta/                      # Mercados OSM (54) y plantas de ejemplo (4)
+│   ├── conecta/                      # Mercados OSM (55) y plantas reales con fuente (2)
 │   ├── resultados/territorio/        # Derivados reproducibles (JSON, GeoJSON, JPG)
 │   └── raw/                          # [IGNORADO POR GIT] Sentinel-2 .npz, rasters
 ├── scripts/
@@ -172,7 +172,7 @@ Swagger interactivo local: `http://localhost:8000/docs`.
 | `GET /api/territorio/contornos` | Activo | — | GeoJSON `FeatureCollection` con capas `referencia`, `umbral`, `rf` y `estimado` (con propiedad `anio`). Sin archivo: colección vacía. |
 | `GET /api/territorio/crecimiento` | Activo | — | `crecimiento.json`: `error_area_mediano_pct`, `nota` y `sitios[id]` con `municipio`, `tipo`, `area_ha_por_anio`, `revisar` (`str \| null`), `esquinas` (4 pares `[lon, lat]` para `image` source de MapLibre) y `escenas`. |
 | `GET /imagenes/{sitio_id}/{anio}.jpg` | Activo | — | Imagen Sentinel-2 color natural (`320 × 320` px) con estiramiento `1–99 %` común por sitio. |
-| `GET /api/conecta/plantas` | Activo | — | `nota` + lista de plantas de ejemplo (`id`, `nombre`, `lat`, `lon`, `capacidad_libre_kg`, `stock`, `nota`). |
+| `GET /api/conecta/plantas` | Activo | — | `nota` + plantas reales (`id`, `nombre`, `lat`, `lon`, `capacidad_libre_kg`, `stock`, `operador`, `metodo`, `capacidad_nota`, `fuentes`). `PUT /api/conecta/plantas/{id}/reporte` guarda lo que la planta reporta hoy. |
 | `GET /api/conecta/mercados` | Activo | — | GeoJSON `FeatureCollection` de los 54 mercados de Santa Cruz de la Sierra (OpenStreetMap, ODbL). |
 | `POST /api/conecta/asignar` | Activo | `material`, `kg (0..100000]`, `lat`, `lon`, `origen?` | Evalúa cada planta con `mezcla.optimizar` y reparte por distancia: `opciones[]`, `plan[]`, `aceptado_kg`, `sobrante_kg`, `km_totales`, `un_solo_viaje`, `linea_base`, `mejora_kg`. Error `422` si material desconocido. |
 | `GET /api/conecta/entregas` | Activo | — | Lista de entregas registradas en memoria (`id`, `origen`, `material`, `kg`, `planta_id`, `planta`, `distancia_km`, `estado`, `kg_recibidos`, `creada`). |
