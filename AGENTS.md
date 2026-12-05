@@ -53,8 +53,8 @@ Minka compite en la Hackathon Nacional 2026, sede Santa Cruz, reto *De la basura
 | 1 | Territorio | BIO TERRA | `backend/minka/territorio/` | Pipeline, imágenes anuales 2018–2026, controles de calidad, mapa rediseñado, modo Dibujar y evaluación listos; faltan contornos de referencia del equipo |
 | 2 | Visión | BIO VISION | `backend/minka/vision/` | CLIP sin ajustar y ajustado (regresión logística con fotos de Commons), aviso de plástico, confirmación humana en Conecta y evaluación frente a color listos; falta probar con fotos locales |
 | 3 | Conecta | BIO MATCH | `backend/minka/conecta/` | Reparto entre plantas reales con Mezcla, rutas por carretera (OSRM), reporte diario de cada planta, faltantes, API, web y registro de entregas listos |
-| 4 | Mezcla | BIO FORMULA | `backend/minka/mezcla.py` | Núcleo, API y web listos |
-| 5 | Lab | BIO TWIN | `backend/minka/lab/` | Por hacer |
-| 6 | Doctor | BIO DOCTOR | `backend/minka/doctor/` | Por hacer |
-| 7 | Territorio · Agricultura | BIO TERRA · AGRICULTURA | `backend/minka/territorio/` | Por hacer (SoilGrids probado) |
-| 8 | Impacto | BIO IMPACT | `backend/minka/impacto/` | Por hacer |
+| 4 | Mezcla | BIO FORMULA | `backend/minka/mezcla.py` | Núcleo, recomendaciones por residuo, plan de control, API y web listos |
+| 5 | Lab | BIO TWIN | `backend/minka/lab/` | Motor térmico en 6 capas, clima NASA POWER, calibración dejando un tratamiento fuera y visor 3D listos |
+| 6 | Doctor | BIO DOCTOR | `backend/minka/doctor/` | Diagnóstico con citas a la guía MMAyA (búsqueda local), abstención y evaluación frente a reglas listos |
+| 7 | Territorio · Agricultura | BIO TERRA · AGRICULTURA | `backend/minka/territorio/agricultura.py` | Zonas con SoilGrids y WorldCover, y dosis MMAyA listas |
+| 8 | Impacto | BIO IMPACT | `backend/minka/impacto/` | Balance de masa en 3 niveles en API y web |

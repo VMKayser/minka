@@ -1,0 +1,32 @@
+{
+  "lat": -17.29,
+  "lon": -63.19,
+  "limites": [
+    -63.205,
+    -17.305,
+    -63.175,
+    -17.275
+  ],
+  "ha_agricolas": 569.8878319702055,
+  "pixeles_agricolas": 69742,
+  "pixeles_validos": 129600,
+  "profundidad_cm": [
+    0,
+    5
+  ],
+  "suelo": {
+    "phh2o": {
+      "Q0.05": 4.6,
+      "Q0.95": 8.0,
+      "mean": 6.0
+    },
+    "soc": {
+      "Q0.05": 5.0,
+      "Q0.95": 70.5,
+      "mean": 28.0
+    }
+  },
+  "soilgrids": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-63.19&lat=-17.29&property=soc&property=phh2o&depth=0-5cm&value=mean&value=Q0.05&value=Q0.95",
+  "worldcover": "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_S18W066_Map.tif",
+  "licencia": "CC BY 4.0"
+}
