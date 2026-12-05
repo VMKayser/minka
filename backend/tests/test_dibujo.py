@@ -1,5 +1,7 @@
+import json
 import math
 
+import numpy as np
 from fastapi.testclient import TestClient
 
 from minka import api
@@ -68,3 +70,49 @@ def test_reportes_de_planta_se_guardan_en_archivo():
     assert reportes[planta]["capacidad_libre_kg"] == 1234
     assert reportes[planta]["stock"] == {"aserrin": 50}
     cliente.put(f"/api/conecta/plantas/{planta}/reporte", json={"capacidad_libre_kg": None, "stock": {}})
+
+
+def test_prioridades_excluye_dudosas_y_ordena_tipo_a_primero():
+    r = cliente.get("/api/territorio/equipo/prioridades")
+    assert r.status_code == 200
+    d = r.json()
+    assert d["meta_wilcoxon"] == 6 and d["meta_objetivo"] == 12
+    ids = [s["sitio_id"] for s in d["sitios"]]
+    assert "santa-cruz-mineros" not in ids and "santa-cruz-urubicha" not in ids
+    assert [s["tipo"] for s in d["sitios"][:4]] == ["A", "A", "A", "A"]
+
+
+def test_vista_swir_y_serie_espectral_con_compuesto_sintetico(tmp_path, monkeypatch):
+    monkeypatch.setattr(dibujo, "S2", tmp_path)
+    carpeta = tmp_path / SITIO.id
+    carpeta.mkdir()
+    for anio, veg in ((2018, 0.35), (2024, 0.15)):
+        bandas = np.full((6, 160, 160), 0.12, dtype="float32")
+        bandas[3] = veg  # B08 NIR baja entre 2018 y 2024
+        bandas[4] = 0.28  # B11 SWIR
+        bandas[5] = 0.25  # B12 SWIR
+        np.savez_compressed(
+            carpeta / f"{anio}.npz",
+            bandas=bandas,
+            n_obs=np.ones((160, 160), dtype="uint8"),
+            epsg=32720,
+            transform=np.array([10.0, 0.0, 0.0, 0.0, -10.0, 0.0]),
+            escenas=json.dumps([{"id": f"s{anio}", "fecha": f"{anio}-07-15", "nubes": 2.0}]),
+        )
+    esp = cliente.get(f"/api/territorio/equipo/{SITIO.id}/espectral")
+    assert esp.status_code == 200
+    datos = esp.json()
+    assert datos["disponible"] is True
+    assert len(datos["anios"]) == 2
+    assert datos["anios"][0]["ndvi"] > datos["anios"][1]["ndvi"]
+    assert datos["anios"][0]["bsi"] < datos["anios"][1]["bsi"]
+
+    for modo in ("swir", "rgb"):
+        img = cliente.get(f"/api/territorio/equipo/{SITIO.id}/vista/2024.jpg?modo={modo}")
+        assert img.status_code == 200
+        assert img.headers["content-type"] == "image/jpeg"
+        assert img.content[:2] == b"\xff\xd8"
+
+    assert cliente.get(f"/api/territorio/equipo/{SITIO.id}/vista/2024.jpg?modo=invalido").status_code == 422
+    assert cliente.get(f"/api/territorio/equipo/{SITIO.id}/vista/2020.jpg?modo=swir").status_code == 404
+    assert cliente.get("/api/territorio/equipo/no-existe/espectral").status_code == 404
