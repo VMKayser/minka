@@ -58,11 +58,26 @@ flowchart LR
 
 ## 4. Módulos
 
+El ciclo completo tiene 8 módulos. Siguen el orden del documento técnico del equipo (Bioverse AI), del territorio al impacto:
+
+| # | Minka | Documento técnico | Responsable | Estado |
+|---|---|---|---|---|
+| 1 | Territorio | BIO TERRA · análisis satelital y planificación territorial | *(completar)* | Mapa de sitios listo; segmentación en desarrollo |
+| 2 | Visión | BIO VISION · reconocimiento y clasificación de residuos | *(completar)* | Por hacer |
+| 3 | Conecta | BIO MATCH · conexión con composteras | *(completar)* | Por hacer |
+| 4 | Mezcla | BIO FORMULA · optimización fisicoquímica de mezclas | *(completar)* | Núcleo, API y web listos |
+| 5 | Lab | BIO TWIN · simulación interactiva en 3D | *(completar)* | Por hacer |
+| 6 | Doctor | BIO DOCTOR · diagnóstico y recuperación de procesos | *(completar)* | Por hacer |
+| 7 | Territorio · Agricultura | BIO TERRA · AGRICULTURA · demanda agrícola potencial | *(completar)* | Por hacer |
+| 8 | Impacto | BIO IMPACT · residuos adicionales aprovechados | *(completar)* | Por hacer |
+
+Detalle de cada módulo:
+
 | Módulo | Qué hace | ¿IA? | Prioridad en la hackathon |
 |---|---|---|---|
 | **Minka Mezcla** | Optimiza los kg aceptables con lo disponible (C/N, humedad, stock y capacidad) y explica qué material limita la aceptación | No: optimizador lineal auditable | **P0** · núcleo listo ([`mezcla.py`](backend/minka/mezcla.py)) |
 | **Minka Territorio** | Segmenta botaderos en Sentinel-2 (2018 → hoy), mide área y crecimiento, estima orgánico desviable y muestra suelos agrícolas con bajo carbono orgánico cerca | **Sí**: segmentación supervisada | **P0** |
-| **Minka Lab** | Laboratorio virtual 2D: reproduce un experimento real de compostaje y simula la pila (temperatura, humedad, degradación) con el clima local de NASA POWER | No: modelo cinético calibrado | **P1** |
+| **Minka Lab** | Laboratorio virtual: reproduce un experimento real de compostaje y simula la pila (temperatura, humedad, degradación) con el clima local de NASA POWER, con visualización interactiva en 3D | No: modelo cinético calibrado | **P1** |
 | **Minka Conecta** | "Green Way para orgánicos": los generadores publican su residuo y Minka lo asigna a plantas con capacidad libre y necesidad complementaria (rico en N o rico en C) | Clasificación de texto/foto con confirmación humana | **P1** (flujo mínimo) |
 | **Minka Doctor** | Diagnóstico de la pila (mal olor, amoníaco, poca temperatura) con citas a la guía oficial; se abstiene si no hay evidencia | **Sí**: búsqueda en la guía + modelo de lenguaje | **P2** |
 | **Minka Impacto** | Balance de masa en tres niveles (estimado, recibido y aprovechamiento verificado), sin contar agua evaporada ni compost sin uso | No | P1 (contadores) |
