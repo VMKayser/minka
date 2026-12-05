@@ -65,11 +65,11 @@ El ciclo completo tiene 8 módulos. Siguen el orden del documento técnico del e
 | 1 | Territorio | BIO TERRA · análisis satelital y planificación territorial | *(completar)* | Pipeline, mapa y evaluación listos; faltan contornos de referencia del equipo |
 | 2 | Visión | BIO VISION · reconocimiento y clasificación de residuos | *(completar)* | Por hacer |
 | 3 | Conecta | BIO MATCH · conexión con composteras | *(completar)* | Por hacer |
-| 4 | Mezcla | BIO FORMULA · optimización fisicoquímica de mezclas | *(completar)* | Núcleo, API y web listos |
-| 5 | Lab | BIO TWIN · simulación interactiva en 3D | *(completar)* | Por hacer |
-| 6 | Doctor | BIO DOCTOR · diagnóstico y recuperación de procesos | *(completar)* | Por hacer |
-| 7 | Territorio · Agricultura | BIO TERRA · AGRICULTURA · demanda agrícola potencial | *(completar)* | Por hacer |
-| 8 | Impacto | BIO IMPACT · residuos adicionales aprovechados | *(completar)* | Por hacer |
+| 4 | Mezcla | BIO FORMULA · optimización fisicoquímica de mezclas | *(completar)* | Núcleo, recomendaciones por residuo, plan de control, API y web listos |
+| 5 | Lab | BIO TWIN · simulación interactiva en 3D | *(completar)* | Motor térmico/C-N en 6 capas, clima NASA POWER, calibración LOOCV y visor 3D integrados |
+| 6 | Doctor | BIO DOCTOR · diagnóstico y recuperación de procesos | *(completar)* | Diagnóstico RAG sobre MMAyA con citas, corrección de mezcla, abstención y evaluación listos |
+| 7 | Territorio · Agricultura | BIO TERRA · AGRICULTURA · demanda agrícola potencial | *(completar)* | SoilGrids v2.0 + WorldCover 10 m en 5 zonas de Santa Cruz, dosis MMAyA y UI integrados |
+| 8 | Impacto | BIO IMPACT · residuos adicionales aprovechados | *(completar)* | Balance de masa en 3 niveles (estimado, recibido, verificado) integrado en API y web |
 
 Detalle de cada módulo:
 
@@ -104,7 +104,22 @@ python -m minka.mezcla    # demo en consola
 uvicorn minka.api:app --reload   # web local: http://localhost:8000
 ```
 
-La web tiene dos pestañas: **Mezcla** (formulario y comparación con la receta fija) y **Territorio** (mapa de los 49 botaderos del inventario de Santa Cruz, con enlace para dibujar cada contorno en OpenStreetMap).
+La web integra seis pestañas en un único flujo: **Mezcla** (optimización, recomendación por tipo de residuo y plan operativo), **Lab 3D** (simulación térmica en 6 capas con timelapse acelerado hasta 56 días y clima NASA POWER), **Doctor** (diagnóstico con citas de la guía MMAyA, abstención e intervención directa en Lab 3D), **Territorio** (mapa de los 49 botaderos de Santa Cruz con enlace para dibujar cada contorno en OpenStreetMap), **Agricultura** (suelos SoilGrids/WorldCover y dosis por cultivo) e **Impacto** (balance de masa en tres niveles sin doble conteo).
+
+```bash
+# Scripts reproducibles de descarga y preparación para Lab, Doctor y Agricultura
+python scripts/descargar_recursos_compost.py
+python scripts/preparar_temperaturas_lab.py
+python scripts/preparar_rosa_lab.py
+python scripts/extraer_conocimiento_mmaya.py
+python scripts/descargar_clima_santa_cruz.py
+python scripts/preparar_zonas_agricolas.py
+```
+
+Primeros resultados observados en evaluación honesta (sin ajuste sobre datos de prueba):
+
+- **Lab 3D (LOOCV `LCMS-2024`, 2 tratamientos × 35 días):** MAE promedio **4,19 °C** frente a **4,62 °C** del modelo KMSWC sin calibrar y **14,5 °C** de línea base ambiente (en el fold `FC → FS` KMSWC sin calibrar obtiene 4,31 °C MAE y 2,48 °C error pico frente a 4,32 °C y 10,74 °C del calibrado; en `FS → FC` el modelo calibrado mejora de 4,93 °C a 4,05 °C).
+- **Doctor (10 casos de prueba):** **100,0 %** de aciertos (10/10) y **3/3 abstenciones correctas** frente a **60,0 %** (6/10) de un baseline de reglas simples.
 
 | Escenario ilustrativo: 5 t de verduras, 2 t de cascarilla, 1 t de hojas secas, 0,8 t de residuo de tomate, planta de 7 t/día | Verduras aceptadas | C/N | Humedad |
 |---|---|---|---|
@@ -129,7 +144,7 @@ Primer resultado, con los 3 contornos de referencia que ya existían en OpenStre
 
 **Con 3 sitios esto prueba que el pipeline funciona, no es evidencia estadística.** El equipo está dibujando 12 o más contornos ([guía](docs/territorio-dibujo.md)); con 6 o más sitios el script reporta también la prueba de Wilcoxon. Los resultados se regeneran con el script y quedan en `data/resultados/territorio/`.
 
-**Estructura del repo:** `backend/` (Python: API, Mezcla, Territorio) · `frontend/` (web sin compilación: HTML, JS y MapLibre) · `data/` (inventario y referencias) · `docs/` · `scripts/` · `.github/` (CI). Cómo trabajamos: [CONTRIBUTING.md](CONTRIBUTING.md).
+**Estructura del repo:** `backend/` (Python: API, Mezcla, Lab, Doctor, Territorio/Agricultura e Impacto) · `frontend/` (web sin compilación: HTML, JS, visor 3D Canvas y MapLibre) · `data/` (inventario y referencias) · `docs/` · `scripts/` · `.github/` (CI). Cómo trabajamos: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## 7. Evaluación
 
