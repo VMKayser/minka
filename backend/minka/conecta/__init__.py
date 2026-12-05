@@ -24,6 +24,10 @@ MINIMO_KG = 0.5
 RANGOS_GUIA = Rangos()
 
 
+# Materiales que una planta suele tener para mezclar (estructurantes y fuentes de nitrógeno).
+PARA_MEZCLAR = ("hojas_secas", "poda_arbustos", "cascarilla_arroz", "aserrin", "residuo_tomate", "pasto")
+
+
 @dataclass
 class Planta:
     id: str
@@ -31,8 +35,15 @@ class Planta:
     lat: float
     lon: float
     capacidad_libre_kg: float
-    stock: dict[str, float] = field(default_factory=dict)
-    nota: str = ""
+    stock: dict[str, float] = field(default_factory=dict)  # lo reporta la planta; vacío = sin reporte
+    operador: str = ""
+    metodo: str = ""
+    recibe: str = ""
+    capacidad_kg_dia: float | None = None
+    operando_kg_dia: float | None = None
+    capacidad_nota: str = ""
+    ubicacion_fuente: str = ""
+    fuentes: list[dict] = field(default_factory=list)
 
 
 @dataclass
@@ -55,6 +66,8 @@ class Opcion:
     humedad_pct: float | None
     mezcla_kg: dict[str, float]
     explicacion: str
+    necesitaria_kg: dict[str, float] = field(default_factory=dict)
+    aceptaria_kg: float | None = None  # lo que aceptaría si consiguiera necesitaria_kg
 
 
 def distancia_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -66,8 +79,30 @@ def distancia_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 
 
 def cargar_plantas(ruta: Path) -> tuple[list[Planta], str]:
+    """Plantas del archivo. La capacidad libre por defecto es la capacidad publicada menos lo que ya opera."""
     datos = json.loads(ruta.read_text(encoding="utf-8"))
-    return [Planta(**p) for p in datos["plantas"]], datos.get("nota", "")
+    plantas = []
+    for p in datos["plantas"]:
+        p = dict(p)
+        if "capacidad_libre_kg" not in p:
+            p["capacidad_libre_kg"] = (p.get("capacidad_kg_dia") or 0) - (p.get("operando_kg_dia") or 0)
+        plantas.append(Planta(**p))
+    return plantas, datos.get("nota", "")
+
+
+def necesitaria(
+    planta: Planta, lote: Lote, kg: float, rangos: Rangos = RANGOS_GUIA
+) -> tuple[dict[str, float], float]:
+    """Material extra mínimo para aceptar el lote, si la planta pudiera conseguirlo (sale de Mezcla)."""
+    disponibles = [Disponible(MATERIALES[lote.material], kg, entrante=True)]
+    for clave in PARA_MEZCLAR:
+        if clave != lote.material:
+            disponibles.append(
+                Disponible(MATERIALES[clave], planta.stock.get(clave, 0) + 1e6, entrante=False)
+            )
+    r = optimizar(disponibles, planta.capacidad_libre_kg, rangos)
+    extra = {c: v - planta.stock.get(c, 0) for c, v in r.kg.items() if c != lote.material}
+    return {c: round(v, 0) for c, v in extra.items() if v >= 1}, round(r.aceptado_kg, 1)
 
 
 def evaluar_planta(
@@ -83,16 +118,24 @@ def evaluar_planta(
     ]
     r = optimizar(disponibles, planta.capacidad_libre_kg, rangos)
     acepta = r.aceptado_kg if r.aceptado_kg >= MINIMO_KG else 0.0
+    sin_reporte = not any(v > 0 for v in planta.stock.values())
     todo = acepta >= kg - MINIMO_KG
     secos = sum(v for c, v in r.kg.items() if c != lote.material)
     if todo:
         explicacion = f"Acepta los {kg:,.0f} kg" + (
             f": mezcla con {secos:,.0f} kg de su material para quedar dentro de los rangos." if secos else "."
         )
+    elif planta.capacidad_libre_kg <= 0:
+        explicacion = "No puede recibirlo hoy. No tiene capacidad libre."
     else:
         motivo = next((t for t in r.limitantes if not t.startswith("Se aceptó")), "sin capacidad libre")
+        if sin_reporte and acepta == 0:
+            motivo = "La planta no reportó material para mezclar hoy."
         inicio = "No puede recibirlo hoy" if acepta == 0 else f"Acepta {acepta:,.0f} de {kg:,.0f} kg"
         explicacion = f"{inicio}. {motivo}"
+    falta, aceptaria = ({}, None)
+    if not todo and planta.capacidad_libre_kg > 0:
+        falta, aceptaria = necesitaria(planta, lote, kg, rangos)
     return Opcion(
         planta_id=planta.id,
         nombre=planta.nombre,
@@ -103,6 +146,8 @@ def evaluar_planta(
         humedad_pct=r.humedad_pct,
         mezcla_kg={c: round(v, 1) for c, v in r.kg.items() if v > 0},
         explicacion=explicacion,
+        necesitaria_kg=falta,
+        aceptaria_kg=aceptaria,
     )
 
 
