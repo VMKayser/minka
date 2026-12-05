@@ -31,7 +31,7 @@ El diseño original (*BIOVERSE AI*) se implementa íntegramente bajo los nombres
 |---|---|---|---|---|---|
 | 1 | **Territorio** | BIO TERRA (botaderos) | `backend/minka/territorio/` | **Sí** (Random Forest supervisado local) | Implementado (pipeline, mapa, línea de tiempo 2018–2026 y controles de calidad); faltan contornos de referencia dibujados por el equipo |
 | 2 | **Visión** | BIO VISION | `backend/minka/vision/` | **Sí** (clasificador visual con confirmación humana) | Por hacer (P2 / futuro) |
-| 3 | **Conecta** | BIO MATCH | `backend/minka/conecta/` | Híbrido (matching determinista; clasificación opcional de texto/foto) | En desarrollo (`feature/conecta`) |
+| 3 | **Conecta** | BIO MATCH | `backend/minka/conecta/` | Determinista (reparto por distancia + Mezcla; clasificación opcional a futuro) | Implementado (reparto entre plantas con Mezcla, 54 mercados OSM, API, web y registro de entregas; plantas de ejemplo) |
 | 4 | **Mezcla** | BIO FORMULA | `backend/minka/mezcla.py` | **No** (optimizador lineal HiGHS) | Implementado (núcleo, API, web y 6 pruebas automáticas) |
 | 5 | **Lab** | BIO TWIN | `backend/minka/lab/` | **No** (modelo cinético ODE + modo reproducción) | Por hacer (P1) |
 | 6 | **Doctor** | BIO DOCTOR | `backend/minka/doctor/` | **Sí** (reglas deterministas + RAG con citas y abstención) | Por hacer (P2) |
@@ -108,11 +108,17 @@ El diseño original (*BIOVERSE AI*) se implementa íntegramente bajo los nombres
 
 ---
 
-### Módulo 3 · Conecta (`backend/minka/conecta/`)
+### Módulo 3 · Conecta (`backend/minka/conecta/__init__.py`) — Implementado
 
-**Propósito:** *"Green Way para orgánicos"*. Conectar generadores (mercados, restaurantes, juguerías, agroindustria) con plantas de compostaje según capacidad libre, distancia y complementariedad química (necesidad de nitrógeno o de estructurante seco detectada por Mezcla).
+**Propósito:** *"Green Way para orgánicos"*. Conectar generadores (54 mercados de Santa Cruz obtenidos de OSM en `data/conecta/mercados_osm.geojson`) con plantas de compostaje (`data/conecta/plantas_demo.json`, con capacidad y stock de ejemplo) usando **Mezcla** para evaluar cuánto puede recibir cada planta hoy sin salir de los rangos de C/N y humedad.
 
-#### Máquina de estados obligatoria del lote
+#### Implementación actual en `develop`
+
+- `evaluar_planta`: llama a `mezcla.optimizar` con el lote entrante + stock disponible y capacidad libre de la planta; devuelve kg aceptables, mezcla sugerida y explicación textual de por qué no recibe más.
+- `asignar`: ordena plantas por distancia estimada (`Haversine × 1,3` como factor de ruta) y reparte el lote secuencialmente. Compara contra la línea base sin Minka (*enviar todo a la planta más cercana*).
+- Registro de entregas (`/api/conecta/entregas` y `/recibir`): registra la entrega en estado `pendiente` y solo suma como desviado al confirmar la recepción (`estado="recibida"`, `kg_recibidos`).
+
+#### Máquina de estados completa (objetivo para piloto)
 
 ```mermaid
 stateDiagram-v2

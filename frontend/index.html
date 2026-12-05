@@ -17,14 +17,15 @@
       </div>
     </div>
     <nav class="pestanas" role="tablist">
-      <button role="tab" class="activa" data-vista="mezcla">Mezcla</button>
       <button role="tab" data-vista="territorio">Territorio</button>
+      <button role="tab" data-vista="conecta">Conecta</button>
+      <button role="tab" data-vista="mezcla">Mezcla</button>
     </nav>
   </header>
 
   <main>
     <!-- MEZCLA -->
-    <section id="vista-mezcla" class="vista activa">
+    <section id="vista-mezcla" class="vista">
       <div class="columnas">
         <form id="form-mezcla" class="panel">
           <h2>Lo que llegó y lo que hay hoy</h2>
@@ -65,6 +66,43 @@
               <div class="contenido"></div>
             </article>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONECTA -->
+    <section id="vista-conecta" class="vista">
+      <div class="conecta">
+        <aside class="panel-t panel-c" aria-label="Conectar un residuo con una planta">
+          <h2>¿A qué planta va este residuo?</h2>
+          <p class="ayuda">Publica lo que tienes hoy. Minka busca las plantas que pueden aceptarlo sin arruinar su pila de compost.</p>
+          <form id="form-conecta">
+            <label class="campo">¿Dónde está el residuo?
+              <select id="c-origen"></select>
+            </label>
+            <fieldset class="campo">
+              <legend>¿Qué residuo es?</legend>
+              <div class="opciones-material" id="c-material"></div>
+            </fieldset>
+            <label class="campo" for="c-kg">¿Cuántos kg hay?</label>
+            <div class="kg-caja"><input id="c-kg" type="number" min="1" step="50" value="800" inputmode="numeric"><span>kg</span></div>
+            <div class="rapidos" id="c-rapidos"></div>
+            <button type="button" class="secundario foto" disabled>Sugerir el tipo con una foto · Minka Visión, próximamente</button>
+            <button type="submit" class="principal">Buscar planta</button>
+          </form>
+          <div id="c-resultado" aria-live="polite"></div>
+          <div id="c-entregas"></div>
+          <p class="fuente" id="c-fuente"></p>
+        </aside>
+        <div class="mapa-contenedor">
+          <div id="mapa-c"></div>
+          <details class="leyenda" open>
+            <summary>Leyenda</summary>
+            <div><span class="punto mercado"></span>Mercado (genera orgánico)</div>
+            <div><span class="punto origen"></span>Origen del lote</div>
+            <div><span class="cuadro-planta"></span>Planta de compost</div>
+            <div><span class="linea plan"></span>Entrega propuesta (más ancha, más kg)</div>
+          </details>
         </div>
       </div>
     </section>

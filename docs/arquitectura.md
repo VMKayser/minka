@@ -18,19 +18,21 @@ flowchart TB
   end
 
   subgraph Web["frontend/ (HTML · CSS · JS · MapLibre)"]
-    UI[Pestañas: Mezcla · Territorio · nuevos módulos]
+    UI[Pestañas: Territorio · Conecta · Mezcla · nuevos módulos]
   end
 
   subgraph API["backend/minka/api.py (FastAPI + Pydantic)"]
     R_MEZ[Rutas /api/mezcla y /api/materiales]
     R_TER[Rutas /api/territorio/* + /imagenes]
-    R_NEW[APIRouters nuevos: /api/conecta, /api/lab, /api/doctor, /api/impacto]
+    R_CON[Rutas /api/conecta/*]
+    R_NEW[APIRouters nuevos: /api/lab, /api/doctor, /api/vision, /api/impacto]
   end
 
   subgraph Dominio["backend/minka/ (lógica desacoplada)"]
     MEZ[mezcla.py · LP HiGHS · sin IA]
     TER[territorio/ · sitios, indices, segmentacion RF, imagenes]
-    MOD[Módulos en curso: conecta/ · lab/ · doctor/ · vision/ · impacto/]
+    CON[conecta/ · reparto entre plantas con Mezcla]
+    MOD[Módulos pendientes: lab/ · doctor/ · vision/ · impacto/]
   end
 
   subgraph Batch["scripts/ (procesamiento offline)"]
@@ -51,6 +53,8 @@ flowchart TB
   UI -->|HTTP JSON| API
   R_MEZ --> MEZ
   R_TER --> TER
+  R_CON --> CON
+  CON --> MEZ
   R_NEW --> MOD
   TER --> INV
   R_TER -. lectura .-> RES
@@ -98,7 +102,8 @@ minka/
 │   │   │   ├── segmentacion.py       #   Umbral vs RF, posproceso, calidad y LOSO
 │   │   │   ├── imagenes.py           #   RGB 1–99% compartido + JPEG + esquinas
 │   │   │   └── agricultura.py        #   [Pendiente] SoilGrids + WorldCover (Módulo 7)
-│   │   ├── conecta/                  # [En curso] Módulo 3: ofertas, matching, reservas
+│   │   ├── conecta/                  # Módulo 3: reparto entre plantas con Mezcla (listo)
+│   │   │   └── __init__.py           #   evaluar_planta, asignar, cargar_plantas
 │   │   ├── lab/                      # [Pendiente] Módulo 5: cinética / replay
 │   │   ├── doctor/                   # [Pendiente] Módulo 6: reglas + RAG con citas
 │   │   ├── vision/                   # [Pendiente] Módulo 2: clasificación por foto
@@ -106,23 +111,26 @@ minka/
 │   └── tests/
 │       ├── test_mezcla.py            # Pruebas unitarias Mezcla (sin red)
 │       ├── test_territorio.py        # Pruebas unitarias Territorio (sin red)
+│       ├── test_conecta.py           # Pruebas unitarias Conecta (60 escenarios, sin red)
 │       ├── test_api.py               # Pruebas de integración FastAPI (sin red)
 │       └── test_<modulo>.py          # Una suite nueva por cada módulo agregado
 ├── frontend/
-│   ├── index.html                    # Pestañas y contenedores por vista
+│   ├── index.html                    # Pestañas y contenedores por vista (abre en Territorio)
 │   ├── styles.css                    # Tokens visuales de docs/diseno.md
-│   ├── app.js                        # Núcleo actual (Mezcla + Territorio)
+│   ├── app.js                        # Núcleo actual (Territorio + Conecta + Mezcla)
 │   └── <modulo>.js                   # Recomendado: 1 archivo JS por módulo nuevo
 ├── data/
 │   ├── README.md                     # Licencias y trazabilidad de archivos en data/
 │   ├── inventario/botaderos_301.csv  # Inventario MMAyA/Helvetas 2025
 │   ├── referencia/                   # Polígonos humanos (OSM y opcional equipo)
+│   ├── conecta/                      # Mercados OSM (54) y plantas de ejemplo (4)
 │   ├── resultados/territorio/        # Derivados reproducibles (JSON, GeoJSON, JPG)
 │   └── raw/                          # [IGNORADO POR GIT] Sentinel-2 .npz, rasters
 ├── scripts/
 │   ├── descargar_sentinel.py         # Descarga Sentinel-2 a data/raw/s2/
 │   ├── evaluar_territorio.py         # Evalúa LOSO y genera data/resultados/territorio/
 │   ├── actualizar_referencias_osm.py # Trae landuse=landfill de OSM (excluye conflictos)
+│   ├── actualizar_mercados_osm.py    # Trae mercados de Santa Cruz de OSM (ODbL)
 │   └── contar_tokens_claude.py       # Conteo de tokens para docs/declaracion-ia.md
 └── docs/
     ├── documento-tecnico.md          # Especificación científica y funcional (8 módulos)
@@ -164,6 +172,12 @@ Swagger interactivo local: `http://localhost:8000/docs`.
 | `GET /api/territorio/contornos` | Activo | — | GeoJSON `FeatureCollection` con capas `referencia`, `umbral`, `rf` y `estimado` (con propiedad `anio`). Sin archivo: colección vacía. |
 | `GET /api/territorio/crecimiento` | Activo | — | `crecimiento.json`: `error_area_mediano_pct`, `nota` y `sitios[id]` con `municipio`, `tipo`, `area_ha_por_anio`, `revisar` (`str \| null`), `esquinas` (4 pares `[lon, lat]` para `image` source de MapLibre) y `escenas`. |
 | `GET /imagenes/{sitio_id}/{anio}.jpg` | Activo | — | Imagen Sentinel-2 color natural (`320 × 320` px) con estiramiento `1–99 %` común por sitio. |
+| `GET /api/conecta/plantas` | Activo | — | `nota` + lista de plantas de ejemplo (`id`, `nombre`, `lat`, `lon`, `capacidad_libre_kg`, `stock`, `nota`). |
+| `GET /api/conecta/mercados` | Activo | — | GeoJSON `FeatureCollection` de los 54 mercados de Santa Cruz de la Sierra (OpenStreetMap, ODbL). |
+| `POST /api/conecta/asignar` | Activo | `material`, `kg (0..100000]`, `lat`, `lon`, `origen?` | Evalúa cada planta con `mezcla.optimizar` y reparte por distancia: `opciones[]`, `plan[]`, `aceptado_kg`, `sobrante_kg`, `km_totales`, `un_solo_viaje`, `linea_base`, `mejora_kg`. Error `422` si material desconocido. |
+| `GET /api/conecta/entregas` | Activo | — | Lista de entregas registradas en memoria (`id`, `origen`, `material`, `kg`, `planta_id`, `planta`, `distancia_km`, `estado`, `kg_recibidos`, `creada`). |
+| `POST /api/conecta/entregas` | Activo | `origen`, `material`, `kg`, `planta_id`, `planta?`, `distancia_km?` | Registra entrega con `estado="pendiente"` y `kg_recibidos=null`. |
+| `POST /api/conecta/entregas/{id_entrega}/recibir` | Activo | `kg_recibidos >= 0` | Confirma recepción (`estado="recibida"`) con peso real de balanza. Error `404` si no existe. |
 
 ### Reglas de consumo para clientes (frontend y otros módulos)
 
@@ -178,15 +192,9 @@ Swagger interactivo local: `http://localhost:8000/docs`.
 
 Los equipos/agentes que implementen los módulos pendientes deben adoptar estos contratos para integrarse limpiamente entre sí y con el frontend:
 
-### 5.1 Minka Conecta (`backend/minka/conecta/router.py`)
+### 5.1 Minka Conecta — Extensiones futuras (ya tiene núcleo activo en `/api/conecta/*`)
 
-| Método y ruta | Acción | Campos clave |
-|---|---|---|
-| `GET /api/conecta/generadores` | Catálogo de mercados/generadores (p. ej. OSM + demo) | `id`, `nombre`, `tipo`, `lat`, `lon`, `fuente` |
-| `GET /api/conecta/ofertas` | Lista ofertas activas y su estado | `lote_id`, `origen_id`, `material_clave`, `ofertado_kg`, `fecha_iso`, `estado`, `destino_planta_id` |
-| `POST /api/conecta/ofertas` | Publica una oferta de residuo | `origen_id`, `material_clave` (validado contra `MATERIALES`), `ofertado_kg > 0`, `fecha_iso`, `source_id` |
-| `POST /api/conecta/asignar` | Sugiere matching por capacidad libre y déficit de Mezcla | Entrada: `lote_id`, `plantas[]` o estado actual; Salida: `planta_id`, `motivo_complementariedad`, `requiere_aprobacion: true` |
-| `POST /api/conecta/eventos` | Registra transición (`reserva`, `recepcion`, `rechazo`, `cancelacion`, `entrega`) | `evento_id` (único, idempotente), `lote_id`, `tipo_evento`, `peso_kg?`, `motivo?`, `rol`, `fecha_iso` |
+Los endpoints de reparto y registro de entregas ya están activos en la sección 4. Para evolución a piloto: persistir `ENTREGAS` en SQLite con `evento_id` idempotente, descontar cupo al reservar y registrar motivos de rechazo/cancelación.
 
 ### 5.2 Minka Lab (`backend/minka/lab/router.py`)
 
@@ -231,7 +239,7 @@ Para llegar sólidos al **code freeze de las 21:15**, priorizar en este orden:
 |---|---|---|---|
 | **P0** | **Mezcla** | `backend/minka/mezcla.py`, `frontend/` | Hecho; mantener comparación justa cuando falta receta fija y verificar 0 errores 422/500 |
 | **P0** | **Territorio (contornos humanos)** | `data/referencia/`, `scripts/evaluar_territorio.py` | Subir de 3 a **12+ contornos dibujados por personas** (4 tipo A + 8 tipo B) para activar Wilcoxon (`n >= 6`) y regenerar resultados |
-| **P1** | **Conecta + Impacto** | `backend/minka/conecta/`, `backend/minka/impacto/` | Flujo mínimo punta a punta: oferta → confirmación/reserva → recepción → contador separado en 3 niveles |
+| **P1** | **Conecta + Impacto** | `backend/minka/conecta/`, `backend/minka/impacto/` | Conecta listo en `develop`; conectar registro de entregas con contadores de Impacto en 3 niveles |
 | **P1** | **Territorio · Agricultura** | `backend/minka/territorio/agricultura.py` | Capa orientativa SoilGrids + WorldCover en radio 20 km sobre los sitios clave (Montero, Warnes, Cotoca, La Guardia) |
 | **P1** | **Lab (reproducción)** | `backend/minka/lab/` | Reproducir 1 experimento real CC BY 4.0 con gráfica temporal + alerta por lluvia NASA POWER |
 | **P2** | **Doctor / Visión / Bonus i18n-offline** | `backend/minka/doctor/`, `frontend/` | Solo si P0 y P1 están en verde en `develop`; empaquetar MapLibre en `frontend/vendor/` para demo offline real |
