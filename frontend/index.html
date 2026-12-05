@@ -75,6 +75,7 @@
         <aside class="panel lista-sitios">
           <h2>Botaderos de Santa Cruz</h2>
           <p class="ayuda">Inventario Nacional de Botaderos 2025. Cada sitio se dibuja a mano en OpenStreetMap, con la imagen Esri, para tener una referencia contra la cual medir la IA.</p>
+          <div id="evaluacion" class="evaluacion"></div>
           <div class="filtros" id="filtros"></div>
           <div class="resumen" id="resumen"></div>
           <ul id="sitios"></ul>
@@ -90,7 +91,10 @@
             <div><span class="punto tipo-B"></span>B · 10.000–100.000</div>
             <div><span class="punto tipo-C"></span>C · 2.000–10.000</div>
             <div><span class="punto tipo-R"></span>R · menos de 2.000</div>
-            <div><span class="caja-osm"></span>Contorno en OpenStreetMap</div>
+            <div><span class="caja-osm"></span>Referencia dibujada por personas</div>
+            <div><span class="linea rf"></span>IA (Random Forest)</div>
+            <div><span class="linea umbral"></span>Umbral sin IA</div>
+            <div><span class="linea estimado"></span>Estimado por IA, por validar</div>
             <div><span class="punto dudosa"></span>Coordenada por revisar</div>
           </div>
         </div>

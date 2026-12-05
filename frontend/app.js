@@ -165,17 +165,62 @@ const BASES = {
 };
 let mapa = null;
 let SITIOS = [];
+let EVALUACION = null;
+let CRECIMIENTO = { sitios: {} };
 let filtro = "todos";
 
 const urlEditor = (lat, lon) =>
   `https://www.openstreetmap.org/edit?editor=id#background=EsriWorldImagery&map=17.00/${lat.toFixed(5)}/${lon.toFixed(5)}`;
 
+function serieSvg(serie) {
+  const anios = Object.keys(serie).map(Number).sort();
+  if (anios.length < 2) return null;
+  const vals = anios.map((a) => serie[a]);
+  const max = Math.max(...vals, 0.5);
+  const W = 220, H = 64, px = (i) => 18 + (i / (anios.length - 1)) * (W - 36), py = (v) => H - 16 - (v / max) * (H - 28);
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("class", "serie");
+  const linea = document.createElementNS(ns, "polyline");
+  linea.setAttribute("points", vals.map((v, i) => `${px(i)},${py(v)}`).join(" "));
+  svg.append(linea);
+  vals.forEach((v, i) => {
+    const c = document.createElementNS(ns, "circle");
+    c.setAttribute("cx", px(i));
+    c.setAttribute("cy", py(v));
+    c.setAttribute("r", 2.8);
+    const t = document.createElementNS(ns, "text");
+    t.setAttribute("x", px(i));
+    t.setAttribute("y", H - 3);
+    t.textContent = String(anios[i]).slice(2);
+    const tv = document.createElementNS(ns, "text");
+    tv.setAttribute("x", px(i));
+    tv.setAttribute("y", py(v) - 5);
+    tv.textContent = fmt(v, 1);
+    svg.append(c, t, tv);
+  });
+  return svg;
+}
+
 function popupSitio(p, lat, lon) {
+  const ev = EVALUACION?.por_sitio?.find((f) => f.sitio_id === p.id);
+  const cre = CRECIMIENTO.sitios[p.id];
   return el(
     "div",
     { class: "popup" },
     el("h4", {}, p.municipio),
     el("p", {}, `Tipo ${p.tipo} · ${fmt(p.poblacion)} habitantes`),
+    ev
+      ? el(
+          "div",
+          { class: "eval-sitio" },
+          el("div", {}, `Referencia: ${fmt(ev.area_ref_ha, 1)} ha`),
+          el("div", {}, `IA (RF): ${fmt(ev.area_rf_ha, 1)} ha · IoU ${fmt(ev.iou_rf, 2)}`),
+          el("div", {}, `Umbral sin IA: ${fmt(ev.area_umbral_ha, 1)} ha · IoU ${fmt(ev.iou_umbral, 2)}`),
+        )
+      : null,
+    cre ? el("div", { class: "serie-caja" }, el("div", { class: "serie-titulo" }, "Área estimada por IA (ha), época seca"), serieSvg(cre.area_ha_por_anio)) : null,
     p.coordenada_dudosa ? el("p", { class: "aviso" }, "⚠ Coordenada por revisar: casi igual a la de otro sitio.") : null,
     p.osm ? el("p", {}, "Ya tiene contorno en OpenStreetMap.") : el("p", {}, "Sin contorno todavía."),
     el("a", { class: "boton", href: urlEditor(lat, lon), target: "_blank", rel: "noopener" }, "Dibujar en OpenStreetMap ↗"),
@@ -228,7 +273,16 @@ async function iniciarTerritorio() {
     mapa.resize();
     return;
   }
-  const [sitios, referencia] = await Promise.all([api("/api/territorio/sitios"), api("/api/territorio/referencia")]);
+  const [sitios, referencia, contornos, evaluacion, crecimiento] = await Promise.all([
+    api("/api/territorio/sitios"),
+    api("/api/territorio/referencia"),
+    api("/api/territorio/contornos"),
+    api("/api/territorio/evaluacion"),
+    api("/api/territorio/crecimiento"),
+  ]);
+  EVALUACION = evaluacion.resumen ? evaluacion : null;
+  CRECIMIENTO = crecimiento;
+  pintarEvaluacion();
   for (const f of sitios.features) {
     const [lon, lat] = f.geometry.coordinates;
     f.properties.osm = cercaDePoligono(lon, lat, referencia.features);
@@ -285,6 +339,14 @@ async function iniciarTerritorio() {
     mapa.addLayer({ id: "ref-relleno", type: "fill", source: "referencia", paint: { "fill-color": "#ff8c00", "fill-opacity": 0.35 } });
     mapa.addLayer({ id: "ref-borde", type: "line", source: "referencia", paint: { "line-color": "#ff8c00", "line-width": 2 } });
 
+    mapa.addSource("contornos", { type: "geojson", data: contornos });
+    const capa = (v) => ["==", ["get", "capa"], v];
+    mapa.addLayer({ id: "c-estimado", type: "line", source: "contornos", filter: capa("estimado"), paint: { "line-color": "#c9a6ff", "line-width": 1.8, "line-dasharray": [2, 1.5] } });
+    mapa.addLayer({ id: "c-umbral", type: "line", source: "contornos", filter: capa("umbral"), paint: { "line-color": "#f2f2f2", "line-width": 1.6, "line-dasharray": [1, 1.2] } });
+    mapa.addLayer({ id: "c-rf-relleno", type: "fill", source: "contornos", filter: capa("rf"), paint: { "fill-color": "#9b59ff", "fill-opacity": 0.25 } });
+    mapa.addLayer({ id: "c-rf", type: "line", source: "contornos", filter: capa("rf"), paint: { "line-color": "#9b59ff", "line-width": 2.2 } });
+    mapa.addLayer({ id: "c-ref", type: "line", source: "contornos", filter: capa("referencia"), paint: { "line-color": "#ff8c00", "line-width": 2.4 } });
+
     mapa.addSource("sitios", { type: "geojson", data: { type: "FeatureCollection", features: SITIOS } });
     mapa.addLayer({
       id: "sitios",
@@ -311,6 +373,36 @@ async function iniciarTerritorio() {
     }),
   );
   pintarLista();
+}
+
+function pintarEvaluacion() {
+  const caja = $("#evaluacion");
+  if (!EVALUACION) {
+    caja.replaceChildren(el("p", { class: "ayuda" }, "Todavía no hay evaluación: correr scripts/evaluar_territorio.py."));
+    return;
+  }
+  const r = EVALUACION.resumen;
+  caja.replaceChildren(
+    el("h3", {}, "IA frente a umbral sin IA"),
+    el(
+      "table",
+      { class: "tabla-eval" },
+      el("thead", {}, el("tr", {}, el("th", {}, ""), el("th", {}, "Umbral"), el("th", {}, "IA (RF)"))),
+      el(
+        "tbody",
+        {},
+        el("tr", {}, el("td", {}, "IoU mediana"), el("td", {}, fmt(r.iou_mediana_umbral, 2)), el("td", { class: "mejor" }, fmt(r.iou_mediana_rf, 2))),
+        el(
+          "tr",
+          {},
+          el("td", {}, "Error de área"),
+          el("td", {}, `${fmt(r.error_area_mediano_pct_umbral)} %`),
+          el("td", { class: "mejor" }, `${fmt(r.error_area_mediano_pct_rf)} %`),
+        ),
+      ),
+    ),
+    el("p", { class: "ayuda" }, `${r.n_sitios} sitios con contorno de referencia, dejando uno fuera cada vez. La IA gana en ${r.sitios_donde_gana_rf}. ${r.nota}`),
+  );
 }
 
 iniciarMezcla();

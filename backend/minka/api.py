@@ -15,6 +15,7 @@ from minka.territorio.sitios import RAIZ, cargar_sitios, como_geojson
 
 FRONTEND = RAIZ / "frontend"
 REFERENCIA_OSM = RAIZ / "data" / "referencia" / "osm_landfill_santa_cruz.geojson"
+RESULTADOS = RAIZ / "data" / "resultados" / "territorio"
 
 app = FastAPI(title="Minka", version="0.1.0")
 
@@ -89,6 +90,27 @@ def sitios(departamento: str = "Santa Cruz") -> dict:
 @app.get("/api/territorio/referencia")
 def referencia() -> dict:
     return json.loads(REFERENCIA_OSM.read_text(encoding="utf-8"))
+
+
+def _resultado(nombre: str, vacio: dict) -> dict:
+    ruta = RESULTADOS / nombre
+    return json.loads(ruta.read_text(encoding="utf-8")) if ruta.exists() else vacio
+
+
+@app.get("/api/territorio/evaluacion")
+def evaluacion() -> dict:
+    """Umbral sin IA frente a Random Forest, dejando un sitio fuera (scripts/evaluar_territorio.py)."""
+    return _resultado("evaluacion.json", {"disponible": False})
+
+
+@app.get("/api/territorio/contornos")
+def contornos() -> dict:
+    return _resultado("contornos.geojson", {"type": "FeatureCollection", "features": []})
+
+
+@app.get("/api/territorio/crecimiento")
+def crecimiento() -> dict:
+    return _resultado("crecimiento.json", {"sitios": {}})
 
 
 if FRONTEND.exists():
