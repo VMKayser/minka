@@ -127,6 +127,16 @@ Primer resultado, con los 3 contornos de referencia que ya existían en OpenStre
 | IoU mediana | 0,10 | 0,39 |
 | Error de área mediano | 493 % | 31 % |
 
+En la web, cada sitio muestra la imagen Sentinel-2 de cada año (2018–2026) con el contorno que estima la IA, su curva de área y una línea de tiempo animada.
+
+**Controles de calidad de la estimación.** Una serie queda *por revisar*, y no se suma a las cifras generales, si cumple alguna de estas condiciones:
+- su coordenada es casi igual a la de otro sitio;
+- en algún año supera las 40 ha (probablemente ciudad o cultivos);
+- la IA no encuentra el botadero en más de un año;
+- el área sube y baja bruscamente (dos o más saltos de más de 3 ha).
+
+Hoy quedan por revisar 21 de 49 sitios. Lo decimos así porque es el estado real del modelo, entrenado con solo 3 referencias.
+
 **Con 3 sitios esto prueba que el pipeline funciona, no es evidencia estadística.** El equipo está dibujando 12 o más contornos ([guía](docs/territorio-dibujo.md)); con 6 o más sitios el script reporta también la prueba de Wilcoxon. Los resultados se regeneran con el script y quedan en `data/resultados/territorio/`.
 
 **Estructura del repo:** `backend/` (Python: API, Mezcla, Territorio) · `frontend/` (web sin compilación: HTML, JS y MapLibre) · `data/` (inventario y referencias) · `docs/` · `scripts/` · `.github/` (CI). Cómo trabajamos: [CONTRIBUTING.md](CONTRIBUTING.md).
