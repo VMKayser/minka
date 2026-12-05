@@ -56,7 +56,7 @@ flowchart LR
 |---|---|
 | **¿Para quién?** | **El operador de la planta de compostaje** del Jardín Botánico (EMACRUZ), que recibe residuo de los mercados Antiguo y Nuevo Abasto. |
 | **¿Qué decisión mejora?** | **Cuánto residuo húmedo recibir hoy y con qué mezcla de secos**, con lo que la planta tiene ese día. Si no alcanza, Minka dice qué material falta y a qué otra planta puede ir el resto. El operador aprueba cada receta. |
-| **¿Cómo se sabe que funciona?** | **Mezcla:** misma oferta y mismos materiales, receta fija frente a Minka, en un escenario reproducible con perfiles de Cornell. Es ilustrativo: falta repetirlo con lotes pesados en la planta. **IA:** IoU y error de área de los botaderos frente a un umbral sin IA, dejando cada sitio fuera de la prueba. Con 3 sitios de referencia el resultado es exploratorio; el equipo está sumando 12 o más. |
+| **¿Cómo se sabe que funciona?** | **Mezcla:** misma oferta y mismos materiales, receta fija frente a Minka, en un escenario reproducible con perfiles de Cornell. Es ilustrativo: falta repetirlo con lotes pesados en la planta. **IA:** IoU y error de área de los botaderos frente a un umbral sin IA, dejando cada sitio fuera de la prueba. Con 4 sitios de referencia el resultado es exploratorio; el equipo está sumando 12 o más. |
 
 ## 4. Módulos
 
@@ -125,12 +125,22 @@ backend/.venv/bin/python scripts/descargar_sentinel.py   # compuestos Sentinel-2
 backend/.venv/bin/python scripts/evaluar_territorio.py   # umbral sin IA frente a Random Forest, y crecimiento
 ```
 
-Primer resultado, con los 3 contornos de referencia que ya existían en OpenStreetMap (dibujados por personas) y dejando un sitio fuera cada vez:
+Resultado con 4 contornos de referencia (3 dibujados por personas en OpenStreetMap y 1 dibujado a mano por el equipo con el modo Dibujar), dejando un sitio fuera cada vez:
 
 | | Umbral BSI/NDVI (sin IA) | Random Forest (IA) |
 |---|---|---|
-| IoU mediana | 0,10 | 0,39 |
-| Error de área mediano | 493 % | 31 % |
+| IoU mediana | 0,30 | **0,51** |
+| Error de área mediano | 262 % | **19 %** |
+| Sitios donde gana | 0 | 4 de 4 |
+
+| Sitio | Área de referencia | Sin IA: IoU · error de área | IA: IoU · error de área |
+|---|---|---|---|
+| San Ignacio de Velasco | 3,24 ha | 0,50 · 26 % | 0,65 · 21 % |
+| San José de Chiquitos | 2,64 ha | 0,03 · 1.770 % | 0,38 · 17 % |
+| Ascensión de Guarayos | 5,32 ha | 0,10 · 493 % | 0,35 · 54 % |
+| Warnes (equipo) | 9,82 ha | 0,63 · 31 % | 0,81 · 10 % |
+
+**Variante con contexto.** Probamos agregar al modelo el contexto del vecindario (media de BSI y NDVI en 70 y 150 m). Fijamos la regla antes de evaluar: reemplaza al RF solo si mejora la IoU mediana y gana en más de la mitad de los sitios. Sacó 0,52 de IoU mediana frente a 0,51, pero ganó en 2 de 4 sitios y su error de área mediano fue 36 %. Por eso se usa el RF actual.
 
 En la web, cada sitio muestra la imagen Sentinel-2 de cada año (2018–2026) con el contorno que estima la IA, su curva de área y una línea de tiempo animada.
 
@@ -140,9 +150,9 @@ En la web, cada sitio muestra la imagen Sentinel-2 de cada año (2018–2026) co
 - la IA no encuentra el botadero en más de un año;
 - el área sube y baja bruscamente (dos o más saltos de más de 3 ha).
 
-Hoy quedan por revisar 21 de 49 sitios. Lo decimos así porque es el estado real del modelo, entrenado con solo 3 referencias.
+Hoy quedan por revisar 27 de 49 sitios. Lo decimos así porque es el estado real del modelo, entrenado con solo 4 referencias.
 
-**Con 3 sitios esto prueba que el pipeline funciona, no es evidencia estadística.** El equipo está dibujando 12 o más contornos con el **modo Dibujar** de la pestaña Territorio ([guía](docs/territorio-dibujo.md)). Mientras se dibuja se oculta lo que estimó la IA, para que la referencia no la copie, y la web propone el año de Sentinel-2 más cercano a la fecha de la foto Esri; con 6 o más sitios el script reporta también la prueba de Wilcoxon. Los resultados se regeneran con el script y quedan en `data/resultados/territorio/`.
+**Con 4 sitios esto prueba que el pipeline funciona, no es evidencia estadística.** El equipo está dibujando 12 o más contornos con el **modo Dibujar** de la pestaña Territorio ([guía](docs/territorio-dibujo.md)). Mientras se dibuja se oculta lo que estimó la IA, para que la referencia no la copie, y la web propone el año de Sentinel-2 más cercano a la fecha de la foto Esri; con 6 o más sitios el script reporta también la prueba de Wilcoxon. Los resultados se regeneran con el script y quedan en `data/resultados/territorio/`.
 
 ### Visión
 
@@ -186,6 +196,8 @@ Un mercado publica su residuo (dónde, qué y cuántos kg). Para cada planta, **
 | Perfiles de materiales | N, C/N y humedad | Cornell On-Farm Composting Handbook, Tabla A.1 |
 
 **Lo que Minka no inventa:** el material para mezclar que tiene cada planta. Lo reporta la planta en la pestaña Conecta. Sin reporte, la planta no puede recibir residuo húmedo y Minka lo dice. Las demás plantas y empresas mencionadas en notas de prensa (Ecofractal, Lombricultura El Vallunito) no están en el mapa porque no publican ubicación ni capacidad.
+
+**Distancia por carretera, no en línea recta.** Las 110 rutas de cada mercado a cada planta se calcularon con el ruteador [OSRM](https://project-osrm.org/) sobre los caminos de OpenStreetMap (`scripts/calcular_rutas_conecta.py`) y se guardaron en el repo, así que la demo no depende de internet. La web dibuja la ruta y muestra km y minutos, sin tráfico. Ejemplo: del Antiguo Abasto al Jardín Botánico son 18,0 km y 26 min. En mediana, la carretera mide 1,34 veces la línea recta; ese factor solo se usa si falta una ruta, y entonces la distancia se marca como estimada.
 
 Las entregas confirmadas quedan registradas y solo cuentan como desviadas cuando la planta confirma la recepción. La prueba `test_minka_nunca_acepta_menos_que_la_planta_mas_cercana` verifica en 60 escenarios aleatorios que el reparto nunca acepta menos que mandar todo a la planta más cercana.
 

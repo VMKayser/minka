@@ -9,6 +9,7 @@
 
 | `conecta/mercados_osm.geojson` | 55 mercados de alimentos de Santa Cruz de la Sierra (nombre y ubicación), incluidos Antiguo y Nuevo Abasto | OpenStreetMap, ODbL 1.0 (`scripts/actualizar_mercados_osm.py`) |
 | `conecta/plantas.json` | Plantas de compostaje reales: Jardín Botánico (7 t/día, opera 4 t/día) y composteras del Nuevo Abasto (~150 kg/día, estimado de la fuente) | Swisscontact (14/05/2026 y 28/04/2026), El Mundo (19/04/2026); ubicaciones de OSM. Enlaces en el archivo |
+| `conecta/rutas_osrm.json` | Distancia, minutos y trazado por carretera de cada mercado a cada planta | Ruteador OSRM (servidor público) sobre OpenStreetMap, ODbL 1.0 (`scripts/calcular_rutas_conecta.py`) |
 | `vision/manifiesto.json` | 56 fotos de prueba de Visión (8 por clase): archivo, clase, categoría de Commons, autor, licencia y enlace. Las fotos se descargan en `data/raw/vision/` | Wikimedia Commons; solo CC0, dominio público, CC BY y CC BY-SA (`scripts/descargar_fotos_vision.py`) |
 | `vision/entrenamiento.json` | 198 fotos de entrenamiento de Visión (9 clases), distintas de las de prueba y de otros autores; autor, licencia y enlace. Las fotos se descargan en `data/raw/vision_entrenamiento/` | Wikimedia Commons; solo CC0, dominio público, CC BY y CC BY-SA (`scripts/descargar_entrenamiento_vision.py`) |
 | `resultados/vision/sonda.json` | Pesos de la regresión logística sobre CLIP (CLIP ajustado) | Generado por `scripts/entrenar_vision.py` |
