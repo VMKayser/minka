@@ -162,6 +162,10 @@ Lo paga quien tiene presupuesto y obtiene valor, no el vecino:
 3. **Gobernaciones, MMAyA y cooperación:** licencia de Territorio para actualizar el inventario sin brigadas y priorizar inversión.
 4. **Agricultores:** registro gratis de demanda; comisión sobre el compost comercializado.
 
+**A quién vendemos primero:** a la cooperación que ya financia compostaje en Santa Cruz, para un piloto en la planta del Jardín Botánico. Después, a grandes generadores privados, que pagan por la trazabilidad y deciden rápido. Por último, a las gobernaciones, con el informe de Santa Cruz como muestra.
+
+**Capital semilla (hipótesis: US$ 10.000, 12 meses):** 30 % mediciones de laboratorio en la planta piloto, 40 % equipo, 10 % validación de botaderos en campo, 10 % primeros generadores, 10 % servidor, legal y contingencia. Hitos: planta usando Mezcla a diario (mes 3), primer certificado de Conecta (mes 6), informe validado para la Gobernación (mes 9), 3 plantas y 10 generadores pagando (mes 12).
+
 Costos operativos bajos: imágenes y datos de suelo y clima gratuitos, y el cálculo principal no consume tokens. Detalle en [docs/modelo-negocio.md](docs/modelo-negocio.md).
 
 ## 10. Costos de IA y tokens
