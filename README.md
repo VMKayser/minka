@@ -64,25 +64,14 @@ El ciclo completo tiene 8 módulos, en el orden del documento técnico del equip
 
 | # | Minka | Documento técnico | Responsable | Estado |
 |---|---|---|---|---|
-<<<<<<< HEAD
-| 1 | Territorio | BIO TERRA · análisis satelital y planificación territorial | *(completar)* | Pipeline, mapa y evaluación listos; faltan contornos de referencia del equipo |
-| 2 | Visión | BIO VISION · reconocimiento y clasificación de residuos | *(completar)* | Por hacer |
-| 3 | Conecta | BIO MATCH · conexión con composteras | *(completar)* | Por hacer |
-| 4 | Mezcla | BIO FORMULA · optimización fisicoquímica de mezclas | *(completar)* | Núcleo, recomendaciones por residuo, plan de control, API y web listos |
+| 1 | Territorio | BIO TERRA · análisis satelital y planificación territorial | *(completar)* | Pipeline, imágenes anuales 2018–2026, controles de calidad, mapa rediseñado, modo Dibujar y evaluación listos; faltan contornos de referencia del equipo |
+| 2 | Visión | BIO VISION · reconocimiento y clasificación de residuos | *(completar)* | Sugerencia por foto con CLIP (sin ajustar y ajustado con 198 fotos), aviso de plástico, confirmación humana en Conecta y evaluación frente a un método por color; falta probar con fotos de mercados locales |
+| 3 | Conecta | BIO MATCH · conexión con composteras | *(completar)* | Reparto entre plantas reales con Mezcla, reporte diario de cada planta, faltantes, API, web y registro de entregas listos |
+| 4 | Mezcla | BIO FORMULA · optimización fisicoquímica de mezclas | *(completar)* | Núcleo, múltiples recetas de máximo aprovechamiento, fórmula por cultivo destino, plan de control, API y web listos |
 | 5 | Lab | BIO TWIN · simulación interactiva en 3D | *(completar)* | Motor térmico/C-N en 6 capas, clima NASA POWER, calibración LOOCV y visor 3D integrados |
 | 6 | Doctor | BIO DOCTOR · diagnóstico y recuperación de procesos | *(completar)* | Diagnóstico RAG sobre MMAyA con citas, corrección de mezcla, abstención y evaluación listos |
 | 7 | Territorio · Agricultura | BIO TERRA · AGRICULTURA · demanda agrícola potencial | *(completar)* | SoilGrids v2.0 + WorldCover 10 m en 5 zonas de Santa Cruz, dosis MMAyA y UI integrados |
 | 8 | Impacto | BIO IMPACT · residuos adicionales aprovechados | *(completar)* | Balance de masa en 3 niveles (estimado, recibido, verificado) integrado en API y web |
-=======
-| 1 | Territorio | BIO TERRA · análisis satelital y planificación territorial | *(completar)* | Pipeline, imágenes anuales 2018–2026, controles de calidad, mapa rediseñado y evaluación listos; faltan contornos de referencia del equipo |
-| 2 | Visión | BIO VISION · reconocimiento y clasificación de residuos | *(completar)* | Sugerencia por foto con CLIP (sin ajustar y ajustado con 198 fotos), aviso de plástico, confirmación humana en Conecta y evaluación frente a un método por color; falta probar con fotos de mercados locales |
-| 3 | Conecta | BIO MATCH · conexión con composteras | *(completar)* | Reparto entre plantas reales con Mezcla, reporte diario de cada planta, faltantes, API, web y registro de entregas listos |
-| 4 | Mezcla | BIO FORMULA · optimización fisicoquímica de mezclas | *(completar)* | Núcleo, API y web listos |
-| 5 | Lab | BIO TWIN · simulación interactiva en 3D | *(completar)* | Por hacer |
-| 6 | Doctor | BIO DOCTOR · diagnóstico y recuperación de procesos | *(completar)* | Por hacer |
-| 7 | Territorio · Agricultura | BIO TERRA · AGRICULTURA · demanda agrícola potencial | *(completar)* | Por hacer |
-| 8 | Impacto | BIO IMPACT · residuos adicionales aprovechados | *(completar)* | Por hacer |
->>>>>>> b8747e434ad5f505aa05848a1ff8e624c6819c06
 
 Detalle de cada módulo:
 
@@ -118,8 +107,9 @@ python -m minka.mezcla    # demo en consola
 uvicorn minka.api:app --reload   # web local: http://localhost:8000
 ```
 
-<<<<<<< HEAD
-La web integra seis pestañas en un único flujo: **Mezcla** (optimización, recomendación por tipo de residuo y plan operativo), **Lab 3D** (simulación térmica en 6 capas con timelapse acelerado hasta 56 días y clima NASA POWER), **Doctor** (diagnóstico con citas de la guía MMAyA, abstención e intervención directa en Lab 3D), **Territorio** (mapa de los 49 botaderos de Santa Cruz con enlace para dibujar cada contorno en OpenStreetMap), **Agricultura** (suelos SoilGrids/WorldCover y dosis por cultivo) e **Impacto** (balance de masa en tres niveles sin doble conteo).
+La web integra siete pestañas en un único flujo: **Mezcla** (optimización, múltiples fórmulas de máximo aprovechamiento, fórmula por cultivo destino y plan operativo), **Lab 3D** (simulación térmica en 6 capas con timelapse acelerado hasta 56 días y clima NASA POWER), **Doctor** (diagnóstico con citas de la guía MMAyA, abstención e intervención directa en Lab 3D), **Conecta** (dónde llevar un lote de residuo entre plantas reales, con sugerencia por foto de Visión), **Territorio** (mapa de los 49 botaderos de Santa Cruz con imágenes 2018–2026 y modo Dibujar), **Agricultura** (suelos SoilGrids/WorldCover y dosis por cultivo) e **Impacto** (balance de masa en tres niveles sin doble conteo).
+
+Visión necesita PyTorch y open_clip, que pesan ~1 GB, y por eso van aparte: `pip install -r requirements-vision.txt`. Sin ellos la web funciona igual y el botón de la foto avisa que Visión no está instalada.
 
 ```bash
 # Scripts reproducibles de descarga y preparación para Lab, Doctor y Agricultura
@@ -135,11 +125,6 @@ Primeros resultados observados en evaluación honesta (sin ajuste sobre datos de
 
 - **Lab 3D (LOOCV `LCMS-2024`, 2 tratamientos × 35 días):** MAE promedio **4,19 °C** frente a **4,62 °C** del modelo KMSWC sin calibrar y **14,5 °C** de línea base ambiente (en el fold `FC → FS` KMSWC sin calibrar obtiene 4,31 °C MAE y 2,48 °C error pico frente a 4,32 °C y 10,74 °C del calibrado; en `FS → FC` el modelo calibrado mejora de 4,93 °C a 4,05 °C).
 - **Doctor (10 casos de prueba):** **100,0 %** de aciertos (10/10) y **3/3 abstenciones correctas** frente a **60,0 %** (6/10) de un baseline de reglas simples.
-=======
-La web tiene tres pestañas: **Territorio** (mapa de los 49 botaderos del inventario de Santa Cruz, con imágenes por año), **Conecta** (dónde llevar un lote de residuo, con la sugerencia por foto de Visión) y **Mezcla** (formulario y comparación con la receta fija).
-
-Visión necesita PyTorch y open_clip, que pesan ~1 GB, y por eso van aparte: `pip install -r requirements-vision.txt`. Sin ellos la web funciona igual y el botón de la foto avisa que Visión no está instalada.
->>>>>>> b8747e434ad5f505aa05848a1ff8e624c6819c06
 
 | Escenario ilustrativo: 5 t de verduras, 2 t de cascarilla, 1 t de hojas secas, 0,8 t de residuo de tomate, planta de 7 t/día | Verduras aceptadas | C/N | Humedad |
 |---|---|---|---|
@@ -164,9 +149,6 @@ Primer resultado, con los 3 contornos de referencia que ya existían en OpenStre
 
 En la web, cada sitio muestra la imagen Sentinel-2 de cada año (2018–2026) con el contorno que estima la IA, su curva de área y una línea de tiempo animada.
 
-<<<<<<< HEAD
-**Estructura del repo:** `backend/` (Python: API, Mezcla, Lab, Doctor, Territorio/Agricultura e Impacto) · `frontend/` (web sin compilación: HTML, JS, visor 3D Canvas y MapLibre) · `data/` (inventario y referencias) · `docs/` · `scripts/` · `.github/` (CI). Cómo trabajamos: [CONTRIBUTING.md](CONTRIBUTING.md).
-=======
 **Controles de calidad de la estimación.** Una serie queda *por revisar*, y no se suma a las cifras generales, si cumple alguna de estas condiciones:
 - su coordenada es casi igual a la de otro sitio;
 - en algún año supera las 40 ha (probablemente ciudad o cultivos);
@@ -222,7 +204,7 @@ Un mercado publica su residuo (dónde, qué y cuántos kg). Para cada planta, **
 
 Las entregas confirmadas quedan registradas y solo cuentan como desviadas cuando la planta confirma la recepción. La prueba `test_minka_nunca_acepta_menos_que_la_planta_mas_cercana` verifica en 60 escenarios aleatorios que el reparto nunca acepta menos que mandar todo a la planta más cercana.
 
-**Estructura del repo:** `backend/` (Python: API, Mezcla, Territorio, Conecta) · `frontend/` (web sin compilación: HTML, JS y MapLibre) · `data/` (inventario, referencias, mercados/plantas y resultados) · `docs/` · `scripts/` · `.github/` (CI).
+**Estructura del repo:** `backend/` (Python: API, Mezcla, Territorio/Agricultura, Conecta, Visión, Lab, Doctor e Impacto) · `frontend/` (web sin compilación: HTML, JS, visor 3D Canvas y MapLibre) · `data/` (inventario, referencias, mercados/plantas, procesados y resultados) · `docs/` · `scripts/` · `.github/` (CI).
 
 **Documentación del equipo (lectura clave para personas y agentes):**
 - [Documento técnico](docs/documento-tecnico.md) — especificación científica y funcional de los 8 módulos y licencias
@@ -231,7 +213,6 @@ Las entregas confirmadas quedan registradas y solo cuentan como desviadas cuando
 - [Validación y defensa](docs/validacion.md) — evidencia, baseline sin IA, casos de aceptación y guion de demo
 - [Cómo contribuir](CONTRIBUTING.md) y [Reglas para agentes](AGENTS.md)
 - [Modelo de negocio](docs/modelo-negocio.md) · [Guía de contornos](docs/territorio-dibujo.md) · [Declaración de IA](docs/declaracion-ia.md)
->>>>>>> b8747e434ad5f505aa05848a1ff8e624c6819c06
 
 ## 7. Evaluación
 

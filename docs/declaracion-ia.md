@@ -10,12 +10,9 @@
 | Claude Code, subagentes de lectura web | Claude Haiku 5.5 (`claude-haiku-5-5`) | Lectura de páginas y PDFs de fuentes | Medido a las 15:31 (ver tabla abajo) |
 | Codex CLI (OpenAI), "Astra" | GPT-6.2 Astra, razonamiento xhigh | 4 rondas de debate y crítica de ideas | **254.742**, reportados por la CLI (50.187 + 46.117 + 70.868 + 87.570) |
 | Antigravity CLI (Google), "Neon" | Gemini 4 Neon, esfuerzo xhigh | 4 rondas de debate y crítica de ideas | No reportados por la CLI. Estimado visible: ≈ 15.700 de entrada + ≈ 8.100 de salida, sin razonamiento interno |
-<<<<<<< HEAD
-| Antigravity (Google) | Gemini | Integración de los módulos 4–8 en la arquitectura única de Minka (`mezcla`, `lab`, `doctor`, `territorio/agricultura`, `impacto`), scripts de preparación de datos reales (`Rosa 2024`, `LCMS-2024`, `MMAyA`, `NASA POWER`, `SoilGrids/WorldCover`), interfaz web integrada con visor 3D HTML5 y pruebas unitarias/API | No reportados por el entorno |
-=======
 | Antigravity CLI (Google) | Gemini 4 Neon | Revisión frente a rúbrica, explicación técnica de Territorio, redacción de `docs/documento-tecnico.md`, `docs/arquitectura.md`, `docs/validacion.md` y actualización de guías de equipo/agentes (`AGENTS.md`, `CONTRIBUTING.md`, `README.md`, plantilla de PR) | No reportados por la CLI |
+| Antigravity (Google) | Gemini | Integración de los módulos 4–8 en la arquitectura única de Minka (`mezcla`, `lab`, `doctor`, `territorio/agricultura`, `impacto`), scripts de preparación de datos reales (`Rosa 2024`, `LCMS-2024`, `MMAyA`, `NASA POWER`, `SoilGrids/WorldCover`), interfaz web integrada con visor 3D HTML5 y pruebas unitarias/API | No reportados por el entorno |
 | *(completar)* Herramientas de programación del equipo | *(p. ej. Claude Code, Cursor, Copilot)* | *(qué partes del código)* | *(completar)* |
->>>>>>> b8747e434ad5f505aa05848a1ff8e624c6819c06
 
 ### Tokens de Claude Code (medidos de los registros locales)
 
@@ -33,14 +30,9 @@ La lectura de caché es grande porque cada llamada vuelve a leer la conversació
 | Módulo | Modelo | Tokens por uso | Supervisión humana |
 |---|---|---|---|
 | Territorio: segmentación de botaderos | Modelo supervisado local (Random Forest / U-Net) sobre Sentinel-2 | 0 (local) | El técnico confirma cada contorno |
-<<<<<<< HEAD
-| Doctor: diagnóstico con citas | RAG TF-IDF local sobre páginas indexadas de la guía MMAyA + verificación lógica/numérica (opción LLM disponible en producción) | 0 en ejecución local | El operador aprueba cada acción; Doctor se abstiene sin evidencia ni diagnostica bacterias por síntomas |
-| Conecta: clasificación de ofertas | LLM o visión, por definir | ~2.000 por oferta | El generador y la planta confirman |
-=======
-| Doctor: diagnóstico con citas | `claude-opus-5-5` (alternativa: `claude-haiku-5-5`) | ~4.000 entrada + ~1.500 salida | El operador aprueba cada acción; Doctor se abstiene sin evidencia |
+| Doctor: diagnóstico con citas | RAG TF-IDF local sobre páginas indexadas de la guía MMAyA + verificación lógica/numérica (opción LLM `claude-opus-5-5`/`haiku-5-5` disponible) | 0 en ejecución local | El operador aprueba cada acción; Doctor se abstiene sin evidencia ni diagnostica bacterias por síntomas |
 | Visión (agregado): tipo de residuo por foto y aviso de plástico | CLIP local (open_clip ViT-B-32, `laion2b_s34b_b79k`): promedio de CLIP sin ajustar y una regresión logística entrenada sobre sus características con 198 fotos de Commons | 0 (local) | La persona toca el tipo correcto; la sugerencia nunca se usa sola |
 | Conecta: reparto entre plantas | **Sin IA** (Mezcla para cada planta y reparto de la más cercana a la más lejana) | 0 | La planta reporta su material y confirma la recepción |
->>>>>>> b8747e434ad5f505aa05848a1ff8e624c6819c06
 | Mezcla, Lab, Impacto | **Sin IA** (optimizador y modelo físico) | 0 | El operador aprueba la receta |
 
 ## 3. Qué diseñó el equipo
