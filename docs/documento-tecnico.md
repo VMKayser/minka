@@ -30,8 +30,8 @@ El diseño original (*BIOVERSE AI*) se implementa íntegramente bajo los nombres
 | # | Módulo Minka | Equivalente BIOVERSE AI | Carpeta en el repo | ¿Usa IA? | Estado en `develop` |
 |---|---|---|---|---|---|
 | 1 | **Territorio** | BIO TERRA (botaderos) | `backend/minka/territorio/` | **Sí** (Random Forest supervisado local) | Implementado (pipeline, mapa, línea de tiempo 2018–2026 y controles de calidad); faltan contornos de referencia dibujados por el equipo |
-| 2 | **Visión** | BIO VISION | `backend/minka/vision/` | **Sí** (clasificador visual con confirmación humana) | Por hacer (P2 / futuro) |
-| 3 | **Conecta** | BIO MATCH | `backend/minka/conecta/` | Determinista (reparto por distancia + Mezcla; clasificación opcional a futuro) | Implementado (reparto entre plantas con Mezcla, 54 mercados OSM, API, web y registro de entregas; plantas de ejemplo) |
+| 2 | **Visión** | BIO VISION | `backend/minka/vision/` | **Sí** (CLIP local sin entrenamiento propio, con confirmación humana) | Implementado como agregado en Conecta; evaluado con 56 fotos de Commons, falta probar con fotos locales |
+| 3 | **Conecta** | BIO MATCH | `backend/minka/conecta/` | Determinista (reparto por distancia + Mezcla; clasificación opcional a futuro) | Implementado (reparto entre 2 plantas reales con fuente usando Mezcla, reporte diario de cada planta, material faltante, 55 mercados OSM, API, web y registro de entregas) |
 | 4 | **Mezcla** | BIO FORMULA | `backend/minka/mezcla.py` | **No** (optimizador lineal HiGHS) | Implementado (núcleo, API, web y 6 pruebas automáticas) |
 | 5 | **Lab** | BIO TWIN | `backend/minka/lab/` | **No** (modelo cinético ODE + modo reproducción) | Por hacer (P1) |
 | 6 | **Doctor** | BIO DOCTOR | `backend/minka/doctor/` | **Sí** (reglas deterministas + RAG con citas y abstención) | Por hacer (P2) |
@@ -105,12 +105,13 @@ El diseño original (*BIOVERSE AI*) se implementa íntegramente bajo los nombres
 - **Salida obligatoria:** `clases` con `confianza` (`0–1`), lista de candidatos a `material_clave`, alerta de contaminantes y estado `requiere_confirmacion = True` (especialmente si `confianza < 0.80` o hay contaminante). **La persona siempre confirma o corrige clase y peso antes de pasar a Conecta/Mezcla.**
 - **Línea base sin IA:** selección manual del material en lista / heurística simple de color sobre el mismo conjunto de fotos propias etiquetadas (`20–30` fotos locales reales).
 - **Restricción de licencia:** NO usar `UC-Food-Waste` (sin licencia en GitHub, prohibido por `AGENTS.md`).
+- **Estado hoy:** CLIP (open_clip ViT-B-32, `laion2b_s34b_b79k`) devuelve las 3 clases más probables y la persona toca la correcta en Conecta. En 56 fotos de Wikimedia Commons con licencia libre: **70 %** de acierto (93 % entre las 3 sugerencias) frente a **34 %** del histograma de color. Falla en 3 de 8 fotos de plástico. Todavía no lee el peso ni marca vidrio, metal o aceite. Ver `scripts/evaluar_vision.py`.
 
 ---
 
 ### Módulo 3 · Conecta (`backend/minka/conecta/__init__.py`) — Implementado
 
-**Propósito:** *"Green Way para orgánicos"*. Conectar generadores (54 mercados de Santa Cruz obtenidos de OSM en `data/conecta/mercados_osm.geojson`) con plantas de compostaje (`data/conecta/plantas_demo.json`, con capacidad y stock de ejemplo) usando **Mezcla** para evaluar cuánto puede recibir cada planta hoy sin salir de los rangos de C/N y humedad.
+**Propósito:** *"Green Way para orgánicos"*. Conectar generadores (54 mercados de Santa Cruz obtenidos de OSM en `data/conecta/mercados_osm.geojson`) con plantas de compostaje reales (`data/conecta/plantas.json`: Jardín Botánico y composteras del Nuevo Abasto, con la capacidad publicada y su fuente; el material para mezclar lo reporta cada planta) usando **Mezcla** para evaluar cuánto puede recibir cada planta hoy sin salir de los rangos de C/N y humedad.
 
 #### Implementación actual en `develop`
 

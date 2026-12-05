@@ -132,8 +132,7 @@ async function calcular(ev) {
     if (res.mejora_kg > 0.5) {
       caja.replaceChildren(
         el("b", {}, `+${fmt(res.mejora_kg)} kg`),
-        res.mejora_pct != null ? ` (+${fmt(res.mejora_pct)} %)` : "",
-        " más de residuo aceptado hoy, sin salir de los rangos de la guía.",
+        " más que la receta fija con los mismos materiales, sin salir de los rangos de la guía.",
       );
       caja.classList.remove("oculto");
     } else caja.classList.add("oculto");
