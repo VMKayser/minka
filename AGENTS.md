@@ -9,6 +9,8 @@ Este archivo es para cualquier agente que trabaje en el repo: Claude Code, Codex
 - [docs/validacion.md](docs/validacion.md) — línea base sin IA, casos de aceptación y mapa a la rúbrica
 - [CONTRIBUTING.md](CONTRIBUTING.md) — ramas, commits, CI y cierre (21:15)
 
+Consultar [arquitectura y contratos](docs/arquitectura.md) y [validación](docs/validacion.md) antes de modificar interfaces o presentar resultados.
+
 ## Contexto
 
 Minka compite en la Hackathon Nacional 2026, sede Santa Cruz, reto *De la basura al recurso*. El usuario principal es **el operador de una planta de compostaje**; la vista territorial es para **el técnico de residuos de la Gobernación**. La rúbrica premia un prototipo que funcione con datos reales, una IA comparada contra un método sin IA en los mismos casos y un uso responsable de los datos.

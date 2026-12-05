@@ -97,8 +97,8 @@ function pintarResultado(contenedor, r, rangos, entrantes) {
   const max = Math.max(...Object.values(r.kg), 1);
   const nombre = Object.fromEntries(MATERIALES.map((m) => [m.clave, m.nombre]));
   contenedor.append(
-    el("div", { class: "cifra" }, fmt(r.aceptado_kg), " ", el("small", {}, "kg aceptados")),
-    el("span", { class: `estado ${r.cumple ? "ok" : "no"}` }, r.cumple ? "Cumple los rangos" : valido ? "Sin mezcla válida" : "Fuera de rango: la pila fallaría"),
+    el("div", { class: "cifra" }, fmt(r.aceptado_kg), " ", el("small", {}, "kg aceptables estimados")),
+    el("span", { class: `estado ${r.cumple ? "ok" : "no"}` }, r.cumple ? "Cumple los rangos" : valido ? "Sin mezcla válida" : "Fuera de los rangos del modelo"),
     medidor("C/N", r.cn, rangos.cn_min, rangos.cn_max, 60),
     medidor("Humedad", r.humedad_pct, rangos.humedad_min, rangos.humedad_max, 100, " %"),
     el(
@@ -129,7 +129,10 @@ async function calcular(ev) {
     pintarResultado($("#tarjeta-fija .contenido"), res.receta_fija, res.rangos, entrantes);
     pintarResultado($("#tarjeta-opt .contenido"), res.optimizada, res.rangos, entrantes);
     const caja = $("#mejora");
-    if (res.mejora_kg > 0.5) {
+    if (res.mejora_kg == null || !res.receta_fija?.cumple || res.receta_fija.aceptado_kg <= 0) {
+      caja.replaceChildren("Sin comparación. Hace falta una receta fija válida con cantidad positiva.");
+      caja.classList.remove("oculto");
+    } else if (res.mejora_kg > 0.5) {
       caja.replaceChildren(
         el("b", {}, `+${fmt(res.mejora_kg)} kg`),
         " más que la receta fija con los mismos materiales, sin salir de los rangos de la guía.",

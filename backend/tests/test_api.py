@@ -26,6 +26,26 @@ def test_material_desconocido_es_error_claro():
     assert "plastico" in r.text
 
 
+def test_sin_referencia_valida_no_se_atribuye_mejora():
+    demo = cliente.get("/api/mezcla/demo").json()
+    for receta in (None, {}, {"desconocida": 1}, {"verduras": 1}):
+        respuesta = cliente.post("/api/mezcla", json={**demo, "receta": receta})
+        assert respuesta.status_code == 200
+        resultado = respuesta.json()
+        assert resultado["optimizada"]["aceptado_kg"] > 0
+        assert resultado["mejora_kg"] is None
+        assert resultado["mejora_pct"] is None
+
+
+def test_mejora_compara_solo_entrantes_con_una_base_valida():
+    demo = cliente.get("/api/mezcla/demo").json()
+    resultado = cliente.post("/api/mezcla", json=demo).json()
+    base = resultado["receta_fija"]["aceptado_kg"]
+    diferencia = resultado["optimizada"]["aceptado_kg"] - base
+    assert abs(resultado["mejora_kg"] - diferencia) < 1e-6
+    assert abs(resultado["mejora_pct"] - 100 * diferencia / base) < 1e-6
+
+
 def test_sitios_de_santa_cruz():
     sitios = cliente.get("/api/territorio/sitios").json()["features"]
     assert len(sitios) == 49

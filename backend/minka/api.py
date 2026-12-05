@@ -77,13 +77,13 @@ def mezcla(datos: MezclaIn) -> dict:
     if datos.receta and all(datos.receta.get(k, 0) > 0 for k in datos.receta):
         if all(k in {d.clave for d in datos.disponibles} for k in datos.receta):
             fija = receta_fija(disponibles, datos.receta, datos.capacidad_kg, rangos)
-    base = fija.aceptado_kg if fija and fija.cumple else 0.0
+    base = fija.aceptado_kg if fija and fija.cumple and fija.aceptado_kg > 0 else None
     return {
         "optimizada": asdict(opt),
         "receta_fija": asdict(fija) if fija else None,
         "rangos": asdict(rangos),
-        "mejora_kg": opt.aceptado_kg - base,
-        "mejora_pct": (opt.aceptado_kg / base - 1) * 100 if base > 0 else None,
+        "mejora_kg": opt.aceptado_kg - base if base is not None else None,
+        "mejora_pct": (opt.aceptado_kg / base - 1) * 100 if base is not None else None,
     }
 
 
