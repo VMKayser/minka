@@ -37,8 +37,10 @@ $$(".pestanas button").forEach((b) =>
   b.addEventListener("click", () => {
     $$(".pestanas button").forEach((x) => x.classList.toggle("activa", x === b));
     $$(".vista").forEach((v) => v.classList.toggle("activa", v.id === `vista-${b.dataset.vista}`));
+    if (b.dataset.vista !== "territorio" && typeof detenerReproduccion === "function") detenerReproduccion();
     if (b.dataset.vista === "territorio") iniciarTerritorio();
-    else if (typeof detenerReproduccion === "function") detenerReproduccion();
+    if (b.dataset.vista === "conecta") iniciarConecta();
+    if (!location.hash.startsWith(`#${b.dataset.vista}`)) history.replaceState(null, "", `#${b.dataset.vista}`);
   }),
 );
 
@@ -755,9 +757,325 @@ async function cargarTerritorio() {
   return mapaListo;
 }
 
-iniciarMezcla();
-const [vistaInicial, sitioInicial] = location.hash.slice(1).split("/");
-if (vistaInicial === "territorio") {
-  $('.pestanas button[data-vista="territorio"]').click();
-  if (sitioInicial) iniciarTerritorio().then(() => abrirSitio(sitioInicial));
+
+/* ---------- Conecta ---------- */
+let mapaC = null;
+let mapaCListo = null;
+let MERCADOS = [];
+let PLANTAS = [];
+const marcadoresPlanta = {};
+const estadoC = { origen: null, material: "verduras" };
+const JSON_POST = { method: "POST", headers: { "Content-Type": "application/json" } };
+const VACIO = { type: "FeatureCollection", features: [] };
+
+const nombreMaterial = (clave) => MATERIALES.find((m) => m.clave === clave)?.nombre || clave;
+
+function marcadorPlanta(p) {
+  const e = el(
+    "div",
+    { class: "marcador-planta", title: p.nota },
+    el("span", { class: "icono" }),
+    el("span", { class: "texto" }, el("b", {}, p.nombre), el("small", { class: "kg" }, `${fmt(p.capacidad_libre_kg)} kg libres`)),
+  );
+  marcadoresPlanta[p.id] = e;
+  return e;
 }
+
+function crearMapaC() {
+  mapaC = new maplibregl.Map({
+    container: "mapa-c",
+    center: [-63.12, -17.72],
+    zoom: 9.4,
+    maxZoom: 18,
+    attributionControl: { compact: true },
+    style: {
+      version: 8,
+      sources: { calles: { type: "raster", tileSize: 256, ...BASES.calles } },
+      layers: [{ id: "calles", type: "raster", source: "calles", paint: { "raster-saturation": -0.6, "raster-opacity": 0.85 } }],
+    },
+  });
+  mapaC.on("error", (e) => avisar(`Mapa: ${e.error?.message || e.error}`));
+  mapaC.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), "top-right");
+  mapaC.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-right");
+  mapaCListo = new Promise((listo) =>
+    mapaC.on("load", () => {
+      mapaC.addSource("rutas", { type: "geojson", data: VACIO });
+      mapaC.addLayer({
+        id: "rutas",
+        type: "line",
+        source: "rutas",
+        layout: { "line-cap": "round" },
+        paint: { "line-color": "#2f6b45", "line-width": ["interpolate", ["linear"], ["get", "kg"], 0, 2.5, 1500, 10], "line-opacity": 0.85 },
+      });
+      mapaC.addSource("mercados", { type: "geojson", data: { type: "FeatureCollection", features: MERCADOS }, attribution: "Mercados © OpenStreetMap (ODbL)" });
+      mapaC.addLayer({ id: "mercados", type: "circle", source: "mercados", paint: { "circle-radius": 5, "circle-color": "#5f6b64", "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
+      mapaC.addLayer({
+        id: "origen",
+        type: "circle",
+        source: "mercados",
+        filter: ["==", ["get", "id"], ""],
+        paint: { "circle-radius": 10, "circle-color": "#2f6b45", "circle-stroke-color": "#fff", "circle-stroke-width": 3 },
+      });
+      const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10, className: "tip" });
+      mapaC.on("mousemove", "mercados", (e) => {
+        mapaC.getCanvas().style.cursor = "pointer";
+        tip.setLngLat(e.features[0].geometry.coordinates).setText(`${e.features[0].properties.nombre} · clic para elegir`).addTo(mapaC);
+      });
+      mapaC.on("mouseleave", "mercados", () => {
+        mapaC.getCanvas().style.cursor = "";
+        tip.remove();
+      });
+      mapaC.on("click", "mercados", (e) => {
+        tip.remove();
+        elegirOrigen(e.features[0].properties.id);
+      });
+      for (const p of PLANTAS) new maplibregl.Marker({ element: marcadorPlanta(p), anchor: "left", offset: [-9, 0] }).setLngLat([p.lon, p.lat]).addTo(mapaC);
+      listo();
+    }),
+  );
+}
+
+function elegirOrigen(id) {
+  estadoC.origen = MERCADOS.find((f) => f.properties.id === id);
+  $("#c-origen").value = id;
+  buscarPlanta();
+}
+
+async function buscarPlanta() {
+  const kg = Number($("#c-kg").value);
+  if (!(kg > 0)) return avisar("Escribe cuántos kg hay.");
+  const [lon, lat] = estadoC.origen.geometry.coordinates;
+  try {
+    const r = await api("/api/conecta/asignar", {
+      ...JSON_POST,
+      body: JSON.stringify({ material: estadoC.material, kg, lat, lon, origen: estadoC.origen.properties.nombre }),
+    });
+    pintarResultadoC(r);
+    pintarMapaC(r);
+  } catch (e) {
+    avisar(e.message);
+  }
+}
+
+function pasoPlan(o, i, r) {
+  const mezcla = Object.entries(o.mezcla_kg)
+    .filter(([c]) => c !== r.lote.material)
+    .map(([c, kg]) => `${fmt(kg)} kg de ${nombreMaterial(c).toLowerCase()}`);
+  return el(
+    "li",
+    { class: "paso" },
+    el(
+      "div",
+      { class: "paso-cab" },
+      el("span", { class: "num" }, i + 1),
+      el("div", { class: "paso-nombre" }, el("b", {}, o.nombre), el("small", {}, `${fmt(o.distancia_km, 1)} km`)),
+      el("b", { class: "paso-kg" }, `${fmt(o.acepta_kg)} kg`),
+    ),
+    el("p", {}, mezcla.length ? `La planta lo mezcla con ${mezcla.join(" y ")}. ` : "", `Queda en C/N ${fmt(o.cn, 1)} y humedad ${fmt(o.humedad_pct)} %.`),
+    o.acepta_todo ? null : el("p", { class: "porque" }, `No recibe más porque: ${o.explicacion.split(". ").slice(1).join(". ") || o.explicacion}`),
+  );
+}
+
+function pintarResultadoC(r) {
+  const base = r.linea_base;
+  const partes = [
+    el(
+      "div",
+      { class: "c-cifra" },
+      el("div", { class: "cifra" }, fmt(r.aceptado_kg), " ", el("small", {}, `de ${fmt(r.lote.kg)} kg van a compost hoy`)),
+      r.sobrante_kg > 0.5
+        ? el("span", { class: "estado no" }, `${fmt(r.sobrante_kg)} kg sin planta hoy`)
+        : el("span", { class: "estado ok" }, "Todo el lote tiene planta"),
+    ),
+  ];
+  if (base && r.mejora_kg > 0.5) {
+    partes.push(
+      el(
+        "div",
+        { class: "mejora" },
+        el("b", {}, `+${fmt(r.mejora_kg)} kg`),
+        ` frente a llevar todo a la planta más cercana (${base.nombre}): hoy solo puede aceptar ${fmt(base.acepta_kg)} kg y el resto iría al botadero.`,
+      ),
+    );
+  }
+  if (r.plan.length) {
+    partes.push(
+      el("h3", { class: "c-subtitulo" }, r.plan.length > 1 ? `Plan de entrega: ${r.plan.length} plantas · ${fmt(r.km_totales, 1)} km` : `Plan de entrega · ${fmt(r.km_totales, 1)} km`),
+      el("ol", { class: "plan" }, r.plan.map((o, i) => pasoPlan(o, i, r))),
+      el("button", { class: "principal", type: "button", onclick: (e) => confirmarEntregas(r, e.currentTarget) }, r.plan.length > 1 ? "Confirmar las entregas" : "Confirmar la entrega"),
+    );
+  } else {
+    partes.push(el("p", { class: "aviso" }, "Ninguna planta puede recibir este residuo hoy. Revisa abajo qué le falta a cada una."));
+  }
+  partes.push(
+    el(
+      "details",
+      { class: "otras" },
+      el("summary", {}, "¿Qué puede recibir cada planta?"),
+      r.un_solo_viaje && r.plan.length > 1
+        ? el("p", { class: "ayuda" }, `Si prefieres un solo viaje: ${r.un_solo_viaje.nombre} recibe todo, a ${fmt(r.un_solo_viaje.distancia_km, 1)} km.`)
+        : null,
+      el(
+        "ul",
+        {},
+        r.opciones.map((o) =>
+          el("li", {}, el("div", {}, el("b", {}, o.nombre), el("small", {}, ` · ${fmt(o.distancia_km, 1)} km`)), el("p", {}, o.explicacion)),
+        ),
+      ),
+    ),
+  );
+  $("#c-resultado").replaceChildren(...partes);
+}
+
+function pintarMapaC(r) {
+  const origen = estadoC.origen.geometry.coordinates;
+  const plantas = Object.fromEntries(PLANTAS.map((p) => [p.id, p]));
+  mapaC.getSource("rutas").setData({
+    type: "FeatureCollection",
+    features: r.plan.map((o) => ({
+      type: "Feature",
+      properties: { kg: o.acepta_kg },
+      geometry: { type: "LineString", coordinates: [origen, [plantas[o.planta_id].lon, plantas[o.planta_id].lat]] },
+    })),
+  });
+  mapaC.setFilter("origen", ["==", ["get", "id"], estadoC.origen.properties.id]);
+  const enPlan = Object.fromEntries(r.plan.map((o) => [o.planta_id, o]));
+  const opcion = Object.fromEntries(r.opciones.map((o) => [o.planta_id, o]));
+  for (const [id, e] of Object.entries(marcadoresPlanta)) {
+    const o = enPlan[id];
+    e.classList.toggle("en-plan", Boolean(o));
+    e.classList.toggle("no-puede", !o && opcion[id]?.acepta_kg === 0);
+    $(".kg", e).textContent = o ? `recibe ${fmt(o.acepta_kg)} kg` : opcion[id]?.acepta_kg === 0 ? "no puede hoy" : "no hace falta";
+  }
+  const puntos = [origen, ...r.plan.map((o) => [plantas[o.planta_id].lon, plantas[o.planta_id].lat])];
+  if (puntos.length > 1) {
+    const lons = puntos.map((p) => p[0]);
+    const lats = puntos.map((p) => p[1]);
+    mapaC.fitBounds(
+      [
+        [Math.min(...lons), Math.min(...lats)],
+        [Math.max(...lons), Math.max(...lats)],
+      ],
+      { padding: { top: 80, bottom: 80, left: 60, right: 220 }, maxZoom: 12, duration: 900 },
+    );
+  }
+}
+
+async function confirmarEntregas(r, boton) {
+  boton.disabled = true;
+  for (const o of r.plan) {
+    await api("/api/conecta/entregas", {
+      ...JSON_POST,
+      body: JSON.stringify({ origen: r.lote.origen, material: r.lote.material, kg: o.acepta_kg, planta_id: o.planta_id, planta: o.nombre, distancia_km: o.distancia_km }),
+    });
+  }
+  boton.textContent = "Entregas registradas ✓";
+  pintarEntregas();
+}
+
+async function recibir(e) {
+  await api(`/api/conecta/entregas/${e.id}/recibir`, { ...JSON_POST, body: JSON.stringify({ kg_recibidos: e.kg }) });
+  pintarEntregas();
+}
+
+async function pintarEntregas() {
+  const lista = await api("/api/conecta/entregas");
+  const caja = $("#c-entregas");
+  if (!lista.length) return caja.replaceChildren();
+  const recibidos = lista.filter((e) => e.estado === "recibida").reduce((t, e) => t + e.kg_recibidos, 0);
+  const enCamino = lista.filter((e) => e.estado === "pendiente").reduce((t, e) => t + e.kg, 0);
+  caja.replaceChildren(
+    el("h3", {}, "Registro de entregas"),
+    el("div", { class: "kpis dos" }, kpi(`${fmt(recibidos)} kg`, "recibidos y confirmados por la planta"), kpi(`${fmt(enCamino)} kg`, "en camino, sin confirmar")),
+    el("p", { class: "fuente" }, "Solo cuenta como desviado lo que la planta confirma. Esto alimenta el certificado del generador y Minka Impacto."),
+    el(
+      "ul",
+      { class: "entregas" },
+      lista
+        .slice()
+        .reverse()
+        .map((e) =>
+          el(
+            "li",
+            {},
+            el("div", {}, el("b", {}, `${fmt(e.kg)} kg de ${nombreMaterial(e.material).toLowerCase()}`), el("small", {}, `${e.origen} → ${e.planta}`)),
+            e.estado === "recibida"
+              ? el("span", { class: "estado ok" }, "Recibida")
+              : el("button", { class: "secundario", type: "button", onclick: () => recibir(e) }, "Marcar recibida"),
+          ),
+        ),
+    ),
+  );
+}
+
+let inicioConecta = null;
+function iniciarConecta() {
+  if (mapaC) mapaC.resize();
+  inicioConecta ??= cargarConecta();
+  return inicioConecta;
+}
+
+async function cargarConecta() {
+  const [mercados, plantas, materiales] = await Promise.all([api("/api/conecta/mercados"), api("/api/conecta/plantas"), api("/api/materiales")]);
+  MERCADOS = mercados.features;
+  PLANTAS = plantas.plantas;
+  if (!MATERIALES.length) MATERIALES = materiales;
+  $("#c-fuente").textContent = `Mercados: OpenStreetMap (ODbL). ${plantas.nota} Distancia por carretera estimada como 1,3 veces la línea recta.`;
+
+  const sel = $("#c-origen");
+  sel.replaceChildren(...MERCADOS.map((f) => el("option", { value: f.properties.id }, f.properties.nombre)));
+  const inicial = MERCADOS.find((f) => /los pozos/i.test(f.properties.nombre)) || MERCADOS[0];
+  estadoC.origen = inicial;
+  sel.value = inicial.properties.id;
+  sel.addEventListener("change", () => elegirOrigen(sel.value));
+
+  $("#c-material").replaceChildren(
+    ...materiales.map((m) =>
+      el(
+        "label",
+        { class: "chip-op" },
+        el("input", {
+          type: "radio",
+          name: "c-material",
+          value: m.clave,
+          ...(m.clave === estadoC.material ? { checked: "" } : {}),
+          onchange: () => {
+            estadoC.material = m.clave;
+            buscarPlanta();
+          },
+        }),
+        el("span", {}, m.nombre),
+      ),
+    ),
+  );
+  $("#c-rapidos").replaceChildren(
+    ...[100, 300, 800, 1500].map((v) =>
+      el(
+        "button",
+        {
+          type: "button",
+          class: "rapido",
+          onclick: () => {
+            $("#c-kg").value = v;
+            buscarPlanta();
+          },
+        },
+        `${fmt(v)} kg`,
+      ),
+    ),
+  );
+  $("#form-conecta").addEventListener("submit", (e) => {
+    e.preventDefault();
+    buscarPlanta();
+  });
+  crearMapaC();
+  await mapaCListo;
+  await buscarPlanta();
+  pintarEntregas();
+}
+
+iniciarMezcla();
+const [vistaPedida, sitioInicial] = location.hash.slice(1).split("/");
+const vistaInicial = ["territorio", "conecta", "mezcla"].includes(vistaPedida) ? vistaPedida : "territorio";
+$(`.pestanas button[data-vista="${vistaInicial}"]`).click();
+if (vistaInicial === "territorio" && sitioInicial) iniciarTerritorio().then(() => abrirSitio(sitioInicial));
