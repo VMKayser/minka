@@ -56,7 +56,7 @@ flowchart LR
 |---|---|
 | **¿Para quién?** | **El operador de la planta de compostaje** del Jardín Botánico (EMACRUZ), que recibe residuo de los mercados Antiguo y Nuevo Abasto. |
 | **¿Qué decisión mejora?** | **Cuánto residuo húmedo recibir hoy y con qué mezcla de secos**, con lo que la planta tiene ese día. Si no alcanza, Minka dice qué material falta y a qué otra planta puede ir el resto. El operador aprueba cada receta. |
-| **¿Cómo se sabe que funciona?** | **Mezcla:** misma oferta y mismos materiales, receta fija frente a Minka, en un escenario reproducible con perfiles de Cornell. Es ilustrativo: falta repetirlo con lotes pesados en la planta. **IA:** IoU y error de área de los botaderos frente a un umbral sin IA, dejando cada sitio fuera de la prueba. Con 4 sitios de referencia el resultado es exploratorio; el equipo está sumando 12 o más. |
+| **¿Cómo se sabe que funciona?** | **Mezcla:** misma oferta y mismos materiales, receta fija frente a Minka, en un escenario reproducible con perfiles de Cornell. Es ilustrativo: falta repetirlo con lotes pesados en la planta. **IA:** IoU y error de área de los botaderos frente a un umbral sin IA, dejando cada sitio fuera de la prueba. Con 9 sitios de referencia (6 dibujados a mano por el equipo) la IA gana en 8 y la diferencia es estadística (Wilcoxon p = 0,008), aunque la muestra sigue siendo chica. |
 
 ## 4. Módulos
 
@@ -64,7 +64,7 @@ El ciclo completo tiene 8 módulos, en el orden del documento técnico del equip
 
 | # | Minka | Documento técnico | Responsable | Estado |
 |---|---|---|---|---|
-| 1 | Territorio | BIO TERRA · análisis satelital y planificación territorial | *(completar)* | Pipeline, imágenes anuales 2018–2026, controles de calidad, mapa rediseñado y evaluación listos; faltan contornos de referencia del equipo |
+| 1 | Territorio | BIO TERRA · análisis satelital y planificación territorial | *(completar)* | Pipeline, imágenes anuales 2018–2026, controles de calidad, mapa rediseñado y evaluación con 9 sitios de referencia (6 dibujados por el equipo) listos |
 | 2 | Visión | BIO VISION · reconocimiento y clasificación de residuos | *(completar)* | Sugerencia por foto con CLIP (sin ajustar y ajustado con 198 fotos), aviso de plástico, confirmación humana en Conecta y evaluación frente a un método por color; falta probar con fotos de mercados locales |
 | 3 | Conecta | BIO MATCH · conexión con composteras | *(completar)* | Reparto entre plantas reales con Mezcla, rutas por carretera (OSRM), reporte diario de cada planta, faltantes, API, web y registro de entregas listos |
 | 4 | Mezcla | BIO FORMULA · optimización fisicoquímica de mezclas | *(completar)* | Núcleo, recomendaciones por residuo, plan de control, API y web listos |
@@ -141,22 +141,27 @@ backend/.venv/bin/python scripts/descargar_sentinel.py   # compuestos Sentinel-2
 backend/.venv/bin/python scripts/evaluar_territorio.py   # umbral sin IA frente a Random Forest, y crecimiento
 ```
 
-Resultado con 4 contornos de referencia (3 dibujados por personas en OpenStreetMap y 1 dibujado a mano por el equipo con el modo Dibujar), dejando un sitio fuera cada vez:
+Resultado con 9 contornos de referencia (3 dibujados por personas en OpenStreetMap y 6 dibujados a mano por el equipo con el modo Dibujar), dejando un sitio fuera cada vez:
 
 | | Umbral BSI/NDVI (sin IA) | Random Forest (IA) |
 |---|---|---|
-| IoU mediana | 0,30 | **0,51** |
-| Error de área mediano | 262 % | **19 %** |
-| Sitios donde gana | 0 | 4 de 4 |
+| IoU mediana | 0,03 | **0,36** |
+| Error de área mediano | 493 % | **59 %** |
+| Sitios donde gana | 1 | 8 de 9 |
 
 | Sitio | Área de referencia | Sin IA: IoU · error de área | IA: IoU · error de área |
 |---|---|---|---|
-| San Ignacio de Velasco | 3,24 ha | 0,50 · 26 % | 0,65 · 21 % |
-| San José de Chiquitos | 2,64 ha | 0,03 · 1.770 % | 0,38 · 17 % |
-| Ascensión de Guarayos | 5,32 ha | 0,10 · 493 % | 0,35 · 54 % |
-| Warnes (equipo) | 9,82 ha | 0,63 · 31 % | 0,81 · 10 % |
+| San Ignacio de Velasco | 3,24 ha | 0,49 · 27 % | 0,79 · 0 % |
+| San José de Chiquitos | 2,64 ha | 0,03 · 1.770 % | 0,36 · 16 % |
+| Ascensión de Guarayos | 5,32 ha | 0,10 · 493 % | 0,49 · 6 % |
+| Warnes (equipo) | 9,82 ha | 0,63 · 31 % | 0,83 · 14 % |
+| La Guardia (equipo) | 1,67 ha | 0,00 · 100 % | 0,16 · 82 % |
+| Montero (equipo) | 2,72 ha | 0,01 · 2.269 % | 0,31 · 111 % |
+| Cotoca (equipo) | 2,21 ha | 0,18 · 81 % | 0,14 · 184 % |
+| Pailón (equipo) | 0,71 ha | 0,01 · 10.845 % | 0,37 · 163 % |
+| San Julián (equipo) | 3,45 ha | 0,01 · 2.151 % | 0,25 · 59 % |
 
-**Variante con contexto.** Probamos agregar al modelo el contexto del vecindario (media de BSI y NDVI en 70 y 150 m). Fijamos la regla antes de evaluar: reemplaza al RF solo si mejora la IoU mediana y gana en más de la mitad de los sitios. Sacó 0,52 de IoU mediana frente a 0,51, pero ganó en 2 de 4 sitios y su error de área mediano fue 36 %. Por eso se usa el RF actual.
+**Variante con contexto.** Probamos agregar al modelo el contexto del vecindario (media de BSI y NDVI en 70 y 150 m). Fijamos la regla antes de evaluar: reemplaza al RF solo si mejora la IoU mediana y gana en más de la mitad de los sitios. Resultado: IoU mediana 0,39 frente a 0,36, error de área mediano 20 % frente a 59 %, y ganó en 4 de 9 sitios. No cumplió la regla (tenía que ganar en más de la mitad), así que se usa el RF actual.
 
 En la web, cada sitio muestra la imagen Sentinel-2 de cada año (2018–2026) con el contorno que estima la IA, su curva de área y una línea de tiempo animada.
 
@@ -166,9 +171,9 @@ En la web, cada sitio muestra la imagen Sentinel-2 de cada año (2018–2026) co
 - la IA no encuentra el botadero en más de un año;
 - el área sube y baja bruscamente (dos o más saltos de más de 3 ha).
 
-Hoy quedan por revisar 27 de 49 sitios. Lo decimos así porque es el estado real del modelo, entrenado con solo 4 referencias.
+Hoy quedan por revisar 22 de 49 sitios. Lo decimos así porque es el estado real del modelo, entrenado con solo 9 referencias.
 
-**Con 4 sitios esto prueba que el pipeline funciona, no es evidencia estadística.** El equipo está dibujando 12 o más contornos con el **modo Dibujar** de la pestaña Territorio ([guía](docs/territorio-dibujo.md)). Mientras se dibuja se oculta lo que estimó la IA, para que la referencia no la copie, y la web propone el año de Sentinel-2 más cercano a la fecha de la foto Esri; con 6 o más sitios el script reporta también la prueba de Wilcoxon. Los resultados se regeneran con el script y quedan en `data/resultados/territorio/`.
+**Con 9 sitios la diferencia ya es estadística** (prueba de Wilcoxon, p = 0,008; IC 95 % de la diferencia de IoU: 0,16 a 0,36), pero la muestra sigue siendo chica y la IA todavía falla en sitios pequeños (Cotoca, La Guardia). Seis de las 9 referencias las dibujó a mano el equipo con el **modo Dibujar** de la pestaña Territorio ([guía](docs/territorio-dibujo.md)). Mientras se dibuja se oculta lo que estimó la IA, para que la referencia no la copie, y la web propone el año de Sentinel-2 más cercano a la fecha de la foto Esri; con 6 o más sitios el script reporta también la prueba de Wilcoxon. Los resultados se regeneran con el script y quedan en `data/resultados/territorio/`.
 
 ### Visión
 
