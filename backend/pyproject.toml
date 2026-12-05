@@ -1,0 +1,19 @@
+[project]
+name = "minka"
+version = "0.1.0"
+description = "Minka: del botadero a la parcela. Núcleo de cálculo (Mezcla, Territorio, Lab)."
+requires-python = ">=3.11"
+
+[tool.setuptools]
+packages = ["minka"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
