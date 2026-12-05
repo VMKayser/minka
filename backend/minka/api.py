@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from minka.conecta import Lote, asignar, cargar_plantas
 from minka.mezcla import MATERIALES, Disponible, Rangos, escenario_demo, optimizar, receta_fija
 from minka.territorio.sitios import RAIZ, cargar_sitios, como_geojson
+from minka.vision.router import router as router_vision
 
 FRONTEND = RAIZ / "frontend"
 REFERENCIA_OSM = RAIZ / "data" / "referencia" / "osm_landfill_santa_cruz.geojson"
@@ -21,6 +22,7 @@ PLANTAS = RAIZ / "data" / "conecta" / "plantas.json"
 MERCADOS = RAIZ / "data" / "conecta" / "mercados_osm.geojson"
 
 app = FastAPI(title="Minka", version="0.1.0")
+app.include_router(router_vision)
 
 
 class DisponibleIn(BaseModel):

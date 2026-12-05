@@ -63,7 +63,7 @@ El ciclo completo tiene 8 módulos. Siguen el orden del documento técnico del e
 | # | Minka | Documento técnico | Responsable | Estado |
 |---|---|---|---|---|
 | 1 | Territorio | BIO TERRA · análisis satelital y planificación territorial | *(completar)* | Pipeline, imágenes anuales 2018–2026, controles de calidad, mapa rediseñado y evaluación listos; faltan contornos de referencia del equipo |
-| 2 | Visión | BIO VISION · reconocimiento y clasificación de residuos | *(completar)* | Por hacer |
+| 2 | Visión | BIO VISION · reconocimiento y clasificación de residuos | *(completar)* | Sugerencia por foto con CLIP (sin entrenamiento propio), confirmación humana en Conecta y evaluación frente a un método por color; falta probar con fotos de mercados locales |
 | 3 | Conecta | BIO MATCH · conexión con composteras | *(completar)* | Reparto entre plantas reales con Mezcla, reporte diario de cada planta, faltantes, API, web y registro de entregas listos |
 | 4 | Mezcla | BIO FORMULA · optimización fisicoquímica de mezclas | *(completar)* | Núcleo, API y web listos |
 | 5 | Lab | BIO TWIN · simulación interactiva en 3D | *(completar)* | Por hacer |
@@ -81,7 +81,7 @@ Detalle de cada módulo:
 | **Minka Conecta** | "Green Way para orgánicos": los generadores publican su residuo y Minka lo asigna a plantas con capacidad libre y necesidad complementaria (rico en N o rico en C) | Clasificación de texto/foto con confirmación humana | **P1** (flujo mínimo) |
 | **Minka Doctor** | Diagnóstico de la pila (mal olor, amoníaco, poca temperatura) con citas a la guía oficial; se abstiene si no hay evidencia | **Sí**: búsqueda en la guía + modelo de lenguaje | **P2** |
 | **Minka Impacto** | Balance de masa en tres niveles (estimado, recibido y aprovechamiento verificado), sin contar agua evaporada ni compost sin uso | No | P1 (contadores) |
-| **Minka Visión** | Clasificación de lotes por foto | Sí | Visión de futuro |
+| **Minka Visión** | Sugiere el tipo de residuo a partir de una foto; la persona lo confirma antes de buscar planta | **Sí**: CLIP local, sin entrenamiento propio | P1 · listo en Conecta |
 
 **Por qué el cálculo central no usa IA:** la mezcla es un balance de masas con fórmula oficial. Un optimizador es exacto, auditable y no alucina. La IA está donde una regla fija falla: distinguir un botadero de un campo agrícola sin cobertura en la imagen satelital, e interpretar síntomas y textos libres.
 
@@ -104,7 +104,9 @@ python -m minka.mezcla    # demo en consola
 uvicorn minka.api:app --reload   # web local: http://localhost:8000
 ```
 
-La web tiene dos pestañas: **Mezcla** (formulario y comparación con la receta fija) y **Territorio** (mapa de los 49 botaderos del inventario de Santa Cruz, con enlace para dibujar cada contorno en OpenStreetMap).
+La web tiene tres pestañas: **Territorio** (mapa de los 49 botaderos del inventario de Santa Cruz, con imágenes por año), **Conecta** (dónde llevar un lote de residuo, con la sugerencia por foto de Visión) y **Mezcla** (formulario y comparación con la receta fija).
+
+Visión necesita PyTorch y open_clip, que pesan ~1 GB, y por eso van aparte: `pip install -r requirements-vision.txt`. Sin ellos la web funciona igual y el botón de la foto avisa que Visión no está instalada.
 
 | Escenario ilustrativo: 5 t de verduras, 2 t de cascarilla, 1 t de hojas secas, 0,8 t de residuo de tomate, planta de 7 t/día | Verduras aceptadas | C/N | Humedad |
 |---|---|---|---|
@@ -138,6 +140,24 @@ En la web, cada sitio muestra la imagen Sentinel-2 de cada año (2018–2026) co
 Hoy quedan por revisar 21 de 49 sitios. Lo decimos así porque es el estado real del modelo, entrenado con solo 3 referencias.
 
 **Con 3 sitios esto prueba que el pipeline funciona, no es evidencia estadística.** El equipo está dibujando 12 o más contornos ([guía](docs/territorio-dibujo.md)); con 6 o más sitios el script reporta también la prueba de Wilcoxon. Los resultados se regeneran con el script y quedan en `data/resultados/territorio/`.
+
+### Visión
+
+La persona saca una foto del residuo. CLIP (open_clip ViT-B-32, pesos públicos entrenados en LAION-2B) la compara con descripciones de texto de 9 tipos de residuo, sin entrenamiento propio, y muestra los 3 tipos más probables. La persona toca el correcto y ese tipo pasa a Conecta. **La IA sugiere; la persona decide.** Corre en la máquina, sin enviar la foto a nadie y sin costo de tokens.
+
+**Evaluación** (`scripts/evaluar_vision.py`): 56 fotos de Wikimedia Commons con licencia libre, 8 por cada una de 7 clases. La etiqueta es la categoría de Commons que puso una persona, no la decide un modelo. La línea base sin IA es un histograma de color con el promedio más cercano de cada clase, evaluado dejando una foto fuera.
+
+| Método (mismas 56 fotos) | Acierto | F1 macro | Tipo correcto entre las 3 sugerencias |
+|---|---|---|---|
+| Sin IA: color | 34 % | 0,34 | — |
+| **CLIP (IA)** | **70 %** | **0,74** | **93 %** |
+
+**Dónde falla la IA:**
+- **3 de 8 fotos de plástico las tomó por orgánico** (2 como verduras, 1 como fruta). Por eso Visión nunca decide sola.
+- 6 errores cayeron en cascarilla de arroz, una clase sin fotos de prueba en Commons.
+- Confunde hojas secas y aserrín con poda.
+
+Son fotos de Commons, no de mercados de Santa Cruz. Falta repetir la prueba con fotos del Abasto antes de afirmar algo sobre el uso real.
 
 ### Conecta
 
@@ -178,6 +198,7 @@ Usamos los mismos casos para el método tradicional y para Minka. No publicamos 
 | Territorio | Área declarada en el inventario; umbral NDVI/BSI | IoU, error de área (ha y %), falsos positivos; validación dejando sitios fuera, con intervalo de confianza; resultados por tamaño |
 | Lab | Curva promedio / cinética sin calibrar | Error (MAE/RMSE) de temperatura y humedad, por lote independiente |
 | Doctor | Reglas fijas del manual | Aciertos en casos etiquetados, citas correctas, abstención |
+| Visión | Histograma de color, promedio más cercano | Acierto, F1 macro, tipo correcto entre las 3 sugerencias, en las mismas 56 fotos: **CLIP 70 % frente a color 34 %** (ver [Visión](#visión)) |
 
 **Datos de prueba:**
 - 12–20 botaderos con polígono dibujado por el equipo;
@@ -229,6 +250,9 @@ Los tokens usados para desarrollar el proyecto (investigación, debate y documen
 | [Cornell On-Farm Composting Handbook, Ap. A](https://hdl.handle.net/1813/112240) | Perfiles N, C/N y humedad por material | Publicación académica |
 | [Mendeley: residuos gastronómicos (Rosa et al.)](https://data.mendeley.com/datasets/bbwfrkr97n/1) · [compost de residuos de comida](https://data.mendeley.com/datasets/mszr2gddgj/1) | Calibración y validación de Lab | CC BY 4.0 |
 | [KMSWC](https://github.com/Mahim-Sama/kmswc) | Referencia de modelo de compostaje | MIT |
+| [Wikimedia Commons](https://commons.wikimedia.org/) (56 fotos; autor, licencia y enlace de cada una en `data/vision/manifiesto.json`) | Prueba de Visión | CC0, dominio público, CC BY y CC BY-SA |
+| [OpenCLIP](https://github.com/mlfoundations/open_clip), pesos `laion2b_s34b_b79k` | Modelo de Visión | MIT |
+| Swisscontact y El Mundo (2026), ver [Conecta](#conecta) | Plantas de compostaje reales y su capacidad | Publicaciones públicas |
 | [UMSA: cascarilla de arroz](https://www.umsa.bo/documents/3265709/5394859/Carla+Lizett+Kaune+Sarabia+031.pdf/82dd9eee-028c-043b-885a-b0f5ba1d65a8) | Producción y quema de cascarilla | Publicación académica |
 
 **No usamos:** polígonos dibujados sobre Google Maps o Earth (sus términos lo prohíben) ni datasets sin licencia (UC-Food-Waste y Compost-Dataset en GitHub).

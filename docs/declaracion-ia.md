@@ -6,7 +6,7 @@
 
 | Herramienta | Modelo | Para qué | Tokens |
 |---|---|---|---|
-| Claude Code (Anthropic) | Claude Opus 5.5 (`claude-opus-5-5`) | Análisis del reto y la rúbrica; búsqueda y verificación de fuentes; extracción de coordenadas del Inventario Nacional; prueba de imágenes satelitales y APIs de suelo y clima; moderación del debate de ideas; redacción del README y de estos documentos; **código inicial de Mezcla (`backend/minka/mezcla.py`), de Territorio (descarga Sentinel-2, segmentación, evaluación, imágenes por año y controles de calidad), de Conecta (reparto entre plantas), de la API y de la web (incluido el rediseño según `docs/diseno.md`), con sus pruebas; CI, guía de contribución, AGENTS.md, normas de diseño, modelo de negocio y scripts** | Medido a las 15:31 (ver tabla abajo) |
+| Claude Code (Anthropic) | Claude Opus 5.5 (`claude-opus-5-5`) | Análisis del reto y la rúbrica; búsqueda y verificación de fuentes; extracción de coordenadas del Inventario Nacional; prueba de imágenes satelitales y APIs de suelo y clima; moderación del debate de ideas; redacción del README y de estos documentos; **código inicial de Mezcla (`backend/minka/mezcla.py`), de Territorio (descarga Sentinel-2, segmentación, evaluación, imágenes por año y controles de calidad), de Conecta (reparto entre plantas reales con fuentes y reporte diario), de Visión (CLIP, línea base por color y evaluación con fotos de Commons), de la API y de la web (incluido el rediseño según `docs/diseno.md`), con sus pruebas; CI, guía de contribución, AGENTS.md, normas de diseño, modelo de negocio y scripts** | Medido a las 15:31 (ver tabla abajo) |
 | Claude Code, subagentes de lectura web | Claude Haiku 5.5 (`claude-haiku-5-5`) | Lectura de páginas y PDFs de fuentes | Medido a las 15:31 (ver tabla abajo) |
 | Codex CLI (OpenAI), "Astra" | GPT-6.2 Astra, razonamiento xhigh | 4 rondas de debate y crítica de ideas | **254.742**, reportados por la CLI (50.187 + 46.117 + 70.868 + 87.570) |
 | Antigravity CLI (Google), "Neon" | Gemini 4 Neon, esfuerzo xhigh | 4 rondas de debate y crítica de ideas | No reportados por la CLI. Estimado visible: ≈ 15.700 de entrada + ≈ 8.100 de salida, sin razonamiento interno |
@@ -30,7 +30,8 @@ La lectura de caché es grande porque cada llamada vuelve a leer la conversació
 |---|---|---|---|
 | Territorio: segmentación de botaderos | Modelo supervisado local (Random Forest / U-Net) sobre Sentinel-2 | 0 (local) | El técnico confirma cada contorno |
 | Doctor: diagnóstico con citas | `claude-opus-5-5` (alternativa: `claude-haiku-5-5`) | ~4.000 entrada + ~1.500 salida | El operador aprueba cada acción; Doctor se abstiene sin evidencia |
-| Conecta: clasificación de ofertas | LLM o visión, por definir | ~2.000 por oferta | El generador y la planta confirman |
+| Visión: tipo de residuo por foto | CLIP local (open_clip ViT-B-32, `laion2b_s34b_b79k`), sin entrenamiento propio | 0 (local) | La persona toca el tipo correcto; la sugerencia nunca se usa sola |
+| Conecta: reparto entre plantas | **Sin IA** (Mezcla para cada planta y reparto de la más cercana a la más lejana) | 0 | La planta reporta su material y confirma la recepción |
 | Mezcla, Lab, Impacto | **Sin IA** (optimizador y modelo físico) | 0 | El operador aprueba la receta |
 
 ## 3. Qué diseñó el equipo
