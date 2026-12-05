@@ -148,6 +148,7 @@ def mezcla(datos: MezclaIn) -> dict:
         "mejora_kg": opt.aceptado_kg - base if base is not None else None,
         "mejora_pct": (opt.aceptado_kg / base - 1) * 100 if base is not None else None,
         "combinaciones": combos["recetas"],
+        "planes": combos["planes"],
         "diagnostico_combinaciones": combos["diagnostico"],
     }
 

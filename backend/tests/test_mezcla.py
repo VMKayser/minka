@@ -180,3 +180,32 @@ def test_recomendar_para_uso_adapta_segun_planta_con_mismo_stock():
     est_fl = p_fl["kg"].get("estiercol_bovino", 0.0) + p_fl["kg"].get("gallinaza", 0.0)
     assert est_fl <= 0.21 * p_fl["total_kg"]
     assert not any(p.startswith("1. ") for p in rec_flores["paso_a_paso"])
+
+
+def test_generar_planes_secuenciales_usa_lo_que_sobro():
+    from minka.mezcla import generar_planes_secuenciales
+
+    stock = [
+        Disponible(M["residuo_tomate"], 50, entrante=True),
+        Disponible(M["hojas_secas"], 100),
+        Disponible(M["aserrin"], 20),
+    ]
+    planes = generar_planes_secuenciales(stock, capacidad_kg=500, max_planes=4)
+    assert len(planes) >= 2
+    # Ordenados de mayor a menor aprovechamiento total
+    assert planes[0]["es_mas_optimo"] is True
+    assert planes[0]["aprovechamiento_total_pct"] >= planes[-1]["aprovechamiento_total_pct"]
+    for p in planes:
+        disponible = {"residuo_tomate": 50.0, "hojas_secas": 100.0, "aserrin": 20.0}
+        usado_sum = {"residuo_tomate": 0.0, "hojas_secas": 0.0, "aserrin": 0.0}
+        for lote in p["lotes"]:
+            assert lote["resumen"]["cumple"]
+            for k, v in lote["resumen"]["kg"].items():
+                assert v <= disponible[k] + 0.15
+                disponible[k] = round(max(0.0, disponible[k] - v), 1)
+                usado_sum[k] += v
+        for k in usado_sum:
+            assert (
+                usado_sum[k]
+                <= (50.0 if k == "residuo_tomate" else 100.0 if k == "hojas_secas" else 20.0) + 0.2
+            )

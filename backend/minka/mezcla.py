@@ -1006,6 +1006,316 @@ def _diagnosticar_infactibilidad(activos: list[Disponible], rangos: Rangos) -> l
     return msgs
 
 
+def _simular_secuencia(
+    activos: list[Disponible],
+    capacidad_kg: float,
+    rangos: Rangos,
+    politica_pasos: list[tuple[str, float, np.ndarray, dict[int, float] | None]],
+    *,
+    preferencias: dict[str, float] | None = None,
+    limite_estiercol_frac: float | None = None,
+) -> dict | None:
+    """Ejecuta una cadena secuencial donde cada receta consume únicamente lo sobrante de la anterior."""
+    catalogo = {d.material.clave: d.material for d in activos}
+    total_inicial = sum(d.kg for d in activos)
+    restante = [float(d.kg) for d in activos]
+    min_lote = min(5.0, max(0.5, total_inicial * 0.04))
+    lotes: list[dict] = []
+    usado_acum = [0.0 for _ in activos]
+
+    for idx_paso, (etiqueta_paso, cap_paso, pesos_paso, tope_frac_stock) in enumerate(
+        politica_pasos, start=1
+    ):
+        stock_disponible_paso = sum(restante)
+        if stock_disponible_paso < min_lote:
+            break
+
+        disp_actual = [Disponible(d.material, restante[i], d.entrante) for i, d in enumerate(activos)]
+        cap_efectiva = min(float(capacidad_kg), float(cap_paso))
+        cotas = []
+        for i, rem in enumerate(restante):
+            if tope_frac_stock and i in tope_frac_stock:
+                cotas.append((0.0, min(rem, max(0.0, float(activos[i].kg) * tope_frac_stock[i]))))
+            else:
+                cotas.append((0.0, rem))
+
+        x = _resolver_lp_stock(
+            disp_actual,
+            cap_efectiva,
+            rangos,
+            pesos_paso,
+            limite_estiercol_frac=limite_estiercol_frac,
+            cotas_override=cotas,
+        )
+        if x is None or float(x.sum()) < min_lote:
+            continue
+
+        kg_dict: dict[str, float] = {}
+        for i, d in enumerate(activos):
+            val = min(restante[i], round(float(x[i]), 1))
+            if val >= 0.4:
+                kg_dict[d.material.clave] = val
+
+        res = resumen_mezcla(kg_dict, rangos, catalogo=catalogo)
+        if not res["cumple"] or res["total_kg"] < min_lote:
+            continue
+
+        for i, d in enumerate(activos):
+            usado = kg_dict.get(d.material.clave, 0.0)
+            usado_acum[i] += usado
+            restante[i] = round(max(0.0, restante[i] - usado), 1)
+
+        sobra_paso = {d.material.clave: restante[i] for i, d in enumerate(activos) if restante[i] >= 0.4}
+        lotes.append(
+            {
+                "lote_num": len(lotes) + 1,
+                "titulo": etiqueta_paso,
+                "resumen": res,
+                "aprovechamiento_paso_pct": round(100.0 * res["total_kg"] / total_inicial, 1)
+                if total_inicial > 0
+                else 0.0,
+                "sobrante_tras_lote": sobra_paso,
+                "total_sobrante_tras_lote_kg": round(sum(restante), 1),
+            }
+        )
+
+        # Limpieza final automática si en el último paso programado aún queda mezcla válida
+        if idx_paso == len(politica_pasos):
+            for _extra in range(3):
+                if sum(restante) < min_lote:
+                    break
+                disp_ex = [Disponible(d.material, restante[i], d.entrante) for i, d in enumerate(activos)]
+                prefs = preferencias or {}
+                w_ex = np.array([prefs.get(d.material.clave, 1.0) for d in activos], dtype=float)
+                x_ex = _resolver_lp_stock(
+                    disp_ex,
+                    float(capacidad_kg),
+                    rangos,
+                    w_ex,
+                    limite_estiercol_frac=limite_estiercol_frac,
+                )
+                if x_ex is None or float(x_ex.sum()) < min_lote:
+                    break
+                kg_ex = {
+                    d.material.clave: min(restante[i], round(float(x_ex[i]), 1))
+                    for i, d in enumerate(activos)
+                    if min(restante[i], round(float(x_ex[i]), 1)) >= 0.4
+                }
+                res_ex = resumen_mezcla(kg_ex, rangos, catalogo=catalogo)
+                if not res_ex["cumple"] or res_ex["total_kg"] < min_lote:
+                    break
+                for i, d in enumerate(activos):
+                    u_ex = kg_ex.get(d.material.clave, 0.0)
+                    usado_acum[i] += u_ex
+                    restante[i] = round(max(0.0, restante[i] - u_ex), 1)
+                lotes.append(
+                    {
+                        "lote_num": len(lotes) + 1,
+                        "titulo": "Receta de cierre (aprovecha el último sobrante válido)",
+                        "resumen": res_ex,
+                        "aprovechamiento_paso_pct": round(100.0 * res_ex["total_kg"] / total_inicial, 1),
+                        "sobrante_tras_lote": {
+                            d.material.clave: restante[i] for i, d in enumerate(activos) if restante[i] >= 0.4
+                        },
+                        "total_sobrante_tras_lote_kg": round(sum(restante), 1),
+                    }
+                )
+
+    if not lotes:
+        return None
+
+    total_usado = round(sum(lt["resumen"]["total_kg"] for lt in lotes), 1)
+    aprov_pct = round(min(100.0, 100.0 * total_usado / total_inicial), 1) if total_inicial > 0 else 0.0
+    sobrante_final = {d.material.clave: restante[i] for i, d in enumerate(activos) if restante[i] >= 0.4}
+    rem_activos = [
+        Disponible(d.material, restante[i], d.entrante) for i, d in enumerate(activos) if restante[i] >= 0.4
+    ]
+    nota_sobrante = (
+        _diagnosticar_infactibilidad(rem_activos, rangos)[0]
+        if rem_activos
+        else "Todo el material ingresado fue aprovechado dentro de los rangos objetivo."
+    )
+    return {
+        "n_recetas": len(lotes),
+        "total_usado_kg": total_usado,
+        "total_inicial_kg": round(total_inicial, 1),
+        "aprovechamiento_total_pct": aprov_pct,
+        "desperdicio_pct": round(max(0.0, 100.0 - aprov_pct), 1),
+        "total_sobrante_kg": round(sum(restante), 1),
+        "sobrante_final_kg": sobrante_final,
+        "nota_sobrante": nota_sobrante,
+        "lotes": lotes,
+    }
+
+
+def _firma_plan(plan: dict) -> list[tuple[str, float]]:
+    if not plan["lotes"]:
+        return []
+    prim = plan["lotes"][0]["resumen"]["kg"]
+    return sorted((k, round(v, 0)) for k, v in prim.items() if v > 0.5)
+
+
+def generar_planes_secuenciales(
+    disponibles: list[Disponible],
+    capacidad_kg: float,
+    rangos: Rangos = Rangos(),
+    *,
+    max_planes: int = 4,
+    preferencias: dict[str, float] | None = None,
+    limite_estiercol_frac: float | None = None,
+) -> list[dict]:
+    """Compara distintos planes de división en recetas sucesivas donde cada una usa lo que sobró."""
+    activos = _fusionar_disponibles(disponibles)
+    if not activos:
+        return []
+    total_inicial = sum(d.kg for d in activos)
+    prefs = preferencias or {}
+    w_base = np.array(
+        [prefs.get(d.material.clave, 1.0) + (0.04 if d.entrante else 0.0) for d in activos],
+        dtype=float,
+    )
+
+    x_max = _resolver_lp_stock(
+        activos, total_inicial, rangos, w_base, limite_estiercol_frac=limite_estiercol_frac
+    )
+    if x_max is None or float(x_max.sum()) <= 1.0:
+        return []
+    max_compostable = float(x_max.sum())
+
+    # Pesos alternativos para dividir el aprovechamiento en lotes distintos
+    w_fibra_sec = np.array(
+        [
+            (1.6 if d.material.clave in {"aserrin", "cascarilla_arroz", "carton", "paja"} else 1.0)
+            * prefs.get(d.material.clave, 1.0)
+            for d in activos
+        ],
+        dtype=float,
+    )
+    w_hojas_primero = np.array(
+        [
+            (
+                0.25
+                if d.material.clave in {"aserrin", "cascarilla_arroz", "carton"}
+                else (1.5 if d.material.clave in {"hojas_secas", "poda_arbustos"} else 1.0)
+            )
+            * prefs.get(d.material.clave, 1.0)
+            for d in activos
+        ],
+        dtype=float,
+    )
+    w_estiercol_fruta = np.array(
+        [
+            (
+                1.5
+                if d.material.categoria in {"estiercol", "residuo_humedo"}
+                else (0.7 if d.material.clave == "hojas_secas" else 1.0)
+            )
+            * prefs.get(d.material.clave, 1.0)
+            for d in activos
+        ],
+        dtype=float,
+    )
+
+    # Reservas de stock en primeros pasos para evitar desperdicio en el último lote
+    reserva_aserrin = {
+        i: 0.40 for i, d in enumerate(activos) if d.material.clave in {"hojas_secas", "poda_arbustos"}
+    }
+    sin_aserrin_ini = {
+        i: 0.15
+        for i, d in enumerate(activos)
+        if d.material.clave in {"aserrin", "cascarilla_arroz", "carton"}
+    }
+    reserva_3_tercios = {
+        i: round(max(0.20, min(0.45, (x_max[i] / max(d.kg, 1.0)) * 0.42)), 2) for i, d in enumerate(activos)
+    }
+    reserva_3_dos = {
+        i: round(max(0.30, min(0.65, (x_max[i] / max(d.kg, 1.0)) * 0.55)), 2) for i, d in enumerate(activos)
+    }
+
+    cap_tercio = max(5.0, max_compostable / 3.0)
+    cap_mitad = max(5.0, max_compostable * 0.52)
+    cap_cuarenta = max(5.0, max_compostable * 0.42)
+
+    estrategias = [
+        (
+            "Plan equilibrado en 3 recetas sucesivas",
+            "Dosifica N y carbono desde la Receta 1 para que las Recetas 2 y 3 aprovechen lo restante.",
+            [
+                ("Receta 1 · Carga equilibrada inicial", cap_tercio, w_base, reserva_3_tercios),
+                ("Receta 2 · Con lo sobrante de la 1", cap_tercio, w_base, reserva_3_dos),
+                ("Receta 3 · Agota lo que sobró de la 1 y 2", total_inicial, w_base, None),
+            ],
+        ),
+        (
+            "Plan con aserrín/secos densos en Receta 1 → hojas en siguientes",
+            "Integra primero aserrín o cascarilla reservando hojas para rescatar el resto después.",
+            [
+                (
+                    "Receta 1 · Integra secos lentos (aserrín/cascarilla)",
+                    cap_cuarenta,
+                    w_fibra_sec,
+                    reserva_aserrin,
+                ),
+                ("Receta 2 · Con las hojas y húmedos que sobraron", cap_cuarenta, w_base, None),
+                ("Receta 3 · Aprovechamiento del sobrante restante", total_inicial, w_base, None),
+            ],
+        ),
+        (
+            "Plan con hojas/poda en Receta 1 → aserrín y resto en siguientes",
+            "Arma primero mezcla con hojas/verdes sin gastar aserrín y lo consume en la Receta 2.",
+            [
+                ("Receta 1 · Hojas y verdes primero", cap_cuarenta, w_hojas_primero, sin_aserrin_ini),
+                ("Receta 2 · Suma el aserrín/cascarilla que sobró", cap_cuarenta, w_fibra_sec, None),
+                ("Receta 3 · Rescate final con lo que aún queda", total_inicial, w_base, None),
+            ],
+        ),
+        (
+            "Plan en 2 pilas grandes consecutivas",
+            "Divide en dos pilas grandes sucesivas: la segunda absorbe todo lo aprovechable restante.",
+            [
+                ("Receta 1 · Primer lote principal", cap_mitad, w_estiercol_fruta, reserva_3_dos),
+                ("Receta 2 · Segundo lote con todo el sobrante", total_inicial, w_base, None),
+            ],
+        ),
+    ]
+
+    planes_ok: list[dict] = []
+    firmas_vistas: list[list[tuple[str, float]]] = []
+    for nombre, descripcion, pasos_pol in estrategias:
+        plan = _simular_secuencia(
+            activos,
+            capacidad_kg,
+            rangos,
+            pasos_pol,
+            preferencias=preferencias,
+            limite_estiercol_frac=limite_estiercol_frac,
+        )
+        if not plan:
+            continue
+        firma = _firma_plan(plan)
+        es_dup = False
+        for fp in firmas_vistas:
+            if len(fp) == len(firma):
+                fmap = dict(fp)
+                cmap = dict(firma)
+                d_tot = sum(abs(fmap.get(k, 0.0) - cmap.get(k, 0.0)) for k in set(fmap) | set(cmap))
+                if d_tot < max(8.0, 0.04 * plan["total_usado_kg"]):
+                    es_dup = True
+        if es_dup and len(planes_ok) >= 1:
+            continue
+        firmas_vistas.append(firma)
+        plan["nombre"] = nombre
+        plan["descripcion"] = descripcion
+        planes_ok.append(plan)
+
+    # Ordenar de mayor a menor % de material aprovechado (menor desperdicio)
+    planes_ok.sort(key=lambda p: (-p["aprovechamiento_total_pct"], p["n_recetas"]))
+    for idx, p in enumerate(planes_ok[:max_planes], start=1):
+        p["id"] = idx
+        p["es_mas_optimo"] = idx == 1
+    return planes_ok[:max_planes]
+
+
 def generar_combinaciones(
     disponibles: list[Disponible],
     capacidad_kg: float,
@@ -1193,9 +1503,18 @@ def generar_combinaciones(
     for i, r in enumerate(recetas_out, start=1):
         r["id"] = i
 
-    diagnostico = [] if recetas_out else _diagnosticar_infactibilidad(activos, rangos)
+    planes = generar_planes_secuenciales(
+        disponibles,
+        capacidad_kg,
+        rangos,
+        max_planes=4,
+        preferencias=preferencias,
+        limite_estiercol_frac=limite_estiercol_frac,
+    )
+    diagnostico = [] if (recetas_out or planes) else _diagnosticar_infactibilidad(activos, rangos)
     return {
         "recetas": recetas_out,
+        "planes": planes,
         "total_disponible_kg": round(total_disponible, 1),
         "capacidad_kg": float(capacidad_kg),
         "diagnostico": diagnostico,
@@ -1265,6 +1584,7 @@ def recomendar_para_uso(
         "dosis_referencia": perfil["dosis_referencia"],
         "notas_especificas": perfil["notas_especificas"],
         "recetas": combo["recetas"],
+        "planes": combo["planes"],
         "receta_principal": principal,
         "diagnostico": combo["diagnostico"],
         "paso_a_paso": pasos,

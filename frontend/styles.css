@@ -148,7 +148,27 @@ summary { cursor: pointer; color: var(--suave); font-weight: 600; }
 .pasos-lista { margin: .5rem 0 0; padding-left: 1.2rem; font-size: .85rem; line-height: 1.5; }
 .pasos-lista li { margin: .35rem 0; }
 
-/* Grid de recetas múltiples */
+/* Lista de planes y cadena secuencial de recetas */
+.planes-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .6rem; margin-top: .5rem; }
+.plan-btn {
+  text-align: left; border: 1px solid var(--borde); border-radius: 10px; padding: .7rem .8rem;
+  background: var(--fondo); cursor: pointer; font: inherit; color: var(--texto);
+  display: flex; flex-direction: column; gap: .25rem;
+}
+.plan-btn:hover { border-color: var(--verde); }
+.plan-btn.activa { background: var(--verde-claro); border: 2px solid var(--verde); }
+.plan-btn-cab { display: flex; justify-content: space-between; align-items: center; gap: .4rem; font-size: .84rem; font-weight: 700; }
+.plan-btn small { font-size: .75rem; color: var(--suave); }
+.cadena-lotes { display: flex; flex-direction: column; gap: .65rem; margin-top: .9rem; }
+.lote-card { border: 1px solid var(--borde); border-left: 4px solid var(--verde); border-radius: 10px; padding: .85rem .95rem; background: #fff; }
+.lote-sobrante {
+  background: var(--fondo); border-radius: 8px; padding: .45rem .65rem; margin-top: .55rem;
+  font-size: .78rem; color: var(--texto); display: flex; justify-content: space-between; flex-wrap: wrap; gap: .3rem;
+}
+.plan-resumen-final {
+  margin-top: .8rem; background: var(--fondo); border: 1px solid var(--borde); border-radius: 10px;
+  padding: .75rem .9rem; font-size: .82rem;
+}
 .combos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(295px, 1fr)); gap: .85rem; margin-top: .6rem; }
 .combo-card {
   border: 1px solid var(--borde); border-radius: 10px; padding: .85rem .95rem; background: var(--fondo);

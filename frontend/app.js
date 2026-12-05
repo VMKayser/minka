@@ -216,37 +216,36 @@ function pintarResultadoMezcla(contenedor, r, rangos, entrantes) {
   );
 }
 
-function pintarTarjetaCombo(receta, esPrincipal, entrantes = new Set()) {
-  const rs = receta.resumen;
+function pintarLoteSecuencial(lote, esUltimo, entrantes = new Set()) {
+  const rs = lote.resumen;
   const max = Math.max(...Object.values(rs.kg), 1);
-  const sobrantes = Object.entries(receta.sobrante_kg || {})
-    .filter(([, v]) => v > 0.4)
+  const sobrantes = Object.entries(lote.sobrante_tras_lote || {})
+    .filter(([, v]) => v >= 0.4)
     .map(([k, v]) => `${nombreCatalogo(k)}: ${fmt(v)} kg`);
 
   return el(
     "article",
-    { class: `combo-card ${esPrincipal ? "principal-combo" : ""}` },
+    { class: "lote-card" },
     el(
       "div",
       { class: "combo-cab" },
-      el("strong", {}, `${receta.id}. ${receta.nombre}`),
+      el("div", {}, el("strong", {}, `${lote.lote_num}. ${lote.titulo}`)),
       el("button", {
         type: "button",
         class: "btn-accion-chica",
-        onclick: () => enviarMezclaALab(rs.kg, receta.nombre),
+        onclick: () => enviarMezclaALab(rs.kg, `Receta ${lote.lote_num} (${fmt(rs.total_kg)} kg)`),
       }, "Simular 3D →")
     ),
     el(
       "div",
-      { class: "combo-badges" },
-      el("span", { class: "estado ok" }, `${fmt(receta.aprovechamiento_stock_pct, 1)} % de tu stock (${fmt(rs.total_kg)} kg)`),
+      { class: "combo-badges", style: "margin-top:.3rem" },
+      el("span", { class: "estado ok" }, `${fmt(rs.total_kg)} kg (${fmt(lote.aprovechamiento_paso_pct, 1)} % del stock inicial)`),
       el("span", { class: "etiqueta" }, `C/N ${fmt(rs.cn, 1)}`),
       el("span", { class: "etiqueta" }, `Hum. ${fmt(rs.humedad_pct, 1)} %`)
     ),
-    el("p", { class: "ayuda", style: "margin:0;font-size:.8rem" }, receta.enfoque),
     el(
       "div",
-      { class: "composicion", style: "margin-top:.3rem" },
+      { class: "composicion", style: "margin-top:.45rem" },
       Object.entries(rs.kg)
         .filter(([, v]) => v > 0)
         .map(([k, v]) =>
@@ -261,18 +260,52 @@ function pintarTarjetaCombo(receta, esPrincipal, entrantes = new Set()) {
     ),
     el(
       "div",
-      { class: "combo-sobrante" },
-      sobrantes.length ? `Sin usar (para otro lote o ajuste): ${sobrantes.join(" · ")}` : "Aprovecha prácticamente todo el lote disponible."
+      { class: "lote-sobrante" },
+      el(
+        "span",
+        {},
+        sobrantes.length
+          ? `${esUltimo ? "Sobrante final después de esta receta" : `Sobra para la Receta ${lote.lote_num + 1}`}: `
+          : "Todo el material compostable quedó aprovechado aquí.",
+        sobrantes.length ? el("b", {}, sobrantes.join(" · ")) : null
+      ),
+      el("span", { class: "ayuda-inline" }, `Restante: ${fmt(lote.total_sobrante_tras_lote_kg)} kg`)
     )
   );
 }
 
-function pintarCombinaciones(res, entrantes) {
-  const caja = $("#combos-contenido");
-  const lista = res.combinaciones || [];
-  if (!lista.length) {
-    const msgs = res.diagnostico_combinaciones?.length
-      ? res.diagnostico_combinaciones
+function pintarPlanElegido(contenedor, plan, entrantes) {
+  const sobraFinal = Object.entries(plan.sobrante_final_kg || {})
+    .filter(([, v]) => v >= 0.4)
+    .map(([k, v]) => `${nombreCatalogo(k)}: ${fmt(v)} kg`);
+  contenedor.replaceChildren(
+    el(
+      "div",
+      { class: "cadena-lotes" },
+      el("p", { class: "ayuda", style: "margin:0" }, plan.descripcion),
+      plan.lotes.map((lote, idx) => pintarLoteSecuencial(lote, idx === plan.lotes.length - 1, entrantes))
+    ),
+    el(
+      "div",
+      { class: "plan-resumen-final" },
+      el(
+        "div",
+        { style: "display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem;margin-bottom:.3rem" },
+        el("strong", {}, `Resumen del plan: ${fmt(plan.total_usado_kg)} de ${fmt(plan.total_inicial_kg)} kg aprovechados (${fmt(plan.aprovechamiento_total_pct, 1)} %) en ${plan.n_recetas} recetas`),
+        el("span", { class: `estado ${plan.total_sobrante_kg < 1 ? "ok" : "no"}` }, plan.total_sobrante_kg < 1 ? "0 kg sin usar" : `Restante: ${fmt(plan.total_sobrante_kg)} kg`)
+      ),
+      sobraFinal.length
+        ? el("p", { class: "ayuda", style: "margin:0 0 .25rem" }, `Saldo no combinado al final: ${sobraFinal.join(" · ")}.`)
+        : null,
+      el("p", { class: "fuente", style: "margin:0" }, plan.nota_sobrante)
+    )
+  );
+}
+
+function pintarPlanesEnContenedor(caja, planes, diagnostico, entrantes, prefijoId) {
+  if (!planes?.length) {
+    const msgs = diagnostico?.length
+      ? diagnostico
       : ["No se encontró una combinación dentro de los rangos C/N y humedad con los materiales actuales."];
     caja.replaceChildren(
       el("p", { class: "aviso", style: "color:var(--alerta)" }, "Con estos materiales todavía no es posible equilibrar la pila:"),
@@ -280,9 +313,36 @@ function pintarCombinaciones(res, entrantes) {
     );
     return;
   }
-  caja.replaceChildren(
-    el("div", { class: "combos-grid" }, lista.map((r, i) => pintarTarjetaCombo(r, i === 0, entrantes)))
+  const detalle = el("div", { id: `${prefijoId}-detalle` });
+  let idxActivo = 0;
+  const botones = planes.map((p, idx) =>
+    el(
+      "button",
+      {
+        type: "button",
+        class: `plan-btn ${idx === 0 ? "activa" : ""}`,
+        onclick: () => {
+          idxActivo = idx;
+          botones.forEach((b, j) => b.classList.toggle("activa", j === idxActivo));
+          pintarPlanElegido(detalle, planes[idxActivo], entrantes);
+        },
+      },
+      el(
+        "div",
+        { class: "plan-btn-cab" },
+        el("span", {}, `Plan ${p.id} · ${fmt(p.aprovechamiento_total_pct, 1)} %`),
+        p.es_mas_optimo ? el("span", { class: "estado ok" }, "Más óptimo") : el("span", { class: "etiqueta" }, `${p.n_recetas} recetas`)
+      ),
+      el("span", { style: "font-size:.8rem;font-weight:600" }, p.nombre),
+      el("small", {}, `${fmt(p.total_usado_kg)} kg usados · sobra ${fmt(p.total_sobrante_kg)} kg`)
+    )
   );
+  pintarPlanElegido(detalle, planes[0], entrantes);
+  caja.replaceChildren(el("div", { class: "planes-lista" }, botones), detalle);
+}
+
+function pintarCombinaciones(res, entrantes) {
+  pintarPlanesEnContenedor($("#combos-contenido"), res.planes || [], res.diagnostico_combinaciones, entrantes, "combos");
 }
 
 async function calcularMezcla(ev) {
@@ -297,7 +357,7 @@ async function calcularMezcla(ev) {
     pintarCombinaciones(res, entrantes);
     const caja = $("#mejora");
     if (res.mejora_kg == null || !res.receta_fija?.cumple || res.receta_fija.aceptado_kg <= 0) {
-      caja.replaceChildren("Sin comparación contra receta fija (necesita verduras, cascarilla y tomate con stock positivo). Revisa abajo las múltiples combinaciones generadas con tus materiales.");
+      caja.replaceChildren("Sin comparación contra receta fija (necesita verduras, cascarilla y tomate con stock positivo). Revisa abajo los planes secuenciales que aprovechan lo sobrante en cada receta.");
       caja.classList.remove("oculto");
     } else if (res.mejora_kg > 0.5) {
       caja.replaceChildren(
@@ -335,6 +395,8 @@ async function calcularPorUso(ev) {
     $("#uso-titulo").textContent = `Para: ${res.titulo}`;
     const entrantes = new Set(datosForm.disponibles.filter((d) => d.entrante).map((d) => d.clave));
     const rObj = res.rangos_objetivo;
+    const planesContenedor = el("div");
+    pintarPlanesEnContenedor(planesContenedor, res.planes || [], res.diagnostico, entrantes, "uso-planes");
 
     $("#uso-contenido").replaceChildren(
       el(
@@ -348,9 +410,7 @@ async function calcularPorUso(ev) {
         el("p", { style: "margin:0 0 .25rem" }, el("b", {}, "Objetivo de pila: "), `C/N ${fmt(rObj.cn_min, 0)}–${fmt(rObj.cn_max, 0)} · Humedad ${fmt(rObj.humedad_min, 0)}–${fmt(rObj.humedad_max, 0)} %`),
         el("p", { style: "margin:0;color:var(--suave)" }, res.dosis_referencia)
       ),
-      res.recetas?.length
-        ? el("div", { class: "combos-grid" }, res.recetas.map((r, i) => pintarTarjetaCombo(r, i === 0, entrantes)))
-        : el("ul", { class: "limitantes" }, (res.diagnostico || []).map((m) => el("li", {}, m))),
+      planesContenedor,
       el("h4", { style: "margin:1rem 0 .3rem;font-size:.9rem" }, "Paso a paso de preparación"),
       el("ol", { class: "pasos-lista" }, res.paso_a_paso.map((p) => el("li", {}, String(p).replace(/^\d+\.\s*/, "")))),
       el("h4", { style: "margin:1rem 0 .3rem;font-size:.9rem" }, "Plan de control recomendado"),

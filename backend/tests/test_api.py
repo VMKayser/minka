@@ -22,6 +22,7 @@ def test_mezcla_demo_mejora_sobre_receta_fija():
     assert r["receta_fija"]["cumple"]
     assert r["mejora_kg"] > 0
     assert len(r["combinaciones"]) >= 1
+    assert len(r["planes"]) >= 1
 
     custom_resp = cliente.post(
         "/api/mezcla/combinaciones",
@@ -113,12 +114,14 @@ def test_flujo_completo_formula_lab_doctor_agricultura_impacto():
     }
     combos = cliente.post("/api/mezcla/combinaciones", json=stock_usuario).json()
     assert len(combos["recetas"]) >= 3
+    assert len(combos["planes"]) >= 2
 
     uso = cliente.post(
         "/api/mezcla/uso",
         json={"uso": "flores en maceta", **stock_usuario},
     ).json()
     assert uso["uso_clave"] == "flores"
+    assert len(uso["planes"]) >= 1
     assert uso["receta_principal"]["resumen"]["cumple"]
     kg = uso["receta_principal"]["resumen"]["kg"]
 
