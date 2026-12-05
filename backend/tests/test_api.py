@@ -26,23 +26,6 @@ def test_material_desconocido_es_error_claro():
     assert "plastico" in r.text
 
 
-def test_sitios_de_santa_cruz():
-    sitios = cliente.get("/api/territorio/sitios").json()["features"]
-    assert len(sitios) == 49
-    tipos = [s["properties"]["tipo"] for s in sitios]
-    assert tipos.count("A") == 4
-    dudosos = {s["properties"]["municipio"] for s in sitios if s["properties"]["coordenada_dudosa"]}
-    assert dudosos == {"Mineros", "Urubichá"}
-
-
-def test_referencia_osm_sin_sitios_fuera_de_alcance():
-    nombres = [
-        f["properties"]["nombre"].lower()
-        for f in cliente.get("/api/territorio/referencia").json()["features"]
-    ]
-    assert not any("normand" in n or "junos" in n for n in nombres)
-
-
 def test_sin_referencia_valida_no_se_atribuye_mejora():
     demo = cliente.get("/api/mezcla/demo").json()
     for receta in (None, {}, {"desconocida": 1}, {"verduras": 1}):
@@ -61,3 +44,20 @@ def test_mejora_compara_solo_entrantes_con_una_base_valida():
     diferencia = resultado["optimizada"]["aceptado_kg"] - base
     assert abs(resultado["mejora_kg"] - diferencia) < 1e-6
     assert abs(resultado["mejora_pct"] - 100 * diferencia / base) < 1e-6
+
+
+def test_sitios_de_santa_cruz():
+    sitios = cliente.get("/api/territorio/sitios").json()["features"]
+    assert len(sitios) == 49
+    tipos = [s["properties"]["tipo"] for s in sitios]
+    assert tipos.count("A") == 4
+    dudosos = {s["properties"]["municipio"] for s in sitios if s["properties"]["coordenada_dudosa"]}
+    assert dudosos == {"Mineros", "Urubichá"}
+
+
+def test_referencia_osm_sin_sitios_fuera_de_alcance():
+    nombres = [
+        f["properties"]["nombre"].lower()
+        for f in cliente.get("/api/territorio/referencia").json()["features"]
+    ]
+    assert not any("normand" in n or "junos" in n for n in nombres)
