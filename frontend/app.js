@@ -46,13 +46,15 @@ async function api(ruta, opciones) {
   return r.json();
 }
 
-<<<<<<< HEAD
+let MATERIALES = [];
+
 const ESTADO = {
   materiales: [],
   matPorClave: {},
+  nombresCustom: {},
   recetaDemo: null,
   ultimaMezcla: null,
-  ultimaRecomendacion: null,
+  ultimoUso: null,
   lab: {
     kg: {},
     balance: null,
@@ -74,19 +76,6 @@ const ESTADO = {
     lotes: {},
   },
 };
-=======
-/* ---------- Pestañas ---------- */
-$$(".pestanas button").forEach((b) =>
-  b.addEventListener("click", () => {
-    $$(".pestanas button").forEach((x) => x.classList.toggle("activa", x === b));
-    $$(".vista").forEach((v) => v.classList.toggle("activa", v.id === `vista-${b.dataset.vista}`));
-    if (b.dataset.vista !== "territorio" && typeof detenerReproduccion === "function") detenerReproduccion();
-    if (b.dataset.vista === "territorio") iniciarTerritorio();
-    if (b.dataset.vista === "conecta") iniciarConecta();
-    if (!location.hash.startsWith(`#${b.dataset.vista}`)) history.replaceState(null, "", `#${b.dataset.vista}`);
-  }),
-);
->>>>>>> b8747e434ad5f505aa05848a1ff8e624c6819c06
 
 function irAPestana(vista) {
   $$(".pestanas button").forEach((b) => {
@@ -96,19 +85,46 @@ function irAPestana(vista) {
   });
   $$(".vista").forEach((v) => v.classList.toggle("activa", v.id === `vista-${vista}`));
   if (vista !== "lab") detenerTimelapse();
+  if (vista !== "territorio" && typeof detenerReproduccion === "function") detenerReproduccion();
   if (vista === "lab") {
     requestAnimationFrame(() => dibujarLab());
   } else if (vista === "territorio") {
     iniciarTerritorio();
+  } else if (vista === "conecta") {
+    iniciarConecta();
   } else if (vista === "impacto") {
     actualizarEscenarioImpacto();
   }
+  if (!location.hash.startsWith(`#${vista}`)) history.replaceState(null, "", `#${vista}`);
 }
 
 $$(".pestanas button").forEach((b) => b.addEventListener("click", () => irAPestana(b.dataset.vista)));
 
 /* ==================== 1. MEZCLA (BIO FORMULA) ==================== */
-function filaMaterial({ clave, kg, entrante }) {
+let customCounter = 0;
+const nombreCatalogo = (clave) => ESTADO.matPorClave[clave]?.nombre || ESTADO.nombresCustom[clave] || clave;
+
+function filaMaterial({ clave, kg, entrante, personalizado = false, nombre = "", n_pct = 1.5, cn = 25, humedad_pct = 55 }) {
+  if (personalizado) {
+    customCounter += 1;
+    const cClave = `custom_${customCounter}`;
+    const cBox = el(
+      "div",
+      { class: "custom-box" },
+      el("label", { class: "full" }, "Material (ingresado)", el("input", { type: "text", class: "custom-nombre", value: nombre || "Material local", placeholder: "Ej: borra, rastrojo..." })),
+      el("label", {}, "% N", el("input", { type: "number", class: "custom-n", min: "0", max: "20", step: "0.1", value: n_pct })),
+      el("label", {}, "C/N", el("input", { type: "number", class: "custom-cn", min: "0", max: "1000", step: "1", value: cn })),
+      el("label", {}, "Hum %", el("input", { type: "number", class: "custom-hum", min: "0", max: "95", step: "1", value: humedad_pct }))
+    );
+    return el(
+      "tr",
+      { "data-custom": cClave },
+      el("td", {}, cBox),
+      el("td", {}, el("input", { type: "number", class: "kg", min: "0", step: "50", value: kg })),
+      el("td", {}, el("input", { type: "checkbox", class: "ent", ...(entrante ? { checked: "" } : {}) })),
+      el("td", {}, el("button", { type: "button", class: "quitar", title: "Quitar", onclick: (e) => e.target.closest("tr").remove() }, "×"))
+    );
+  }
   const select = el(
     "select",
     { class: "mat" },
@@ -126,13 +142,30 @@ function filaMaterial({ clave, kg, entrante }) {
 }
 
 function leerFormularioMezcla() {
-  const disponibles = $$("#filas tr").map((tr) => ({
-    clave: $(".mat", tr).value,
-    kg: Number($(".kg", tr).value) || 0,
-    entrante: $(".ent", tr).checked,
-  }));
+  ESTADO.nombresCustom = {};
+  const disponibles = $$("#filas tr").map((tr) => {
+    const customId = tr.getAttribute("data-custom");
+    if (customId) {
+      const nom = ($(".custom-nombre", tr).value || "Material local").trim();
+      ESTADO.nombresCustom[customId] = `${nom} (ingresado)`;
+      return {
+        clave: customId,
+        kg: Number($(".kg", tr).value) || 0,
+        entrante: $(".ent", tr).checked,
+        nombre: nom,
+        n_pct: Number($(".custom-n", tr).value) || 0,
+        cn: Number($(".custom-cn", tr).value) || 0,
+        humedad_pct: Number($(".custom-hum", tr).value) || 0,
+      };
+    }
+    return {
+      clave: $(".mat", tr).value,
+      kg: Number($(".kg", tr).value) || 0,
+      entrante: $(".ent", tr).checked,
+    };
+  });
   const rangos = Object.fromEntries(["cn_min", "cn_max", "humedad_min", "humedad_max"].map((k) => [k, Number($(`#${k}`).value)]));
-  return { disponibles, capacidad_kg: Number($("#capacidad").value), rangos, receta: ESTADO.recetaDemo };
+  return { disponibles, capacidad_kg: Number($("#capacidad").value) || 7000, rangos, receta: ESTADO.recetaDemo };
 }
 
 function medidor(nombre, valor, min, max, escalaMax, unidad = "") {
@@ -173,13 +206,82 @@ function pintarResultadoMezcla(contenedor, r, rangos, entrantes) {
           el(
             "div",
             { class: "item" },
-            el("span", {}, ESTADO.matPorClave[clave]?.nombre || clave),
+            el("span", {}, nombreCatalogo(clave)),
             el("div", { class: `bar ${entrantes.has(clave) ? "entrante" : ""}`, style: `width:${(kg / max) * 100}%` }),
             el("span", { class: "kg" }, `${fmt(kg)} kg (${fmt((100 * kg) / total, 0)}%)`)
           )
         )
     ),
     r.limitantes?.length ? el("ul", { class: "limitantes" }, r.limitantes.map((t) => el("li", {}, t))) : ""
+  );
+}
+
+function pintarTarjetaCombo(receta, esPrincipal, entrantes = new Set()) {
+  const rs = receta.resumen;
+  const max = Math.max(...Object.values(rs.kg), 1);
+  const sobrantes = Object.entries(receta.sobrante_kg || {})
+    .filter(([, v]) => v > 0.4)
+    .map(([k, v]) => `${nombreCatalogo(k)}: ${fmt(v)} kg`);
+
+  return el(
+    "article",
+    { class: `combo-card ${esPrincipal ? "principal-combo" : ""}` },
+    el(
+      "div",
+      { class: "combo-cab" },
+      el("strong", {}, `${receta.id}. ${receta.nombre}`),
+      el("button", {
+        type: "button",
+        class: "btn-accion-chica",
+        onclick: () => enviarMezclaALab(rs.kg, receta.nombre),
+      }, "Simular 3D →")
+    ),
+    el(
+      "div",
+      { class: "combo-badges" },
+      el("span", { class: "estado ok" }, `${fmt(receta.aprovechamiento_stock_pct, 1)} % de tu stock (${fmt(rs.total_kg)} kg)`),
+      el("span", { class: "etiqueta" }, `C/N ${fmt(rs.cn, 1)}`),
+      el("span", { class: "etiqueta" }, `Hum. ${fmt(rs.humedad_pct, 1)} %`)
+    ),
+    el("p", { class: "ayuda", style: "margin:0;font-size:.8rem" }, receta.enfoque),
+    el(
+      "div",
+      { class: "composicion", style: "margin-top:.3rem" },
+      Object.entries(rs.kg)
+        .filter(([, v]) => v > 0)
+        .map(([k, v]) =>
+          el(
+            "div",
+            { class: "item" },
+            el("span", {}, nombreCatalogo(k)),
+            el("div", { class: `bar ${entrantes.has(k) ? "entrante" : ""}`, style: `width:${(v / max) * 100}%` }),
+            el("span", { class: "kg" }, `${fmt(v)} kg (${fmt(rs.porcentajes[k], 1)}%)`)
+          )
+        )
+    ),
+    el(
+      "div",
+      { class: "combo-sobrante" },
+      sobrantes.length ? `Sin usar (para otro lote o ajuste): ${sobrantes.join(" · ")}` : "Aprovecha prácticamente todo el lote disponible."
+    )
+  );
+}
+
+function pintarCombinaciones(res, entrantes) {
+  const caja = $("#combos-contenido");
+  const lista = res.combinaciones || [];
+  if (!lista.length) {
+    const msgs = res.diagnostico_combinaciones?.length
+      ? res.diagnostico_combinaciones
+      : ["No se encontró una combinación dentro de los rangos C/N y humedad con los materiales actuales."];
+    caja.replaceChildren(
+      el("p", { class: "aviso", style: "color:var(--alerta)" }, "Con estos materiales todavía no es posible equilibrar la pila:"),
+      el("ul", { class: "limitantes" }, msgs.map((m) => el("li", {}, m)))
+    );
+    return;
+  }
+  caja.replaceChildren(
+    el("div", { class: "combos-grid" }, lista.map((r, i) => pintarTarjetaCombo(r, i === 0, entrantes)))
   );
 }
 
@@ -192,67 +294,66 @@ async function calcularMezcla(ev) {
     const entrantes = new Set(datos.disponibles.filter((d) => d.entrante).map((d) => d.clave));
     pintarResultadoMezcla($("#tarjeta-fija .contenido"), res.receta_fija, res.rangos, entrantes);
     pintarResultadoMezcla($("#tarjeta-opt .contenido"), res.optimizada, res.rangos, entrantes);
+    pintarCombinaciones(res, entrantes);
     const caja = $("#mejora");
     if (res.mejora_kg == null || !res.receta_fija?.cumple || res.receta_fija.aceptado_kg <= 0) {
-      caja.replaceChildren("Sin comparación. Hace falta una receta fija válida con cantidad positiva.");
+      caja.replaceChildren("Sin comparación contra receta fija (necesita verduras, cascarilla y tomate con stock positivo). Revisa abajo las múltiples combinaciones generadas con tus materiales.");
       caja.classList.remove("oculto");
     } else if (res.mejora_kg > 0.5) {
       caja.replaceChildren(
         el("b", {}, `+${fmt(res.mejora_kg)} kg`),
-<<<<<<< HEAD
         res.mejora_pct != null ? ` (+${fmt(res.mejora_pct)} %)` : "",
         " más de residuo aceptado hoy frente a la receta fija, sin salir de los rangos MMAyA."
-=======
-        " más que la receta fija con los mismos materiales, sin salir de los rangos de la guía.",
->>>>>>> b8747e434ad5f505aa05848a1ff8e624c6819c06
       );
       caja.classList.remove("oculto");
     } else {
       caja.classList.add("oculto");
     }
+    if (ESTADO.ultimoUso) await calcularPorUso();
   } catch (e) {
     avisar(e.message);
   }
 }
 
-async function recomendarCombinacion(ev) {
+async function calcularPorUso(ev) {
   ev?.preventDefault();
-  const tipo = $("#rec-tipo").value;
-  const peso_entrante_kg = Number($("#rec-kg").value) || 1000;
-  const capacidad_kg = Number($("#capacidad").value) || 7000;
+  const textoLibre = $("#uso-texto").value.trim();
+  const uso = textoLibre || $("#uso-cultivo").value;
+  const datosForm = leerFormularioMezcla();
   try {
-    const rec = await api("/api/mezcla/recomendar", {
+    const res = await api("/api/mezcla/uso", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ tipo, peso_entrante_kg, capacidad_kg }),
+      body: JSON.stringify({
+        uso,
+        disponibles: datosForm.disponibles,
+        capacidad_kg: datosForm.capacidad_kg,
+      }),
     });
-    ESTADO.ultimaRecomendacion = rec;
-    $("#tarjeta-recomendacion").classList.remove("oculto");
-    $("#rec-titulo").textContent = rec.titulo;
-    const r = rec.resumen;
-    const max = Math.max(...Object.values(r.kg), 1);
+    ESTADO.ultimoUso = res;
+    $("#tarjeta-uso").classList.remove("oculto");
+    $("#uso-titulo").textContent = `Para: ${res.titulo}`;
+    const entrantes = new Set(datosForm.disponibles.filter((d) => d.entrante).map((d) => d.clave));
+    const rObj = res.rangos_objetivo;
 
-    $("#rec-contenido").replaceChildren(
-      el("div", { class: "cifra" }, fmt(r.total_kg), " ", el("small", {}, `kg mezcla total (C/N ${fmt(r.cn, 1)} · Humedad ${fmt(r.humedad_pct, 1)} %)`)),
-      el("p", { class: "ayuda", style: "margin-top:.5rem" }, rec.por_que_juntos),
+    $("#uso-contenido").replaceChildren(
       el(
         "div",
-        { class: "composicion" },
-        Object.entries(r.kg)
-          .filter(([, v]) => v > 0)
-          .map(([k, v]) =>
-            el(
-              "div",
-              { class: "item" },
-              el("span", {}, ESTADO.matPorClave[k]?.nombre || k),
-              el("div", { class: "bar entrante", style: `width:${(v / max) * 100}%` }),
-              el("span", { class: "kg" }, `${fmt(v)} kg (${fmt(r.porcentajes[k], 1)}%)`)
-            )
-          )
+        { class: "uso-info-box" },
+        res.nota_mapeo ? el("p", { style: "margin:0 0 .35rem;font-weight:600" }, res.nota_mapeo) : null,
+        res.uso_fallback_rangos_generales
+          ? el("p", { style: "margin:0 0 .35rem;color:var(--alerta)" }, "Con tus materiales actuales no se cumple el sub-rango estricto de este cultivo; se aplicaron los rangos generales MMAyA (20–30 C/N).")
+          : null,
+        el("p", { style: "margin:0 0 .35rem" }, el("b", {}, "¿Cambia la composta? "), res.si_cambia_por_planta),
+        el("p", { style: "margin:0 0 .25rem" }, el("b", {}, "Objetivo de pila: "), `C/N ${fmt(rObj.cn_min, 0)}–${fmt(rObj.cn_max, 0)} · Humedad ${fmt(rObj.humedad_min, 0)}–${fmt(rObj.humedad_max, 0)} %`),
+        el("p", { style: "margin:0;color:var(--suave)" }, res.dosis_referencia)
       ),
-      el("h4", { style: "margin:.9rem 0 .3rem;font-size:.9rem" }, "Paso a paso de preparación"),
-      el("ol", { class: "pasos-lista" }, rec.paso_a_paso.map((p) => el("li", {}, p))),
-      el("h4", { style: "margin:.9rem 0 .3rem;font-size:.9rem" }, "Plan de control recomendado"),
+      res.recetas?.length
+        ? el("div", { class: "combos-grid" }, res.recetas.map((r, i) => pintarTarjetaCombo(r, i === 0, entrantes)))
+        : el("ul", { class: "limitantes" }, (res.diagnostico || []).map((m) => el("li", {}, m))),
+      el("h4", { style: "margin:1rem 0 .3rem;font-size:.9rem" }, "Paso a paso de preparación"),
+      el("ol", { class: "pasos-lista" }, res.paso_a_paso.map((p) => el("li", {}, String(p).replace(/^\d+\.\s*/, "")))),
+      el("h4", { style: "margin:1rem 0 .3rem;font-size:.9rem" }, "Plan de control recomendado"),
       el(
         "div",
         { class: "tabla-scroll" },
@@ -263,7 +364,7 @@ async function recomendarCombinacion(ev) {
           el(
             "tbody",
             {},
-            rec.plan_control.map((c) =>
+            res.plan_control.map((c) =>
               el("tr", {}, el("td", {}, c.etapa), el("td", {}, c.frecuencia), el("td", {}, c.variables), el("td", {}, c.criterio_ok))
             )
           )
@@ -275,11 +376,14 @@ async function recomendarCombinacion(ev) {
   }
 }
 
-<<<<<<< HEAD
 async function enviarMezclaALab(kgMap, etiqueta) {
   ESTADO.lab.kg = {};
+  let omitidos = 0;
   ESTADO.materiales.forEach((m) => {
     ESTADO.lab.kg[m.clave] = Number(kgMap[m.clave] || 0);
+  });
+  Object.keys(kgMap).forEach((k) => {
+    if (!ESTADO.matPorClave[k] && Number(kgMap[k]) > 0) omitidos += 1;
   });
   ESTADO.lab.modo = "simulacion";
   $("#lab-modo").value = "simulacion";
@@ -289,42 +393,39 @@ async function enviarMezclaALab(kgMap, etiqueta) {
   pintarIntervencionesLab();
   irAPestana("lab");
   await ejecutarSimulacionLab();
-  avisar(`${etiqueta} cargada en Lab 3D`, true);
+  if (omitidos > 0) {
+    avisar(`${etiqueta} cargada en Lab 3D (se omitieron ${omitidos} materiales personalizados sin cinética calibrada).`, true);
+  } else {
+    avisar(`${etiqueta} cargada en Lab 3D`, true);
+  }
 }
 
 async function iniciarMezcla() {
-  ESTADO.materiales = await api("/api/materiales");
-  ESTADO.matPorClave = Object.fromEntries(ESTADO.materiales.map((m) => [m.clave, m]));
+  MATERIALES = await api("/api/materiales");
+  ESTADO.materiales = MATERIALES;
+  ESTADO.matPorClave = Object.fromEntries(MATERIALES.map((m) => [m.clave, m]));
   const demo = await api("/api/mezcla/demo");
   ESTADO.recetaDemo = demo.receta;
   $("#capacidad").value = demo.capacidad_kg;
   $("#filas").replaceChildren(...demo.disponibles.map(filaMaterial));
   $("#agregar").addEventListener("click", () => $("#filas").append(filaMaterial({ clave: ESTADO.materiales[0].clave, kg: 0, entrante: false })));
+  $("#agregar-custom").addEventListener("click", () => $("#filas").append(filaMaterial({ personalizado: true, kg: 100, entrante: false })));
   $("#form-mezcla").addEventListener("submit", calcularMezcla);
-  $("#form-recomendar").addEventListener("submit", recomendarCombinacion);
+  $("#form-uso").addEventListener("submit", calcularPorUso);
 
   $("#btn-opt-a-lab").addEventListener("click", () => {
     if (ESTADO.ultimaMezcla?.respuesta?.optimizada?.kg) {
       enviarMezclaALab(ESTADO.ultimaMezcla.respuesta.optimizada.kg, "Mezcla optimizada");
     }
   });
-  $("#btn-rec-a-lab").addEventListener("click", () => {
-    if (ESTADO.ultimaRecomendacion?.resumen?.kg) {
-      enviarMezclaALab(ESTADO.ultimaRecomendacion.resumen.kg, ESTADO.ultimaRecomendacion.titulo);
+  $("#btn-uso-a-lab").addEventListener("click", () => {
+    if (ESTADO.ultimoUso?.receta_principal?.resumen?.kg) {
+      enviarMezclaALab(ESTADO.ultimoUso.receta_principal.resumen.kg, ESTADO.ultimoUso.titulo);
     }
-  });
-  $("#btn-rec-cargar").addEventListener("click", () => {
-    if (!ESTADO.ultimaRecomendacion) return;
-    const kg = ESTADO.ultimaRecomendacion.resumen.kg;
-    const filas = Object.entries(kg)
-      .filter(([, v]) => v > 0)
-      .map(([k, v]) => filaMaterial({ clave: k, kg: v, entrante: ["verduras", "fruta", "poda_verde", "pasto"].includes(k) }));
-    $("#filas").replaceChildren(...filas);
-    calcularMezcla();
-    avisar("Combinación cargada en la tabla principal", true);
   });
 
   await calcularMezcla();
+  await calcularPorUso();
   if (ESTADO.ultimaMezcla?.respuesta?.optimizada?.kg) {
     ESTADO.materiales.forEach((m) => {
       ESTADO.lab.kg[m.clave] = Number(ESTADO.ultimaMezcla.respuesta.optimizada.kg[m.clave] || 0);
@@ -796,7 +897,7 @@ async function iniciarDoctor() {
   );
 
   const [ctrl, evalRes] = await Promise.all([api("/api/doctor/control"), api("/api/doctor/evaluacion")]);
-  $("#doc-plan-control").replaceChildren(...ctrl.pasos.map((p) => el("li", {}, p)));
+  $("#doc-plan-control").replaceChildren(...ctrl.pasos.map((p) => el("li", {}, String(p).replace(/^\d+\.\s*/, ""))));
   $("#doc-eval-box").replaceChildren(
     el("p", { class: "ayuda" }, `Exactitud sobre ${evalRes.n_casos} casos verificados: Doctor RAG ${evalRes.exactitud_doctor_pct} % vs Reglas simples ${evalRes.exactitud_baseline_pct} % (abstenciones correctas ${evalRes.abstenciones_correctas}).`),
     el(
@@ -940,15 +1041,7 @@ function pintarHistorialDoctor() {
   );
 }
 
-/* ==================== 4. TERRITORIO (BOTADEROS) ==================== */
-const BASES = {
-  satelite: { tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"], attribution: "Imagen © Esri, Maxar, Earthstar Geographics", maxzoom: 19 },
-  calles: { tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], attribution: "© OpenStreetMap contributors", maxzoom: 19 },
-};
-let mapa = null, SITIOS = [], EVALUACION = null, CRECIMIENTO = { sitios: {} }, filtro = "todos";
-const urlEditor = (lat, lon) => `https://www.openstreetmap.org/edit?editor=id#background=EsriWorldImagery&map=17.00/${lat.toFixed(5)}/${lon.toFixed(5)}`;
-=======
-/* ---------- Territorio ---------- */
+/* ==================== 4. TERRITORIO (BOTADEROS + DIBUJAR) ==================== */
 // Esri no tiene más detalle que z17 en gran parte de Santa Cruz: desde ahí se amplía la última imagen disponible.
 const BASES = {
   satelite: {
@@ -989,7 +1082,6 @@ const urlEditor = (lat, lon) =>
 const capa = (v) => ["==", ["get", "capa"], v];
 const delSitio = (id) => ["==", ["get", "sitio_id"], id];
 const fechaCorta = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-BO", { day: "numeric", month: "short" });
->>>>>>> b8747e434ad5f505aa05848a1ff8e624c6819c06
 
 function s(tag, attrs = {}, ...hijos) {
   const e = document.createElementNS(NS, tag);
@@ -1020,42 +1112,6 @@ function textoCambio(r) {
 function grafico(serie, { W = 320, H = 130, grande = true, activo = null, alElegir = null } = {}) {
   const anios = Object.keys(serie).map(Number).sort((a, b) => a - b);
   const vals = anios.map((a) => serie[a]);
-<<<<<<< HEAD
-  const max = Math.max(...vals, 0.5);
-  const W = 220, H = 64, px = (i) => 18 + (i / (anios.length - 1)) * (W - 36), py = (v) => H - 16 - (v / max) * (H - 28);
-  const ns = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(ns, "svg");
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  svg.setAttribute("class", "serie");
-  const linea = document.createElementNS(ns, "polyline");
-  linea.setAttribute("points", vals.map((v, i) => `${px(i)},${py(v)}`).join(" "));
-  svg.append(linea);
-  vals.forEach((v, i) => {
-    const c = document.createElementNS(ns, "circle");
-    c.setAttribute("cx", px(i)); c.setAttribute("cy", py(v)); c.setAttribute("r", 2.8);
-    const t = document.createElementNS(ns, "text");
-    t.setAttribute("x", px(i)); t.setAttribute("y", H - 3); t.textContent = String(anios[i]).slice(2);
-    const tv = document.createElementNS(ns, "text");
-    tv.setAttribute("x", px(i)); tv.setAttribute("y", py(v) - 5); tv.textContent = fmt(v, 1);
-    svg.append(c, t, tv);
-  });
-  return svg;
-}
-
-function popupSitio(p, lat, lon) {
-  const ev = EVALUACION?.por_sitio?.find((f) => f.sitio_id === p.id);
-  const cre = CRECIMIENTO.sitios[p.id];
-  return el(
-    "div",
-    { class: "popup" },
-    el("h4", {}, p.municipio),
-    el("p", {}, `Tipo ${p.tipo} · ${fmt(p.poblacion)} habitantes`),
-    ev ? el("div", { class: "eval-sitio" }, el("div", {}, `Referencia: ${fmt(ev.area_ref_ha, 1)} ha`), el("div", {}, `IA (RF): ${fmt(ev.area_rf_ha, 1)} ha · IoU ${fmt(ev.iou_rf, 2)}`), el("div", {}, `Umbral sin IA: ${fmt(ev.area_umbral_ha, 1)} ha · IoU ${fmt(ev.iou_umbral, 2)}`)) : null,
-    cre ? el("div", { class: "serie-caja" }, el("div", { class: "serie-titulo" }, "Área estimada por IA (ha), época seca"), serieSvg(cre.area_ha_por_anio)) : null,
-    p.coordenada_dudosa ? el("p", { class: "aviso" }, "⚠ Coordenada por revisar: casi igual a la de otro sitio.") : null,
-    p.osm ? el("p", {}, "Ya tiene contorno en OpenStreetMap.") : el("p", {}, "Sin contorno todavía."),
-    el("a", { class: "boton", href: urlEditor(lat, lon), target: "_blank", rel: "noopener" }, "Dibujar en OpenStreetMap ↗")
-=======
   const max = Math.max(...vals, 1);
   const m = grande ? { l: 22, r: 22, t: 22, b: 22 } : { l: 2, r: 2, t: 3, b: 3 };
   const x = (i) => m.l + (anios.length === 1 ? 0.5 : i / (anios.length - 1)) * (W - m.l - m.r);
@@ -1070,7 +1126,6 @@ function popupSitio(p, lat, lon) {
   g.append(
     s("polygon", { class: "area", points: `${x(0)},${H - m.b} ${pts} ${x(vals.length - 1)},${H - m.b}` }),
     s("polyline", { class: "trazo", points: pts }),
->>>>>>> b8747e434ad5f505aa05848a1ff8e624c6819c06
   );
   if (!grande) return g;
   g.append(s("line", { class: "base", x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b }));
@@ -1097,29 +1152,6 @@ function popupSitio(p, lat, lon) {
   return g;
 }
 
-<<<<<<< HEAD
-function abrirSitio(f) {
-  if (!mapa || typeof maplibregl === "undefined") return;
-  const [lon, lat] = f.geometry.coordinates;
-  mapa.flyTo({ center: [lon, lat], zoom: 15.5, speed: 1.6 });
-  new maplibregl.Popup({ offset: 10 }).setLngLat([lon, lat]).setDOMContent(popupSitio(f.properties, lat, lon)).addTo(mapa);
-}
-
-function pintarListaTerritorio() {
-  const visibles = SITIOS.filter((f) => filtro === "todos" || f.properties.tipo === filtro || (filtro === "revisar" && f.properties.coordenada_dudosa));
-  const conOsm = SITIOS.filter((f) => f.properties.osm).length;
-  $("#resumen").textContent = `${visibles.length} sitios · ${conOsm} con contorno en OSM · ${SITIOS.length - conOsm} por dibujar`;
-  $("#sitios").replaceChildren(
-    ...visibles.map((f) => {
-      const p = f.properties;
-      return el(
-        "li",
-        { onclick: () => abrirSitio(f) },
-        el("div", {}, el("div", {}, p.municipio), el("div", { class: "meta" }, `${fmt(p.poblacion)} hab.`)),
-        el("div", {}, p.coordenada_dudosa ? el("span", { class: "chip dudosa" }, "revisar") : null, p.osm ? el("span", { class: "chip osm" }, "OSM") : null, " ", el("span", { class: "chip" }, `Tipo ${p.tipo}`))
-      );
-    })
-=======
 /* Vista general */
 
 function kpi(valor, texto) {
@@ -1136,65 +1168,10 @@ function pintarKpis() {
     kpi(fmt(SITIOS.length), "botaderos en el inventario"),
     kpi(`${fmt(total)} ha`, `área estimada en ${a1}`),
     kpi(fmt(crecen), `crecieron 0,5 ha o más desde ${a0}`),
->>>>>>> b8747e434ad5f505aa05848a1ff8e624c6819c06
   );
   $("#kpis-nota").textContent = `Estimado por IA sobre Sentinel-2, por validar con el técnico. ${porRevisar} sitios quedan fuera de las cifras porque su estimación no pasó los controles (filtro «Por revisar»).`;
 }
 
-<<<<<<< HEAD
-function cercaDePoligono(lon, lat, poligonos) {
-  return poligonos.some((p) =>
-    p.geometry.coordinates[0].some(([x, y]) => Math.hypot((x - lon) * Math.cos((lat * Math.PI) / 180), y - lat) < 0.027)
-  );
-}
-
-async function iniciarTerritorio() {
-  if (mapa) { mapa.resize(); return; }
-  const [sitios, referencia, contornos, evaluacion, crecimiento] = await Promise.all([
-    api("/api/territorio/sitios"),
-    api("/api/territorio/referencia"),
-    api("/api/territorio/contornos"),
-    api("/api/territorio/evaluacion"),
-    api("/api/territorio/crecimiento"),
-  ]);
-  EVALUACION = evaluacion.resumen ? evaluacion : null;
-  CRECIMIENTO = crecimiento;
-  const cajaEv = $("#evaluacion");
-  if (!EVALUACION) {
-    cajaEv.replaceChildren(el("p", { class: "ayuda" }, "Todavía no hay evaluación: correr scripts/evaluar_territorio.py."));
-  } else {
-    const r = EVALUACION.resumen;
-    cajaEv.replaceChildren(
-      el("h3", {}, "IA frente a umbral sin IA"),
-      el("table", { class: "tabla-eval" },
-        el("thead", {}, el("tr", {}, el("th", {}, ""), el("th", {}, "Umbral"), el("th", {}, "IA (RF)"))),
-        el("tbody", {},
-          el("tr", {}, el("td", {}, "IoU mediana"), el("td", {}, fmt(r.iou_mediana_umbral, 2)), el("td", { class: "mejor" }, fmt(r.iou_mediana_rf, 2))),
-          el("tr", {}, el("td", {}, "Error de área"), el("td", {}, `${fmt(r.error_area_mediano_pct_umbral)} %`), el("td", { class: "mejor" }, `${fmt(r.error_area_mediano_pct_rf)} %`))
-        )
-      ),
-      el("p", { class: "ayuda" }, `${r.n_sitios} sitios con contorno de referencia, dejando uno fuera cada vez. La IA gana en ${r.sitios_donde_gana_rf}. ${r.nota}`)
-    );
-  }
-
-  for (const f of sitios.features) {
-    const [lon, lat] = f.geometry.coordinates;
-    f.properties.osm = cercaDePoligono(lon, lat, referencia.features);
-  }
-  const orden = { A: 0, B: 1, C: 2, R: 3 };
-  SITIOS = sitios.features.sort((a, b) => orden[a.properties.tipo] - orden[b.properties.tipo] || b.properties.poblacion - a.properties.poblacion);
-  $("#filtros").replaceChildren(
-    ...[["todos", "Todos"], ["A", "Tipo A"], ["B", "Tipo B"], ["C", "Tipo C"], ["R", "Tipo R"], ["revisar", "Por revisar"]].map(([v, t]) =>
-      el("button", {
-        class: v === filtro ? "activa" : "",
-        onclick: (e) => {
-          filtro = v;
-          $$("#filtros button").forEach((b) => b.classList.toggle("activa", b === e.currentTarget));
-          pintarListaTerritorio();
-        },
-      }, t)
-    )
-=======
 function pintarEvaluacion() {
   const caja = $("#evaluacion");
   if (!EVALUACION) {
@@ -1275,20 +1252,9 @@ function itemSitio(f) {
         r ? el("small", { class: sube ? "sube" : "" }, `${sube ? "▲ +" : baja ? "▼ −" : "= "}${fmt(Math.abs(r.cambio), 1)} ha`) : null,
       ),
     ),
->>>>>>> b8747e434ad5f505aa05848a1ff8e624c6819c06
   );
 }
 
-<<<<<<< HEAD
-  if (typeof maplibregl === "undefined") {
-    pintarListaTerritorio();
-    avisar("MapLibre no está disponible sin conexión; mostrando lista de sitios.");
-    return;
-  }
-
-  mapa = new maplibregl.Map({
-    container: "mapa", center: [-62.6, -17.4], zoom: 6.3,
-=======
 function pintarLista() {
   const lista = visibles();
   $("#conteo").textContent = `${lista.length} de ${SITIOS.length} botaderos`;
@@ -1517,12 +1483,16 @@ function cercaDePoligono(lon, lat, poligonos) {
 }
 
 function crearMapa(referencia, contornos) {
+  if (typeof maplibregl === "undefined") {
+    mapaListo = Promise.resolve();
+    avisar("MapLibre no está disponible sin conexión; mostrando lista de sitios.");
+    return;
+  }
   mapa = new maplibregl.Map({
     container: "mapa",
     ...VISTA_INICIAL,
     maxZoom: 18,
     attributionControl: { compact: true },
->>>>>>> b8747e434ad5f505aa05848a1ff8e624c6819c06
     style: {
       version: 8,
       sources: { satelite: { type: "raster", tileSize: 256, ...BASES.satelite }, calles: { type: "raster", tileSize: 256, ...BASES.calles } },
@@ -1530,37 +1500,6 @@ function crearMapa(referencia, contornos) {
     },
   });
   mapa.on("error", (e) => avisar(`Mapa: ${e.error?.message || e.error}`));
-<<<<<<< HEAD
-  mapa.addControl(new maplibregl.NavigationControl(), "top-right");
-  mapa.addControl(new maplibregl.ScaleControl({ unit: "metric" }));
-  mapa.on("load", () => {
-    mapa.addSource("referencia", { type: "geojson", data: referencia, attribution: "Contornos © OpenStreetMap (ODbL)" });
-    mapa.addLayer({ id: "ref-relleno", type: "fill", source: "referencia", paint: { "fill-color": "#ff8c00", "fill-opacity": 0.35 } });
-    mapa.addLayer({ id: "ref-borde", type: "line", source: "referencia", paint: { "line-color": "#ff8c00", "line-width": 2 } });
-    mapa.addSource("contornos", { type: "geojson", data: contornos });
-    const capa = (v) => ["==", ["get", "capa"], v];
-    mapa.addLayer({ id: "c-estimado", type: "line", source: "contornos", filter: capa("estimado"), paint: { "line-color": "#c9a6ff", "line-width": 1.8, "line-dasharray": [2, 1.5] } });
-    mapa.addLayer({ id: "c-umbral", type: "line", source: "contornos", filter: capa("umbral"), paint: { "line-color": "#f2f2f2", "line-width": 1.6, "line-dasharray": [1, 1.2] } });
-    mapa.addLayer({ id: "c-rf-relleno", type: "fill", source: "contornos", filter: capa("rf"), paint: { "fill-color": "#9b59ff", "fill-opacity": 0.25 } });
-    mapa.addLayer({ id: "c-rf", type: "line", source: "contornos", filter: capa("rf"), paint: { "line-color": "#9b59ff", "line-width": 2.2 } });
-    mapa.addLayer({ id: "c-ref", type: "line", source: "contornos", filter: capa("referencia"), paint: { "line-color": "#ff8c00", "line-width": 2.4 } });
-    mapa.addSource("sitios", { type: "geojson", data: { type: "FeatureCollection", features: SITIOS } });
-    mapa.addLayer({
-      id: "sitios", type: "circle", source: "sitios",
-      paint: {
-        "circle-radius": ["match", ["get", "tipo"], "A", 9, "B", 7, "C", 5.5, 4.5],
-        "circle-color": ["match", ["get", "tipo"], "A", "#4b1d6b", "B", "#7a4fa3", "C", "#ab8fd0", "#d9cdee"],
-        "circle-stroke-color": ["case", ["==", ["get", "coordenada_dudosa"], true], "#b4541a", "#ffffff"],
-        "circle-stroke-width": ["case", ["==", ["get", "coordenada_dudosa"], true], 3, 2],
-      },
-    });
-    mapa.on("click", "sitios", (e) => abrirSitio(e.features[0]));
-    mapa.on("mouseenter", "sitios", () => (mapa.getCanvas().style.cursor = "pointer"));
-    mapa.on("mouseleave", "sitios", () => (mapa.getCanvas().style.cursor = ""));
-    pintarListaTerritorio();
-    mapa.resize();
-  });
-=======
   mapa.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), "top-right");
   mapa.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-right");
 
@@ -1633,15 +1572,12 @@ function crearMapa(referencia, contornos) {
     }),
   );
 
->>>>>>> b8747e434ad5f505aa05848a1ff8e624c6819c06
   $$(".capas button").forEach((b) =>
     b.addEventListener("click", () => {
       $$(".capas button").forEach((x) => x.classList.toggle("activa", x === b));
       for (const id of Object.keys(BASES)) mapa.setLayoutProperty(id, "visibility", id === b.dataset.base ? "visible" : "none");
     })
   );
-<<<<<<< HEAD
-  pintarListaTerritorio();
 }
 
 /* ==================== 5. AGRICULTURA (BIO TERRA) ==================== */
@@ -1809,15 +1745,6 @@ async function iniciarImpacto() {
   });
 }
 
-/* ==================== ARRANQUE ==================== */
-(async () => {
-  await iniciarMezcla();
-  await Promise.all([iniciarLab(), iniciarDoctor(), iniciarAgricultura(), iniciarImpacto()]);
-  if (location.hash === "#territorio") irAPestana("territorio");
-})();
-=======
-}
-
 let inicioTerritorio = null;
 function iniciarTerritorio() {
   if (mapa) mapa.resize();
@@ -1969,6 +1896,11 @@ function marcadorPlanta(p) {
 }
 
 function crearMapaC() {
+  if (typeof maplibregl === "undefined") {
+    mapaCListo = Promise.resolve();
+    avisar("MapLibre no está disponible sin conexión.");
+    return;
+  }
   mapaC = new maplibregl.Map({
     container: "mapa-c",
     center: [-63.12, -17.72],
@@ -2293,9 +2225,13 @@ async function cargarConecta() {
   pintarEntregas();
 }
 
-iniciarMezcla();
-const [vistaPedida, sitioInicial] = location.hash.slice(1).split("/");
-const vistaInicial = ["territorio", "conecta", "mezcla"].includes(vistaPedida) ? vistaPedida : "territorio";
-$(`.pestanas button[data-vista="${vistaInicial}"]`).click();
-if (vistaInicial === "territorio" && sitioInicial) iniciarTerritorio().then(() => abrirSitio(sitioInicial));
->>>>>>> b8747e434ad5f505aa05848a1ff8e624c6819c06
+/* ==================== ARRANQUE UNIFICADO ==================== */
+(async () => {
+  await iniciarMezcla();
+  await Promise.all([iniciarLab(), iniciarDoctor(), iniciarAgricultura(), iniciarImpacto()]);
+  const [vistaPedida, sitioInicial] = location.hash.slice(1).split("/");
+  const vistasValidas = ["mezcla", "lab", "doctor", "conecta", "territorio", "agricultura", "impacto"];
+  const vistaInicial = vistasValidas.includes(vistaPedida) ? vistaPedida : "mezcla";
+  irAPestana(vistaInicial);
+  if (vistaInicial === "territorio" && sitioInicial) iniciarTerritorio().then(() => abrirSitio(sitioInicial));
+})();

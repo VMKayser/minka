@@ -10,6 +10,8 @@ def test_salud_y_pagina():
     assert cliente.get("/").status_code == 200
     assert cliente.get("/static/styles.css").status_code == 200
     assert cliente.get("/static/lab3d.js").status_code == 200
+    assert cliente.get("/static/vision.js").status_code == 200
+    assert cliente.get("/static/dibujo.js").status_code == 200
     assert cliente.get("/static/app.js").status_code == 200
 
 
@@ -19,6 +21,28 @@ def test_mezcla_demo_mejora_sobre_receta_fija():
     assert r["optimizada"]["cumple"]
     assert r["receta_fija"]["cumple"]
     assert r["mejora_kg"] > 0
+    assert len(r["combinaciones"]) >= 1
+
+    custom_resp = cliente.post(
+        "/api/mezcla/combinaciones",
+        json={
+            "disponibles": [
+                {"clave": "fruta", "kg": 400, "entrante": True},
+                {"clave": "hojas_secas", "kg": 500},
+                {
+                    "clave": "custom_1",
+                    "kg": 150,
+                    "nombre": "Borra",
+                    "n_pct": 2.1,
+                    "cn": 20,
+                    "humedad_pct": 60,
+                },
+            ],
+            "capacidad_kg": 3000,
+        },
+    )
+    assert custom_resp.status_code == 200
+    assert custom_resp.json()["recetas"]
 
 
 def test_material_desconocido_es_error_claro():
@@ -73,12 +97,30 @@ def test_resultados_de_territorio_tienen_forma_valida():
     assert "sitios" in cliente.get("/api/territorio/crecimiento").json()
 
 
-<<<<<<< HEAD
 def test_flujo_completo_formula_lab_doctor_agricultura_impacto():
-    # 1. BIO FORMULA recomienda mezcla para fruta
-    rec = cliente.post("/api/mezcla/recomendar", json={"tipo": "fruta", "peso_entrante_kg": 1000}).json()
-    assert rec["resumen"]["cumple"]
-    kg = rec["resumen"]["kg"]
+    # 1. BIO FORMULA calcula múltiples combinaciones y adapta por cultivo destino
+    stock_usuario = {
+        "disponibles": [
+            {"clave": "fruta", "kg": 600, "entrante": True},
+            {"clave": "residuo_tomate", "kg": 350, "entrante": True},
+            {"clave": "estiercol_bovino", "kg": 400},
+            {"clave": "estiercol_equino", "kg": 350},
+            {"clave": "hojas_secas", "kg": 700},
+            {"clave": "aserrin", "kg": 300},
+            {"clave": "tierra_cobertura", "kg": 250},
+        ],
+        "capacidad_kg": 5000,
+    }
+    combos = cliente.post("/api/mezcla/combinaciones", json=stock_usuario).json()
+    assert len(combos["recetas"]) >= 3
+
+    uso = cliente.post(
+        "/api/mezcla/uso",
+        json={"uso": "flores en maceta", **stock_usuario},
+    ).json()
+    assert uso["uso_clave"] == "flores"
+    assert uso["receta_principal"]["resumen"]["cumple"]
+    kg = uso["receta_principal"]["resumen"]["kg"]
 
     # 2. BIO TWIN simula 56 días en 6 capas
     sim = cliente.post("/api/lab/simular", json={"kg": kg, "dias": 56}).json()
@@ -129,6 +171,8 @@ def test_flujo_completo_formula_lab_doctor_agricultura_impacto():
 def test_endpoints_referencia_y_evaluacion_modulos():
     perfiles = cliente.get("/api/mezcla/perfiles").json()
     assert isinstance(perfiles, list) and len(perfiles) >= 5
+    usos = cliente.get("/api/mezcla/usos").json()
+    assert isinstance(usos, list) and len(usos) >= 6
     refs = cliente.get("/api/lab/referencias").json()
     assert "lcms_temperaturas" in refs and "rosa_compostaje" in refs
     cal = cliente.get("/api/lab/calibracion").json()
@@ -150,7 +194,8 @@ def test_endpoints_referencia_y_evaluacion_modulos():
         },
     ).json()
     assert esc["desvio_adicional_kg_dia"] == 380.0
-=======
+
+
 def test_conecta_asigna_y_registra_entrega():
     mercados = cliente.get("/api/conecta/mercados").json()["features"]
     assert mercados
@@ -190,4 +235,3 @@ def test_conecta_usa_el_reporte_de_la_planta():
         == 422
     )
     cliente.put("/api/conecta/plantas/jardin-botanico/reporte", json={"stock": {}})
->>>>>>> b8747e434ad5f505aa05848a1ff8e624c6819c06

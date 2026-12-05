@@ -16,52 +16,35 @@
         <p>del botadero a la parcela · Santa Cruz</p>
       </div>
     </div>
-<<<<<<< HEAD
     <nav class="pestanas" role="tablist" aria-label="Módulos de Minka">
       <button role="tab" class="activa" data-vista="mezcla" aria-selected="true">Mezcla</button>
       <button role="tab" data-vista="lab" aria-selected="false">Lab 3D</button>
       <button role="tab" data-vista="doctor" aria-selected="false">Doctor</button>
+      <button role="tab" data-vista="conecta" aria-selected="false">Conecta</button>
       <button role="tab" data-vista="territorio" aria-selected="false">Territorio</button>
       <button role="tab" data-vista="agricultura" aria-selected="false">Agricultura</button>
       <button role="tab" data-vista="impacto" aria-selected="false">Impacto</button>
-=======
-    <nav class="pestanas" role="tablist">
-      <button role="tab" data-vista="territorio">Territorio</button>
-      <button role="tab" data-vista="conecta">Conecta</button>
-      <button role="tab" data-vista="mezcla">Mezcla</button>
->>>>>>> b8747e434ad5f505aa05848a1ff8e624c6819c06
     </nav>
   </header>
 
   <main>
-<<<<<<< HEAD
     <!-- 1. MEZCLA (BIO FORMULA) -->
     <section id="vista-mezcla" class="vista activa">
       <div class="columnas">
         <div class="pila-izq">
           <form id="form-mezcla" class="panel">
-            <h2>Lo que llegó y lo que hay hoy</h2>
-            <p class="ayuda">Marca como <b>entrante</b> el residuo que quieres aceptar. El resto son materiales disponibles para mezclar.</p>
+            <h2>Tus materiales disponibles hoy</h2>
+            <p class="ayuda">Añade tus materiales y cantidades (o marca como <b>Entrante</b> el residuo fresco prioritario). Los kg iniciales son un escenario de prueba: cámbialos por los tuyos para generar múltiples fórmulas de composta aprovechando al máximo lo que tienes.</p>
             <table class="tabla-materiales">
               <thead><tr><th>Material</th><th>kg</th><th>Entrante</th><th></th></tr></thead>
               <tbody id="filas"></tbody>
             </table>
-            <button type="button" id="agregar" class="secundario">+ Agregar material</button>
-=======
-    <!-- MEZCLA -->
-    <section id="vista-mezcla" class="vista">
-      <div class="columnas">
-        <form id="form-mezcla" class="panel">
-          <h2>Lo que llegó y lo que hay hoy</h2>
-          <p class="ayuda">Marca como <b>entrante</b> el residuo que quieres aceptar. El resto son materiales para mezclar. Los kg precargados son un <b>escenario de prueba ingresado</b>, no mediciones de una planta: cámbialos por los de tu planta.</p>
-          <table class="tabla-materiales">
-            <thead><tr><th>Material</th><th>kg</th><th>Entrante</th><th></th></tr></thead>
-            <tbody id="filas"></tbody>
-          </table>
-          <button type="button" id="agregar" class="secundario">+ Agregar material</button>
->>>>>>> b8747e434ad5f505aa05848a1ff8e624c6819c06
+            <div class="acciones-fila">
+              <button type="button" id="agregar" class="secundario">+ Agregar material</button>
+              <button type="button" id="agregar-custom" class="secundario">+ Material personalizado</button>
+            </div>
 
-            <label class="campo">Capacidad de la planta (kg/día)
+            <label class="campo">Capacidad de la planta o pila (kg/día)
               <input id="capacidad" type="number" min="1" step="100">
             </label>
 
@@ -75,28 +58,28 @@
               </div>
             </details>
 
-            <button type="submit" class="principal">Calcular mezcla</button>
-            <p class="fuente">Perfiles: Cornell On-Farm Composting Handbook, Tabla A.1. Reemplazar por mediciones locales.</p>
+            <button type="submit" class="principal">Calcular recetas con mis materiales</button>
+            <p class="fuente">Perfiles: Cornell On-Farm Composting Handbook, Tabla A.1 (y MMAyA para cobertura mineral). Lo ingresado manualmente se marca como dato del usuario.</p>
           </form>
 
-          <form id="form-recomendar" class="panel">
-            <h2>Mejor combinación según residuo</h2>
-            <p class="ayuda">¿Qué material quieres compostar hoy? El optimizador calcula qué ingredientes combinan mejor, sus porcentajes y el paso a paso.</p>
-            <div class="grid-2">
-              <label class="campo">Tipo de residuo
-                <select id="rec-tipo">
-                  <option value="general">General (mercado mixto)</option>
-                  <option value="verduras">Verduras de mercado</option>
-                  <option value="fruta">Frutas</option>
-                  <option value="flores">Flores y poda verde</option>
-                  <option value="pasto">Pasto cortado</option>
-                </select>
-              </label>
-              <label class="campo">Cantidad entrante (kg)
-                <input id="rec-kg" type="number" min="50" step="50" value="1000">
-              </label>
-            </div>
-            <button type="submit" class="secundario-lleno">Recomendar combinación y guía</button>
+          <form id="form-uso" class="panel">
+            <h2>¿Para qué planta o cultivo la usarás?</h2>
+            <p class="ayuda">Algunas plantas toleran menos estiércol fresco o requieren distinto C/N inicial y maduración. Elige o escribe qué vas a sembrar para optimizar con <b>tus materiales de arriba</b>.</p>
+            <label class="campo">Cultivo o uso destino
+              <select id="uso-cultivo">
+                <option value="verduras">Verduras y hortalizas (tomate, pimentón, lechuga)</option>
+                <option value="flores">Flores y jardín ornamental (rosales, macetas, viveros)</option>
+                <option value="frutas">Frutas y árboles frutales (cítricos, mango, etc.)</option>
+                <option value="arroz">Arroz</option>
+                <option value="maiz">Maíz</option>
+                <option value="pastos">Pastos y forraje</option>
+                <option value="general">Uso agrícola general (sin cultivo específico)</option>
+              </select>
+            </label>
+            <label class="campo">O escribe lo que vas a sembrar (opcional)
+              <input id="uso-texto" type="text" placeholder="Ej: rosas, naranja, arroz, tomate, jardín...">
+            </label>
+            <button type="submit" class="secundario-lleno">Calcular mejor composta con mis materiales</button>
           </form>
         </div>
 
@@ -116,24 +99,31 @@
             </article>
           </div>
 
-          <article id="tarjeta-recomendacion" class="tarjeta oculto">
+          <article id="tarjeta-combinaciones" class="tarjeta">
             <div class="tarjeta-cab">
               <div>
-                <h3 id="rec-titulo">Combinación recomendada</h3>
-                <span class="etiqueta">Cálculo determinista · Cornell + MMAyA</span>
+                <h3>Recetas alternativas con tus materiales</h3>
+                <span class="ayuda-inline">Múltiples fórmulas válidas para aprovechar al máximo tu stock sin desperdiciar.</span>
               </div>
-              <div class="acciones-fila">
-                <button type="button" id="btn-rec-cargar" class="btn-secundario-chico">Cargar en inventario</button>
-                <button type="button" id="btn-rec-a-lab" class="btn-accion-chica">Simular en Lab 3D →</button>
-              </div>
+              <span class="etiqueta">C/N y humedad MMAyA</span>
             </div>
-            <div id="rec-contenido"></div>
+            <div id="combos-contenido"></div>
+          </article>
+
+          <article id="tarjeta-uso" class="tarjeta oculto">
+            <div class="tarjeta-cab">
+              <div>
+                <h3 id="uso-titulo">Composta recomendada según cultivo</h3>
+                <span class="etiqueta">Cálculo determinista · Cornell + MMAyA + tu inventario</span>
+              </div>
+              <button type="button" id="btn-uso-a-lab" class="btn-accion-chica">Simular en Lab 3D →</button>
+            </div>
+            <div id="uso-contenido"></div>
           </article>
         </div>
       </div>
     </section>
 
-<<<<<<< HEAD
     <!-- 2. LAB 3D (BIO TWIN) -->
     <section id="vista-lab" class="vista">
       <div class="lab-grid">
@@ -358,8 +348,12 @@
           <details class="panel">
             <summary>Evaluación: RAG MMAyA frente a reglas simples sin IA</summary>
             <div id="doc-eval-box" class="margen-top"></div>
-=======
-    <!-- CONECTA -->
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. CONECTA (BIO MATCH + VISIÓN) -->
     <section id="vista-conecta" class="vista">
       <div class="conecta">
         <aside class="panel-t panel-c" aria-label="Conectar un residuo con una planta">
@@ -398,17 +392,12 @@
             <div><span class="punto origen"></span>Origen del lote</div>
             <div><span class="cuadro-planta"></span>Planta de compost real (con fuente)</div>
             <div><span class="linea plan"></span>Entrega propuesta (más ancha, más kg)</div>
->>>>>>> b8747e434ad5f505aa05848a1ff8e624c6819c06
           </details>
         </div>
       </div>
     </section>
 
-<<<<<<< HEAD
-    <!-- 4. TERRITORIO (BOTADEROS SANTA CRUZ) -->
-=======
-    <!-- TERRITORIO -->
->>>>>>> b8747e434ad5f505aa05848a1ff8e624c6819c06
+    <!-- 5. TERRITORIO (BOTADEROS SANTA CRUZ) -->
     <section id="vista-territorio" class="vista">
       <div class="territorio">
         <aside class="panel-t" aria-label="Botaderos de Santa Cruz">
@@ -457,7 +446,7 @@
       </div>
     </section>
 
-    <!-- 5. AGRICULTURA (BIO TERRA AGRICULTURA) -->
+    <!-- 6. AGRICULTURA (BIO TERRA AGRICULTURA) -->
     <section id="vista-agricultura" class="vista">
       <div class="columnas-2">
         <div class="pila-izq">
@@ -521,7 +510,7 @@
       </div>
     </section>
 
-    <!-- 6. IMPACTO (BIO IMPACT) -->
+    <!-- 7. IMPACTO (BIO IMPACT) -->
     <section id="vista-impacto" class="vista">
       <div class="impacto-wrap">
         <div class="panel">
@@ -583,12 +572,9 @@
   </main>
 
   <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
-<<<<<<< HEAD
   <script src="/static/lab3d.js"></script>
-=======
   <script src="/static/vision.js"></script>
   <script src="/static/dibujo.js"></script>
->>>>>>> b8747e434ad5f505aa05848a1ff8e624c6819c06
   <script src="/static/app.js"></script>
 </body>
 </html>
