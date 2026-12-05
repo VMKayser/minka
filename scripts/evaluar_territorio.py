@@ -10,8 +10,9 @@ Entradas:
 
 Salidas (data/resultados/territorio/):
   evaluacion.json     métricas por sitio y resumen, dejando un sitio fuera cada vez
-  contornos.geojson   referencia, umbral y RF de cada sitio evaluado, y contornos estimados del último año
-  crecimiento.json    área estimada por año para cada sitio
+  contornos.geojson   referencia, umbral y RF de cada sitio evaluado, y contorno estimado de cada sitio y año
+  crecimiento.json    área estimada por año, esquinas de la imagen y fechas de las escenas de cada sitio
+  imagenes/<sitio>/<año>.jpg  color natural Sentinel-2, mismo estiramiento para todos los años del sitio
 
 Uso: backend/.venv/bin/python scripts/evaluar_territorio.py
 """
@@ -25,6 +26,7 @@ import numpy as np
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "backend"))
 
+from minka.territorio.imagenes import esquinas_lonlat, estiramiento, jpeg, rgb_uint8  # noqa: E402
 from minka.territorio.indices import caracteristicas  # noqa: E402
 from minka.territorio.segmentacion import (  # noqa: E402
     Chip,
@@ -33,6 +35,7 @@ from minka.territorio.segmentacion import (  # noqa: E402
     entrenar_rf,
     evaluar,
     mascara_rf,
+    motivo_revision,
     poligonos,
     rasterizar,
 )
@@ -56,11 +59,21 @@ def geodesica_ha(geom: dict) -> float:
     return abs(Geod(ellps="WGS84").geometry_area_perimeter(shape(geom))[0]) / 1e4
 
 
-def chip_de(sitio, anio: int) -> Chip | None:
+def redondear(geom: dict, dec: int = 6) -> dict:
+    def r(c):
+        return [round(c[0], dec), round(c[1], dec)] if isinstance(c[0], float) else [r(x) for x in c]
+
+    if not geom.get("coordinates"):
+        return geom
+    return {"type": geom["type"], "coordinates": r(geom["coordinates"])}
+
+
+def chip_de(sitio, anio: int, d: dict | None = None) -> Chip | None:
     ruta = S2 / sitio.id / f"{anio}.npz"
-    if not ruta.exists():
-        return None
-    d = cargar(ruta)
+    if d is None:
+        if not ruta.exists():
+            return None
+        d = cargar(ruta)
     return Chip(
         sitio_id=sitio.id,
         nombre=sitio.municipio,
@@ -150,12 +163,12 @@ def main():
             {
                 "type": "Feature",
                 "properties": {"sitio_id": c.sitio_id, "capa": "umbral"},
-                "geometry": poligonos(m_u, c.epsg, c.transform),
+                "geometry": redondear(poligonos(m_u, c.epsg, c.transform)),
             },
             {
                 "type": "Feature",
                 "properties": {"sitio_id": c.sitio_id, "capa": "rf"},
-                "geometry": poligonos(m_r, c.epsg, c.transform),
+                "geometry": redondear(poligonos(m_r, c.epsg, c.transform)),
             },
         ]
     ev["descartadas"] = descartadas
@@ -172,22 +185,35 @@ def main():
     modelo = entrenar_rf(chips)
     crecimiento = {}
     for s in sitios:
-        serie, ultimo = {}, None
-        for ruta in sorted((S2 / s.id).glob("*.npz")):
-            c = chip_de(s, int(ruta.stem))
+        datos = {int(r.stem): cargar(r) for r in sorted((S2 / s.id).glob("*.npz"))}
+        if not datos:
+            continue
+        limites = estiramiento([d["bandas"] for d in datos.values()])
+        serie, escenas = {}, {}
+        for anio, d in datos.items():
+            c = chip_de(s, anio, d)
             m = mascara_rf(modelo, c)
-            serie[c.anio] = round(area_ha(m), 2)
-            ultimo = (c, m)
-        if serie:
-            crecimiento[s.id] = {"municipio": s.municipio, "tipo": s.tipo, "area_ha_por_anio": serie}
-            c, m = ultimo
+            serie[anio] = round(area_ha(m), 2)
+            escenas[anio] = [e["fecha"] for e in d["escenas"]]
+            destino = SALIDA / "imagenes" / s.id / f"{anio}.jpg"
+            destino.parent.mkdir(parents=True, exist_ok=True)
+            destino.write_bytes(jpeg(rgb_uint8(d["bandas"], limites)))
             contornos.append(
                 {
                     "type": "Feature",
-                    "properties": {"sitio_id": s.id, "capa": "estimado", "anio": c.anio},
-                    "geometry": poligonos(m, c.epsg, c.transform),
+                    "properties": {"sitio_id": s.id, "capa": "estimado", "anio": anio},
+                    "geometry": redondear(poligonos(m, c.epsg, c.transform)),
                 }
             )
+        alto, ancho = d["bandas"].shape[1:]
+        crecimiento[s.id] = {
+            "municipio": s.municipio,
+            "tipo": s.tipo,
+            "area_ha_por_anio": serie,
+            "revisar": motivo_revision(serie, s.coordenada_dudosa),
+            "esquinas": esquinas_lonlat(d["epsg"], d["transform"], ancho, alto),
+            "escenas": escenas,
+        }
     err = r["error_area_mediano_pct_rf"]
     (SALIDA / "crecimiento.json").write_text(
         json.dumps(
@@ -204,6 +230,8 @@ def main():
     (SALIDA / "contornos.geojson").write_text(
         json.dumps({"type": "FeatureCollection", "features": contornos}, ensure_ascii=False), encoding="utf-8"
     )
+    revisar = sum(1 for c in crecimiento.values() if c["revisar"])
+    print(f"Estimaciones por revisar: {revisar} de {len(crecimiento)}")
     print(f"Crecimiento estimado para {len(crecimiento)} sitios. Resultados en {SALIDA.relative_to(RAIZ)}/")
 
 

@@ -64,7 +64,7 @@ El ciclo completo tiene 8 módulos. Siguen el orden del documento técnico del e
 |---|---|---|---|---|
 | 1 | Territorio | BIO TERRA · análisis satelital y planificación territorial | *(completar)* | Pipeline, mapa y evaluación listos; faltan contornos de referencia del equipo |
 | 2 | Visión | BIO VISION · reconocimiento y clasificación de residuos | *(completar)* | Por hacer |
-| 3 | Conecta | BIO MATCH · conexión con composteras | *(completar)* | Por hacer |
+| 3 | Conecta | BIO MATCH · conexión con composteras | *(completar)* | Reparto entre plantas con Mezcla, API, web y registro de entregas listos; plantas con capacidad y stock de ejemplo |
 | 4 | Mezcla | BIO FORMULA · optimización fisicoquímica de mezclas | *(completar)* | Núcleo, API y web listos |
 | 5 | Lab | BIO TWIN · simulación interactiva en 3D | *(completar)* | Por hacer |
 | 6 | Doctor | BIO DOCTOR · diagnóstico y recuperación de procesos | *(completar)* | Por hacer |
@@ -127,7 +127,28 @@ Primer resultado, con los 3 contornos de referencia que ya existían en OpenStre
 | IoU mediana | 0,10 | 0,39 |
 | Error de área mediano | 493 % | 31 % |
 
+En la web, cada sitio muestra la imagen Sentinel-2 de cada año (2018–2026) con el contorno que estima la IA, su curva de área y una línea de tiempo animada.
+
+**Controles de calidad de la estimación.** Una serie queda *por revisar*, y no se suma a las cifras generales, si cumple alguna de estas condiciones:
+- su coordenada es casi igual a la de otro sitio;
+- en algún año supera las 40 ha (probablemente ciudad o cultivos);
+- la IA no encuentra el botadero en más de un año;
+- el área sube y baja bruscamente (dos o más saltos de más de 3 ha).
+
+Hoy quedan por revisar 21 de 49 sitios. Lo decimos así porque es el estado real del modelo, entrenado con solo 3 referencias.
+
 **Con 3 sitios esto prueba que el pipeline funciona, no es evidencia estadística.** El equipo está dibujando 12 o más contornos ([guía](docs/territorio-dibujo.md)); con 6 o más sitios el script reporta también la prueba de Wilcoxon. Los resultados se regeneran con el script y quedan en `data/resultados/territorio/`.
+
+### Conecta
+
+Un mercado publica su residuo (dónde, qué y cuántos kg). Para cada planta, **Mezcla** calcula cuánto puede aceptar hoy sin salir de los rangos de C/N y humedad, con su capacidad libre y los materiales que tiene. Minka reparte el lote de la planta más cercana a la más lejana y explica por qué cada planta no recibe más.
+
+| Lote de prueba: 800 kg de verduras desde Los Pozos | kg aceptados | kg al botadero |
+|---|---|---|
+| Sin Minka: todo a la planta más cercana (Jardín Botánico) | 254 | 546 |
+| Con Minka: Jardín Botánico 254 kg + Cotoca 546 kg (38,6 km) | **800** | **0** |
+
+La prueba `test_minka_nunca_acepta_menos_que_la_planta_mas_cercana` lo verifica en 60 escenarios aleatorios. Los 54 mercados vienen de OpenStreetMap; la ubicación del Jardín Botánico también. **La capacidad y el stock de las plantas son valores de ejemplo**, y tres de las cuatro plantas son hipotéticas, ubicadas junto a botaderos del inventario. Las entregas confirmadas quedan registradas y solo cuentan como desviadas cuando la planta confirma la recepción.
 
 **Estructura del repo:** `backend/` (Python: API, Mezcla, Territorio) · `frontend/` (web sin compilación: HTML, JS y MapLibre) · `data/` (inventario y referencias) · `docs/` · `scripts/` · `.github/` (CI). Cómo trabajamos: [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -161,6 +182,10 @@ Lo paga quien tiene presupuesto y obtiene valor, no el vecino:
 2. **Grandes generadores** (supermercados, hoteles, cadenas, agroindustria): trazabilidad y certificado de kg orgánicos desviados, *como Green Way, pero para orgánicos*.
 3. **Gobernaciones, MMAyA y cooperación:** licencia de Territorio para actualizar el inventario sin brigadas y priorizar inversión.
 4. **Agricultores:** registro gratis de demanda; comisión sobre el compost comercializado.
+
+**A quién vendemos primero:** a la cooperación que ya financia compostaje en Santa Cruz, para un piloto en la planta del Jardín Botánico. Después, a grandes generadores privados, que pagan por la trazabilidad y deciden rápido. Por último, a las gobernaciones, con el informe de Santa Cruz como muestra.
+
+**Capital semilla (hipótesis: US$ 10.000, 12 meses):** 30 % mediciones de laboratorio en la planta piloto, 40 % equipo, 10 % validación de botaderos en campo, 10 % primeros generadores, 10 % servidor, legal y contingencia. Hitos: planta usando Mezcla a diario (mes 3), primer certificado de Conecta (mes 6), informe validado para la Gobernación (mes 9), 3 plantas y 10 generadores pagando (mes 12).
 
 Costos operativos bajos: imágenes y datos de suelo y clima gratuitos, y el cálculo principal no consume tokens. Detalle en [docs/modelo-negocio.md](docs/modelo-negocio.md).
 
