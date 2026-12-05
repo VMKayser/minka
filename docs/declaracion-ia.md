@@ -1,6 +1,6 @@
 # Declaración de uso de IA — Minka
 
-> Lo exige la convocatoria: declarar qué herramientas de IA generativa se usaron, qué modelos, cuántos tokens y qué diseñó el equipo. **El equipo actualiza este archivo hasta el code freeze.**
+> La convocatoria pide declarar las herramientas de IA generativa utilizadas y las decisiones y componentes diseñados por el equipo. Registramos también modelo y tokens cuando están disponibles. **El equipo actualiza este archivo hasta el code freeze.**
 
 ## 1. IA usada durante el desarrollo
 
@@ -10,6 +10,7 @@
 | Claude Code, subagentes de lectura web | Claude Haiku 5.5 (`claude-haiku-5-5`) | Lectura de páginas y PDFs de fuentes | Medido a las 15:31 (ver tabla abajo) |
 | Codex CLI (OpenAI), "Astra" | GPT-6.2 Astra, razonamiento xhigh | 4 rondas de debate y crítica de ideas | **254.742**, reportados por la CLI (50.187 + 46.117 + 70.868 + 87.570) |
 | Antigravity CLI (Google), "Neon" | Gemini 4 Neon, esfuerzo xhigh | 4 rondas de debate y crítica de ideas | No reportados por la CLI. Estimado visible: ≈ 15.700 de entrada + ≈ 8.100 de salida, sin razonamiento interno |
+| Codex (OpenAI) | GPT-6 | Revisión de BIOVERSE AI y rúbrica, guía de arquitectura y validación, corrección de la comparación sin base válida en API y web, pruebas de regresión y reglas de integración | No disponibles |
 | *(completar)* Herramientas de programación del equipo | *(p. ej. Claude Code, Cursor, Copilot)* | *(qué partes del código)* | *(completar)* |
 
 ### Tokens de Claude Code (medidos de los registros locales)
