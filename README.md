@@ -60,18 +60,18 @@ flowchart LR
 
 ## 4. Módulos
 
-El ciclo completo tiene 8 módulos, en el orden del documento técnico del equipo (Bioverse AI), del territorio al impacto. **No prometemos los 8 hoy.** El núcleo de la demo es Mezcla, Conecta y Territorio; los demás son agregados que se apoyan en ese núcleo. De los agregados, solo Visión tiene código hoy.
+El ciclo completo tiene 8 módulos, en el orden del documento técnico del equipo (Bioverse AI), del territorio al impacto. El núcleo de la demo es Mezcla, Conecta y Territorio; los demás son agregados que se apoyan en ese núcleo. Los cinco agregados ya tienen código; Visión, Lab y Doctor tienen su propia evaluación.
 
 | # | Minka | Documento técnico | Responsable | Estado |
 |---|---|---|---|---|
 | 1 | Territorio | BIO TERRA · análisis satelital y planificación territorial | *(completar)* | Pipeline, imágenes anuales 2018–2026, controles de calidad, mapa rediseñado y evaluación listos; faltan contornos de referencia del equipo |
 | 2 | Visión | BIO VISION · reconocimiento y clasificación de residuos | *(completar)* | Sugerencia por foto con CLIP (sin ajustar y ajustado con 198 fotos), aviso de plástico, confirmación humana en Conecta y evaluación frente a un método por color; falta probar con fotos de mercados locales |
-| 3 | Conecta | BIO MATCH · conexión con composteras | *(completar)* | Reparto entre plantas reales con Mezcla, reporte diario de cada planta, faltantes, API, web y registro de entregas listos |
-| 4 | Mezcla | BIO FORMULA · optimización fisicoquímica de mezclas | *(completar)* | Núcleo, API y web listos |
-| 5 | Lab | BIO TWIN · simulación interactiva en 3D | *(completar)* | Por hacer |
-| 6 | Doctor | BIO DOCTOR · diagnóstico y recuperación de procesos | *(completar)* | Por hacer |
-| 7 | Territorio · Agricultura | BIO TERRA · AGRICULTURA · demanda agrícola potencial | *(completar)* | Por hacer |
-| 8 | Impacto | BIO IMPACT · residuos adicionales aprovechados | *(completar)* | Por hacer |
+| 3 | Conecta | BIO MATCH · conexión con composteras | *(completar)* | Reparto entre plantas reales con Mezcla, rutas por carretera (OSRM), reporte diario de cada planta, faltantes, API, web y registro de entregas listos |
+| 4 | Mezcla | BIO FORMULA · optimización fisicoquímica de mezclas | *(completar)* | Núcleo, recomendaciones por residuo, plan de control, API y web listos |
+| 5 | Lab | BIO TWIN · simulación interactiva en 3D | *(completar)* | Motor térmico/C-N en 6 capas, clima NASA POWER, calibración LOOCV y visor 3D integrados |
+| 6 | Doctor | BIO DOCTOR · diagnóstico y recuperación de procesos | *(completar)* | Diagnóstico RAG sobre MMAyA con citas, corrección de mezcla, abstención y evaluación listos |
+| 7 | Territorio · Agricultura | BIO TERRA · AGRICULTURA · demanda agrícola potencial | *(completar)* | SoilGrids v2.0 + WorldCover 10 m en 5 zonas de Santa Cruz, dosis MMAyA y UI integrados |
+| 8 | Impacto | BIO IMPACT · residuos adicionales aprovechados | *(completar)* | Balance de masa en 3 niveles (estimado, recibido, verificado) integrado en API y web |
 
 Detalle de cada módulo:
 
@@ -107,9 +107,25 @@ python -m minka.mezcla    # demo en consola
 uvicorn minka.api:app --reload   # web local: http://localhost:8000
 ```
 
-La web tiene tres pestañas: **Territorio** (mapa de los 49 botaderos del inventario de Santa Cruz, con imágenes por año), **Conecta** (dónde llevar un lote de residuo, con la sugerencia por foto de Visión) y **Mezcla** (formulario y comparación con la receta fija).
+La web tiene siete pestañas. El núcleo: **Territorio** (mapa de los 49 botaderos del inventario de Santa Cruz, con imágenes por año), **Conecta** (dónde llevar un lote de residuo, con la sugerencia por foto de Visión y la ruta por carretera) y **Mezcla** (formulario, comparación con la receta fija, recomendación por tipo de residuo y plan de control). Los agregados: **Lab 3D**, **Doctor**, **Agricultura** e **Impacto**.
 
 Visión necesita PyTorch y open_clip, que pesan ~1 GB, y por eso van aparte: `pip install -r requirements-vision.txt`. Sin ellos la web funciona igual y el botón de la foto avisa que Visión no está instalada.
+
+
+```bash
+# Scripts reproducibles de descarga y preparación para Lab, Doctor y Agricultura
+python scripts/descargar_recursos_compost.py
+python scripts/preparar_temperaturas_lab.py
+python scripts/preparar_rosa_lab.py
+python scripts/extraer_conocimiento_mmaya.py
+python scripts/descargar_clima_santa_cruz.py
+python scripts/preparar_zonas_agricolas.py
+```
+
+Primeros resultados observados en evaluación honesta (sin ajuste sobre datos de prueba):
+
+- **Lab 3D (LOOCV `LCMS-2024`, 2 tratamientos × 35 días):** MAE promedio **4,19 °C** frente a **4,62 °C** del modelo KMSWC sin calibrar y **14,5 °C** de línea base ambiente (en el fold `FC → FS` KMSWC sin calibrar obtiene 4,31 °C MAE y 2,48 °C error pico frente a 4,32 °C y 10,74 °C del calibrado; en `FS → FC` el modelo calibrado mejora de 4,93 °C a 4,05 °C).
+- **Doctor (10 casos de prueba):** **100,0 %** de aciertos (10/10) y **3/3 abstenciones correctas** frente a **60,0 %** (6/10) de un baseline de reglas simples.
 
 | Escenario ilustrativo: 5 t de verduras, 2 t de cascarilla, 1 t de hojas secas, 0,8 t de residuo de tomate, planta de 7 t/día | Verduras aceptadas | C/N | Humedad |
 |---|---|---|---|
@@ -201,7 +217,7 @@ Un mercado publica su residuo (dónde, qué y cuántos kg). Para cada planta, **
 
 Las entregas confirmadas quedan registradas y solo cuentan como desviadas cuando la planta confirma la recepción. La prueba `test_minka_nunca_acepta_menos_que_la_planta_mas_cercana` verifica en 60 escenarios aleatorios que el reparto nunca acepta menos que mandar todo a la planta más cercana.
 
-**Estructura del repo:** `backend/` (Python: API, Mezcla, Territorio, Conecta) · `frontend/` (web sin compilación: HTML, JS y MapLibre) · `data/` (inventario, referencias, mercados/plantas y resultados) · `docs/` · `scripts/` · `.github/` (CI).
+**Estructura del repo:** `backend/` (Python: API, Mezcla, Territorio, Conecta, Visión, Lab, Doctor, Agricultura e Impacto) · `frontend/` (web sin compilación: HTML, JS y MapLibre) · `data/` (inventario, referencias, mercados/plantas y resultados) · `docs/` · `scripts/` · `.github/` (CI).
 
 **Documentación del equipo (lectura clave para personas y agentes):**
 - [Documento técnico](docs/documento-tecnico.md) — especificación científica y funcional de los 8 módulos y licencias

@@ -72,3 +72,50 @@ def test_rangos_configurables():
     estricto = optimizar(disponibles, capacidad, Rangos(cn_min=25, cn_max=30, humedad_min=50, humedad_max=55))
     normal = optimizar(disponibles, capacidad)
     assert estricto.aceptado_kg <= normal.aceptado_kg + 1e-6
+
+
+def test_recomendaciones_por_tipo_y_general():
+    from minka.mezcla import PERFILES_OBJETIVO, recomendar_combinacion
+
+    for tipo in PERFILES_OBJETIVO:
+        rec = recomendar_combinacion(tipo, peso_entrante_kg=1000, capacidad_kg=7000)
+        res = rec["resumen"]
+        assert rec["aceptado_kg"] > 0
+        assert res["cumple"], f"{tipo} debería cumplir rangos: {res}"
+        assert 20 <= res["cn"] <= 30
+        assert 40 <= res["humedad_pct"] <= 60
+        assert res["fraccion_estructurante_pct"] >= 15.0
+        assert len(rec["paso_a_paso"]) >= 4
+        assert len(rec["plan_control"]) >= 4
+        assert sum(res["porcentajes"].values()) == pytest.approx(100.0, abs=0.5)
+
+
+def test_fruta_y_verdura_recomiendan_combinaciones_distintas():
+    from minka.mezcla import recomendar_combinacion
+
+    rec_verdura = recomendar_combinacion("verduras", peso_entrante_kg=1000)
+    rec_fruta = recomendar_combinacion("fruta", peso_entrante_kg=1000)
+    kg_v = {k: v for k, v in rec_verdura["resumen"]["kg"].items() if v > 0}
+    kg_f = {k: v for k, v in rec_fruta["resumen"]["kg"].items() if v > 0}
+    assert kg_v != kg_f
+    # Fruta (C/N=40) necesita aporte nitrogenado adicional (residuo_tomate o pasto)
+    assert kg_f.get("residuo_tomate", 0) > 0 or kg_f.get("pasto", 0) > 0
+
+
+def test_calcular_correccion_exceso_y_falta_de_humedad():
+    from minka.mezcla import calcular_correccion
+
+    alta = calcular_correccion(1000, 74.0, cn_actual=22.0, material_seco_clave="cascarilla_arroz")
+    assert alta["requiere_ajuste_humedad"] is True
+    assert alta["accion"] == "agregar_seco"
+    assert alta["kg_agregar"] > 400
+    assert alta["humedad_resultante_pct"] <= 60.0
+
+    baja = calcular_correccion(1000, 30.0)
+    assert baja["requiere_ajuste_humedad"] is True
+    assert baja["accion"] == "agregar_agua"
+    assert baja["humedad_resultante_pct"] >= 40.0
+
+    ok = calcular_correccion(1000, 52.0)
+    assert ok["requiere_ajuste_humedad"] is False
+    assert ok["kg_agregar"] == 0.0

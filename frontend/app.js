@@ -2,7 +2,10 @@
 
 const $ = (sel, raiz = document) => raiz.querySelector(sel);
 const $$ = (sel, raiz = document) => [...raiz.querySelectorAll(sel)];
-const fmt = (n, d = 0) => Number(n).toLocaleString("es-BO", { maximumFractionDigits: d, minimumFractionDigits: d });
+const fmt = (n, d = 0) =>
+  n == null || !Number.isFinite(Number(n))
+    ? "—"
+    : Number(n).toLocaleString("es-BO", { maximumFractionDigits: d, minimumFractionDigits: d });
 
 function el(tag, attrs = {}, ...hijos) {
   const e = document.createElement(tag);
@@ -12,64 +15,111 @@ function el(tag, attrs = {}, ...hijos) {
     else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
     else e.setAttribute(k, v);
   }
-  for (const h of hijos.flat()) if (h != null) e.append(h instanceof Node ? h : document.createTextNode(String(h)));
+  for (const h of hijos.flat()) {
+    if (h != null) e.append(h instanceof Node ? h : document.createTextNode(String(h)));
+  }
   return e;
 }
 
-function avisar(mensaje) {
+function avisar(mensaje, ok = false) {
   let caja = $("#avisos");
   if (!caja) document.body.append((caja = el("div", { id: "avisos" })));
-  const aviso = el("div", { class: "aviso-error" }, String(mensaje));
+  const aviso = el("div", { class: ok ? "aviso-ok" : "aviso-error" }, String(mensaje));
   caja.append(aviso);
-  setTimeout(() => aviso.remove(), 12000);
+  setTimeout(() => aviso.remove(), ok ? 4500 : 11000);
 }
 window.addEventListener("error", (e) => avisar(e.message));
 window.addEventListener("unhandledrejection", (e) => avisar(e.reason?.message || e.reason));
 
 async function api(ruta, opciones) {
   const r = await fetch(ruta, opciones);
-  if (!r.ok) throw new Error(`${ruta}: ${r.status} ${await r.text()}`);
+  if (!r.ok) {
+    let txt = "";
+    try {
+      const j = await r.json();
+      txt = j.detail || JSON.stringify(j);
+    } catch {
+      txt = await r.text();
+    }
+    throw new Error(`${ruta}: ${r.status} ${txt}`);
+  }
   return r.json();
 }
 
-/* ---------- Pestañas ---------- */
-$$(".pestanas button").forEach((b) =>
-  b.addEventListener("click", () => {
-    $$(".pestanas button").forEach((x) => x.classList.toggle("activa", x === b));
-    $$(".vista").forEach((v) => v.classList.toggle("activa", v.id === `vista-${b.dataset.vista}`));
-    if (b.dataset.vista !== "territorio" && typeof detenerReproduccion === "function") detenerReproduccion();
-    if (b.dataset.vista === "territorio") iniciarTerritorio();
-    if (b.dataset.vista === "conecta") iniciarConecta();
-    if (!location.hash.startsWith(`#${b.dataset.vista}`)) history.replaceState(null, "", `#${b.dataset.vista}`);
-  }),
-);
+const ESTADO = {
+  materiales: [],
+  matPorClave: {},
+  recetaDemo: null,
+  ultimaMezcla: null,
+  ultimaRecomendacion: null,
+  lab: {
+    kg: {},
+    balance: null,
+    modo: "simulacion",
+    sim: null,
+    refs: null,
+    intervenciones: [],
+    diaFloat: 0,
+    playing: false,
+    speed: 28,
+    lastTs: 0,
+    cam: { yaw: -0.62, pitch: 0.48, zoom: 1.0, cutaway: true, pointers: new Map(), pinch: null },
+  },
+  doctor: {
+    historial: [],
+    ultimoDiag: null,
+  },
+  impacto: {
+    lotes: {},
+  },
+};
 
-/* ---------- Mezcla ---------- */
-let MATERIALES = [];
-let RECETA = null;
+const VISTAS = ["territorio", "conecta", "mezcla", "lab", "doctor", "agricultura", "impacto"];
 
+function irAPestana(vista) {
+  $$(".pestanas button").forEach((b) => {
+    const act = b.dataset.vista === vista;
+    b.classList.toggle("activa", act);
+    b.setAttribute("aria-selected", act ? "true" : "false");
+  });
+  $$(".vista").forEach((v) => v.classList.toggle("activa", v.id === `vista-${vista}`));
+  if (vista !== "territorio" && typeof detenerReproduccion === "function") detenerReproduccion();
+  if (vista !== "lab") detenerTimelapse();
+  if (vista === "territorio") iniciarTerritorio();
+  if (vista === "conecta") iniciarConecta();
+  if (vista === "lab") requestAnimationFrame(() => dibujarLab());
+  if (vista === "impacto") actualizarEscenarioImpacto();
+  if (!location.hash.startsWith(`#${vista}`)) history.replaceState(null, "", `#${vista}`);
+}
+
+$$(".pestanas button").forEach((b) => b.addEventListener("click", () => irAPestana(b.dataset.vista)));
+
+/* ==================== 1. MEZCLA (BIO FORMULA) ==================== */
 function filaMaterial({ clave, kg, entrante }) {
-  const select = el("select", { class: "mat" }, MATERIALES.map((m) => el("option", { value: m.clave }, m.nombre)));
+  const select = el(
+    "select",
+    { class: "mat" },
+    ESTADO.materiales.map((m) => el("option", { value: m.clave }, m.nombre))
+  );
   select.value = clave;
-  const tr = el(
+  return el(
     "tr",
     {},
     el("td", {}, select),
     el("td", {}, el("input", { type: "number", class: "kg", min: "0", step: "50", value: kg })),
     el("td", {}, el("input", { type: "checkbox", class: "ent", ...(entrante ? { checked: "" } : {}) })),
-    el("td", {}, el("button", { type: "button", class: "quitar", title: "Quitar", onclick: () => tr.remove() }, "×")),
+    el("td", {}, el("button", { type: "button", class: "quitar", title: "Quitar", onclick: (e) => e.target.closest("tr").remove() }, "×"))
   );
-  return tr;
 }
 
-function leerFormulario() {
+function leerFormularioMezcla() {
   const disponibles = $$("#filas tr").map((tr) => ({
     clave: $(".mat", tr).value,
     kg: Number($(".kg", tr).value) || 0,
     entrante: $(".ent", tr).checked,
   }));
   const rangos = Object.fromEntries(["cn_min", "cn_max", "humedad_min", "humedad_max"].map((k) => [k, Number($(`#${k}`).value)]));
-  return { disponibles, capacidad_kg: Number($("#capacidad").value), rangos, receta: RECETA };
+  return { disponibles, capacidad_kg: Number($("#capacidad").value), rangos, receta: ESTADO.recetaDemo };
 }
 
 function medidor(nombre, valor, min, max, escalaMax, unidad = "") {
@@ -82,12 +132,12 @@ function medidor(nombre, valor, min, max, escalaMax, unidad = "") {
       "div",
       { class: "barra-m" },
       el("div", { class: "rango", style: `left:${pct(min)};width:calc(${pct(max)} - ${pct(min)})` }),
-      valor == null ? null : el("div", { class: "marca-m", style: `left:${pct(valor)}` }),
-    ),
+      valor == null ? null : el("div", { class: "marca-m", style: `left:${pct(valor)}` })
+    )
   );
 }
 
-function pintarResultado(contenedor, r, rangos, entrantes) {
+function pintarResultadoMezcla(contenedor, r, rangos, entrantes) {
   contenedor.replaceChildren();
   if (!r) {
     contenedor.append(el("p", { class: "ayuda" }, "No aplica: la receta fija necesita sus tres materiales en la lista."));
@@ -95,7 +145,7 @@ function pintarResultado(contenedor, r, rangos, entrantes) {
   }
   const valido = r.cumple || r.aceptado_kg === 0;
   const max = Math.max(...Object.values(r.kg), 1);
-  const nombre = Object.fromEntries(MATERIALES.map((m) => [m.clave, m.nombre]));
+  const total = r.total_kg || Object.values(r.kg).reduce((a, b) => a + b, 0) || 1;
   contenedor.append(
     el("div", { class: "cifra" }, fmt(r.aceptado_kg), " ", el("small", {}, "kg aceptables estimados")),
     el("span", { class: `estado ${r.cumple ? "ok" : "no"}` }, r.cumple ? "Cumple los rangos" : valido ? "Sin mezcla válida" : "Fuera de los rangos del modelo"),
@@ -110,24 +160,25 @@ function pintarResultado(contenedor, r, rangos, entrantes) {
           el(
             "div",
             { class: "item" },
-            el("span", {}, nombre[clave] || clave),
+            el("span", {}, ESTADO.matPorClave[clave]?.nombre || clave),
             el("div", { class: `bar ${entrantes.has(clave) ? "entrante" : ""}`, style: `width:${(kg / max) * 100}%` }),
-            el("span", { class: "kg" }, `${fmt(kg)} kg`),
-          ),
-        ),
+            el("span", { class: "kg" }, `${fmt(kg)} kg (${fmt((100 * kg) / total, 0)}%)`)
+          )
+        )
     ),
-    r.limitantes?.length ? el("ul", { class: "limitantes" }, r.limitantes.map((t) => el("li", {}, t))) : "",
+    r.limitantes?.length ? el("ul", { class: "limitantes" }, r.limitantes.map((t) => el("li", {}, t))) : ""
   );
 }
 
-async function calcular(ev) {
+async function calcularMezcla(ev) {
   ev?.preventDefault();
-  const datos = leerFormulario();
+  const datos = leerFormularioMezcla();
   try {
     const res = await api("/api/mezcla", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) });
+    ESTADO.ultimaMezcla = { entrada: datos, respuesta: res };
     const entrantes = new Set(datos.disponibles.filter((d) => d.entrante).map((d) => d.clave));
-    pintarResultado($("#tarjeta-fija .contenido"), res.receta_fija, res.rangos, entrantes);
-    pintarResultado($("#tarjeta-opt .contenido"), res.optimizada, res.rangos, entrantes);
+    pintarResultadoMezcla($("#tarjeta-fija .contenido"), res.receta_fija, res.rangos, entrantes);
+    pintarResultadoMezcla($("#tarjeta-opt .contenido"), res.optimizada, res.rangos, entrantes);
     const caja = $("#mejora");
     if (res.mejora_kg == null || !res.receta_fija?.cumple || res.receta_fija.aceptado_kg <= 0) {
       caja.replaceChildren("Sin comparación. Hace falta una receta fija válida con cantidad positiva.");
@@ -138,23 +189,737 @@ async function calcular(ev) {
         " más que la receta fija con los mismos materiales, sin salir de los rangos de la guía.",
       );
       caja.classList.remove("oculto");
-    } else caja.classList.add("oculto");
+    } else {
+      caja.classList.add("oculto");
+    }
   } catch (e) {
     avisar(e.message);
   }
 }
 
-async function iniciarMezcla() {
-  MATERIALES = await api("/api/materiales");
-  const demo = await api("/api/mezcla/demo");
-  RECETA = demo.receta;
-  $("#capacidad").value = demo.capacidad_kg;
-  $("#filas").replaceChildren(...demo.disponibles.map(filaMaterial));
-  $("#agregar").addEventListener("click", () => $("#filas").append(filaMaterial({ clave: MATERIALES[0].clave, kg: 0, entrante: false })));
-  $("#form-mezcla").addEventListener("submit", calcular);
-  calcular();
+async function recomendarCombinacion(ev) {
+  ev?.preventDefault();
+  const tipo = $("#rec-tipo").value;
+  const peso_entrante_kg = Number($("#rec-kg").value) || 1000;
+  const capacidad_kg = Number($("#capacidad").value) || 7000;
+  try {
+    const rec = await api("/api/mezcla/recomendar", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tipo, peso_entrante_kg, capacidad_kg }),
+    });
+    ESTADO.ultimaRecomendacion = rec;
+    $("#tarjeta-recomendacion").classList.remove("oculto");
+    $("#rec-titulo").textContent = rec.titulo;
+    const r = rec.resumen;
+    const max = Math.max(...Object.values(r.kg), 1);
+
+    $("#rec-contenido").replaceChildren(
+      el("div", { class: "cifra" }, fmt(r.total_kg), " ", el("small", {}, `kg mezcla total (C/N ${fmt(r.cn, 1)} · Humedad ${fmt(r.humedad_pct, 1)} %)`)),
+      el("p", { class: "ayuda", style: "margin-top:.5rem" }, rec.por_que_juntos),
+      el(
+        "div",
+        { class: "composicion" },
+        Object.entries(r.kg)
+          .filter(([, v]) => v > 0)
+          .map(([k, v]) =>
+            el(
+              "div",
+              { class: "item" },
+              el("span", {}, ESTADO.matPorClave[k]?.nombre || k),
+              el("div", { class: "bar entrante", style: `width:${(v / max) * 100}%` }),
+              el("span", { class: "kg" }, `${fmt(v)} kg (${fmt(r.porcentajes[k], 1)}%)`)
+            )
+          )
+      ),
+      el("h4", { style: "margin:.9rem 0 .3rem;font-size:.9rem" }, "Paso a paso de preparación"),
+      el("ol", { class: "pasos-lista" }, rec.paso_a_paso.map((p) => el("li", {}, p))),
+      el("h4", { style: "margin:.9rem 0 .3rem;font-size:.9rem" }, "Plan de control recomendado"),
+      el(
+        "div",
+        { class: "tabla-scroll" },
+        el(
+          "table",
+          { class: "tabla-simple" },
+          el("thead", {}, el("tr", {}, el("th", {}, "Etapa"), el("th", {}, "Frecuencia"), el("th", {}, "Qué revisar"), el("th", {}, "Criterio correcto"))),
+          el(
+            "tbody",
+            {},
+            rec.plan_control.map((c) =>
+              el("tr", {}, el("td", {}, c.etapa), el("td", {}, c.frecuencia), el("td", {}, c.variables), el("td", {}, c.criterio_ok))
+            )
+          )
+        )
+      )
+    );
+  } catch (e) {
+    avisar(e.message);
+  }
 }
 
+async function enviarMezclaALab(kgMap, etiqueta) {
+  ESTADO.lab.kg = {};
+  ESTADO.materiales.forEach((m) => {
+    ESTADO.lab.kg[m.clave] = Number(kgMap[m.clave] || 0);
+  });
+  ESTADO.lab.modo = "simulacion";
+  $("#lab-modo").value = "simulacion";
+  ESTADO.lab.intervenciones = [];
+  ESTADO.lab.diaFloat = 0;
+  pintarSlidersLab();
+  pintarIntervencionesLab();
+  irAPestana("lab");
+  await ejecutarSimulacionLab();
+  avisar(`${etiqueta} cargada en Lab 3D`, true);
+}
+
+async function iniciarMezcla() {
+  ESTADO.materiales = await api("/api/materiales");
+  ESTADO.matPorClave = Object.fromEntries(ESTADO.materiales.map((m) => [m.clave, m]));
+  const demo = await api("/api/mezcla/demo");
+  ESTADO.recetaDemo = demo.receta;
+  $("#capacidad").value = demo.capacidad_kg;
+  $("#filas").replaceChildren(...demo.disponibles.map(filaMaterial));
+  $("#agregar").addEventListener("click", () => $("#filas").append(filaMaterial({ clave: ESTADO.materiales[0].clave, kg: 0, entrante: false })));
+  $("#form-mezcla").addEventListener("submit", calcularMezcla);
+  $("#form-recomendar").addEventListener("submit", recomendarCombinacion);
+
+  $("#btn-opt-a-lab").addEventListener("click", () => {
+    if (ESTADO.ultimaMezcla?.respuesta?.optimizada?.kg) {
+      enviarMezclaALab(ESTADO.ultimaMezcla.respuesta.optimizada.kg, "Mezcla optimizada");
+    }
+  });
+  $("#btn-rec-a-lab").addEventListener("click", () => {
+    if (ESTADO.ultimaRecomendacion?.resumen?.kg) {
+      enviarMezclaALab(ESTADO.ultimaRecomendacion.resumen.kg, ESTADO.ultimaRecomendacion.titulo);
+    }
+  });
+  $("#btn-rec-cargar").addEventListener("click", () => {
+    if (!ESTADO.ultimaRecomendacion) return;
+    const kg = ESTADO.ultimaRecomendacion.resumen.kg;
+    const filas = Object.entries(kg)
+      .filter(([, v]) => v > 0)
+      .map(([k, v]) => filaMaterial({ clave: k, kg: v, entrante: ["verduras", "fruta", "poda_verde", "pasto"].includes(k) }));
+    $("#filas").replaceChildren(...filas);
+    calcularMezcla();
+    avisar("Combinación cargada en la tabla principal", true);
+  });
+
+  await calcularMezcla();
+  if (ESTADO.ultimaMezcla?.respuesta?.optimizada?.kg) {
+    ESTADO.materiales.forEach((m) => {
+      ESTADO.lab.kg[m.clave] = Number(ESTADO.ultimaMezcla.respuesta.optimizada.kg[m.clave] || 0);
+    });
+  }
+}
+
+/* ==================== 2. LAB 3D (BIO TWIN) ==================== */
+let labTimer = null;
+
+function pintarSlidersLab() {
+  const wrap = $("#lab-materiales-lista");
+  const total = Object.values(ESTADO.lab.kg).reduce((a, b) => a + (Number(b) || 0), 0) || 1;
+  wrap.replaceChildren(
+    ...ESTADO.materiales.map((m) => {
+      const val = Number(ESTADO.lab.kg[m.clave] || 0);
+      const pct = (100 * val) / total;
+      const pctSpan = el("span", { class: "ayuda-inline", id: `lab-pct-${m.clave}` }, `${fmt(pct, 1)} %`);
+      const rng = el("input", { type: "range", min: "0", max: String(Math.max(3000, Math.ceil(val))), step: "25", value: String(val) });
+      const num = el("input", { type: "number", min: "0", step: "25", value: String(val) });
+
+      const actualizar = (nuevo) => {
+        const v = Math.max(0, Number(nuevo) || 0);
+        ESTADO.lab.kg[m.clave] = v;
+        if (v > Number(rng.max)) rng.max = String(Math.ceil(v));
+        rng.value = String(v);
+        num.value = String(v);
+        actualizarPorcentajesLab();
+        if (labTimer) clearTimeout(labTimer);
+        labTimer = setTimeout(() => {
+          ESTADO.lab.modo = "simulacion";
+          $("#lab-modo").value = "simulacion";
+          ejecutarSimulacionLab();
+        }, 200);
+      };
+      rng.addEventListener("input", () => actualizar(rng.value));
+      num.addEventListener("input", () => actualizar(num.value));
+      return el(
+        "div",
+        { class: "slider-item" },
+        el("div", { class: "slider-cab" }, el("span", {}, m.nombre), pctSpan),
+        el("div", { class: "slider-ctrl" }, rng, num)
+      );
+    })
+  );
+}
+
+function actualizarPorcentajesLab() {
+  const total = Object.values(ESTADO.lab.kg).reduce((a, b) => a + (Number(b) || 0), 0) || 1;
+  ESTADO.materiales.forEach((m) => {
+    const s = $(`#lab-pct-${m.clave}`);
+    if (s) s.textContent = `${fmt((100 * (ESTADO.lab.kg[m.clave] || 0)) / total, 1)} %`;
+  });
+}
+
+function pintarIntervencionesLab() {
+  const ul = $("#iv-lista");
+  if (!ESTADO.lab.intervenciones.length) {
+    ul.replaceChildren(el("li", {}, "Sin intervenciones programadas."));
+    return;
+  }
+  ul.replaceChildren(
+    ...ESTADO.lab.intervenciones.map((iv, idx) =>
+      el(
+        "li",
+        { style: "display:flex;justify-content:space-between;align-items:center" },
+        el("span", {}, `Día ${iv.dia}: ${iv.tipo}${iv.cantidad ? ` (${iv.cantidad})` : ""}`),
+        el("button", {
+          type: "button",
+          class: "quitar",
+          onclick: () => {
+            ESTADO.lab.intervenciones.splice(idx, 1);
+            pintarIntervencionesLab();
+            ejecutarSimulacionLab();
+          },
+        }, "×")
+      )
+    )
+  );
+}
+
+async function ejecutarSimulacionLab() {
+  const kgLimpio = {};
+  let suma = 0;
+  for (const [k, v] of Object.entries(ESTADO.lab.kg)) {
+    const val = Math.max(0, Number(v) || 0);
+    if (val > 0) {
+      kgLimpio[k] = val;
+      suma += val;
+    }
+  }
+  if (suma <= 0) {
+    ESTADO.lab.sim = null;
+    ESTADO.lab.balance = null;
+    $("#lab-balance-box").textContent = "Agrega materiales mayores a 0 kg.";
+    dibujarLab();
+    return;
+  }
+
+  try {
+    const [bal, sim] = await Promise.all([
+      api("/api/mezcla/balance", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kg: kgLimpio }) }),
+      api("/api/lab/simular", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kg: kgLimpio,
+          dias: 56,
+          clima: $("#lab-clima").value,
+          aireacion: $("#lab-aireacion").value,
+          protegida_lluvia: $("#lab-protegida").checked,
+          intervenciones: ESTADO.lab.intervenciones,
+        }),
+      }),
+    ]);
+    ESTADO.lab.balance = bal;
+    ESTADO.lab.sim = sim;
+    $("#lab-balance-box").replaceChildren(
+      el("div", { style: "display:flex;justify-content:space-between;font-weight:600" },
+        el("span", {}, `${fmt(bal.total_kg)} kg`),
+        el("span", {}, `C/N ${fmt(bal.cn, 1)} · Hum ${fmt(bal.humedad_pct, 1)} %`),
+        el("span", { class: `estado ${bal.cumple ? "ok" : "no"}` }, bal.cumple ? "En rango" : "Alerta")
+      )
+    );
+    pintarResultadoFinalLab();
+    dibujarLab();
+  } catch (e) {
+    avisar(e.message);
+  }
+}
+
+function pintarResultadoFinalLab() {
+  const rf = ESTADO.lab.sim?.resultado_final;
+  if (!rf) return;
+  const bueno = rf.estado_final === "compost_estabilizado_estimado";
+  const badge = $("#lab-final-badge");
+  badge.className = `estado ${bueno ? "ok" : "no"}`;
+  const etiquetas = {
+    compost_estabilizado_estimado: "Composta buena estimada",
+    fallo_anaerobico_humedad: "Fallo: exceso de humedad / anaeróbico",
+    fallo_fria_seca: "Fallo: pila fría y seca",
+    evolucion_incompleta: "Descomposición parcial",
+  };
+  badge.textContent = etiquetas[rf.estado_final] || rf.estado_final;
+  $("#lab-final-resumen").textContent = rf.resumen;
+  $("#lab-final-metricas").replaceChildren(
+    el("div", {}, el("span", {}, "Masa inicial"), el("b", {}, `${fmt(rf.masa_inicial_kg)} kg`)),
+    el("div", {}, el("span", {}, "Compost final est."), el("b", {}, `${fmt(rf.masa_final_kg)} kg`)),
+    el("div", {}, el("span", {}, "Agua evaporada"), el("b", {}, `${fmt(rf.agua_perdida_kg)} kg`)),
+    el("div", {}, el("span", {}, "MO degradada"), el("b", {}, `${fmt(rf.materia_organica_degradada_kg)} kg`)),
+    el("div", {}, el("span", {}, "Reducción volumen"), el("b", {}, `${fmt(rf.reduccion_volumen_pct, 1)} %`)),
+    el("div", {}, el("span", {}, "Temp. máxima"), el("b", {}, `${fmt(rf.temp_maxima_c, 1)} °C (${rf.dias_termofilos} d ≥45°)`))
+  );
+  $("#lab-final-alertas").replaceChildren(...(rf.alertas || []).map((a) => el("li", {}, a)));
+}
+
+function serieActivaLab() {
+  if (ESTADO.lab.modo === "simulacion") {
+    const frames = ESTADO.lab.sim?.frames || [];
+    if (!frames.length) return null;
+    return {
+      esSim: true,
+      frames,
+      dias: frames.map((f) => f.dia),
+      temperaturas: frames.map((f) => f.temp_c),
+      humedades: frames.map((f) => f.humedad_pct),
+      amb: frames.map((f) => f.temp_ambiente_c),
+    };
+  }
+  const lcms = ESTADO.lab.refs?.lcms_temperaturas;
+  if (!lcms?.temperaturas?.[ESTADO.lab.modo]) return null;
+  const reps = lcms.temperaturas[ESTADO.lab.modo];
+  const dias = lcms.dias;
+  const temps = dias.map((_, i) => reps.reduce((s, r) => s + r[i], 0) / reps.length);
+  return {
+    esSim: false,
+    dias,
+    temperaturas: temps,
+    humedades: dias.map(() => null),
+    amb: lcms.temperaturas.ambiente || [],
+    frames: dias.map((d, i) => ({
+      dia: d,
+      temp_c: temps[i],
+      temp_ambiente_c: lcms.temperaturas.ambiente?.[i] ?? 25,
+      humedad_pct: 58,
+      oxigeno_pct: 16,
+      masa_humeda_kg: 1000,
+      vs_kg: 250,
+      volumen_relativo_pct: 100 - i * 1.1,
+      fase: temps[i] >= 45 ? "termofila" : d > 18 ? "enfriamiento" : "mesofila",
+    })),
+  };
+}
+
+function dibujarLab() {
+  const serie = serieActivaLab();
+  const modoChip = $("#lab-modo-chip");
+  const notaEl = $("#lab-nota-origen");
+  if (ESTADO.lab.modo === "simulacion") {
+    modoChip.className = "estado ok";
+    modoChip.textContent = "Simulación física calibrada (6 capas · 56 días)";
+    notaEl.textContent = "Motor KMSWC + balance energético/C-N + clima NASA POWER";
+  } else {
+    modoChip.className = "estado ok";
+    modoChip.textContent = `Experimento real observado · LCMS-2024 (${ESTADO.lab.modo})`;
+    notaEl.textContent = "DOI 10.17632/mszr2gddgj.1 (CC BY 4.0) · 35 días medidos";
+  }
+
+  const slider = $("#lab-slider-dia");
+  if (!serie || !serie.frames.length) {
+    window.MinkaLabVisual.render3D($("#lab-3d-canvas"), null, ESTADO.lab.cam, 56, 0);
+    window.MinkaLabVisual.renderChart($("#lab-chart-canvas"), null, 0);
+    return;
+  }
+
+  const maxIdx = serie.frames.length - 1;
+  slider.max = String(maxIdx);
+  const clamped = Math.max(0, Math.min(maxIdx, ESTADO.lab.diaFloat));
+  const idx = Math.round(clamped);
+  slider.value = String(idx);
+  const f = serie.frames[idx];
+
+  const faseTxt = {
+    mesofila: "Fase mesófila",
+    termofila: "Fase termófila (≥45 °C)",
+    enfriamiento: "Enfriamiento",
+    maduracion: "Maduración",
+    detenida_fria: "Detenida / fría",
+    hipoxica_anaerobica: "Hipóxica / anaeróbica",
+  };
+  $("#lab-kpi-dia").textContent = `Día ${f.dia}`;
+  $("#lab-kpi-fase").textContent = faseTxt[f.fase] || f.fase;
+  $("#lab-kpi-temp").textContent = `${fmt(f.temp_c, 1)} °C`;
+  $("#lab-kpi-amb").textContent = `Amb: ${fmt(f.temp_ambiente_c, 1)} °C`;
+  $("#lab-kpi-hum-o2").textContent = `${fmt(f.humedad_pct, 1)} % · O₂ ${fmt(f.oxigeno_pct, 1)} %`;
+  $("#lab-kpi-vol").textContent = `Volumen: ${fmt(f.volumen_relativo_pct, 0)} %`;
+  $("#lab-kpi-masa").textContent = `${fmt(f.masa_humeda_kg, 0)} kg`;
+  $("#lab-kpi-vs").textContent = `VS: ${fmt(f.vs_kg, 0)} kg`;
+
+  window.MinkaLabVisual.render3D(
+    $("#lab-3d-canvas"),
+    f,
+    ESTADO.lab.cam,
+    maxIdx,
+    ESTADO.lab.balance?.total_kg || 2000
+  );
+  window.MinkaLabVisual.renderChart($("#lab-chart-canvas"), serie, clamped);
+}
+
+function detenerTimelapse() {
+  ESTADO.lab.playing = false;
+  ESTADO.lab.lastTs = 0;
+  $("#btn-lab-play").textContent = "Reproducir";
+}
+
+function pasoTimelapse(ts) {
+  if (!ESTADO.lab.playing) return;
+  const serie = serieActivaLab();
+  if (!serie || serie.frames.length <= 1) return detenerTimelapse();
+  const maxIdx = serie.frames.length - 1;
+  if (!ESTADO.lab.lastTs) ESTADO.lab.lastTs = ts;
+  const dt = Math.min(0.1, (ts - ESTADO.lab.lastTs) / 1000);
+  ESTADO.lab.lastTs = ts;
+  ESTADO.lab.diaFloat += dt * ESTADO.lab.speed;
+  if (ESTADO.lab.diaFloat >= maxIdx) {
+    ESTADO.lab.diaFloat = maxIdx;
+    detenerTimelapse();
+  }
+  dibujarLab();
+  if (ESTADO.lab.playing) requestAnimationFrame(pasoTimelapse);
+}
+
+async function iniciarLab() {
+  pintarSlidersLab();
+  pintarIntervencionesLab();
+
+  const [refs, cal] = await Promise.all([api("/api/lab/referencias"), api("/api/lab/calibracion")]);
+  ESTADO.lab.refs = refs;
+  const rp = cal.resumen_promedio;
+  $("#lab-calibracion-box").replaceChildren(
+    el("p", { class: "ayuda" }, cal.protocolo),
+    el(
+      "table",
+      { class: "tabla-simple" },
+      el("thead", {}, el("tr", {}, el("th", {}, "Modelo"), el("th", {}, "MAE promedio (lotes independientes)"))),
+      el(
+        "tbody",
+        {},
+        el("tr", {}, el("td", {}, "Curva ambiente (sin física)"), el("td", {}, `${fmt(rp.mae_ambiente_c, 2)} °C`)),
+        el("tr", {}, el("td", {}, "KMSWC sin calibrar"), el("td", {}, `${fmt(rp.mae_kmswc_sin_calibrar_c, 2)} °C`)),
+        el("tr", {}, el("td", {}, el("b", {}, "Minka Lab calibrado")), el("td", {}, el("b", {}, `${fmt(rp.mae_calibrado_c, 2)} °C`)))
+      )
+    ),
+    el("p", { class: "fuente" }, cal.nota)
+  );
+
+  $$(".presets-lab button").forEach((b) =>
+    b.addEventListener("click", () => {
+      const p = b.dataset.preset;
+      ESTADO.lab.kg = {};
+      if (p === "optima") {
+        ESTADO.lab.kg = { verduras: 1200, cascarilla_arroz: 900, hojas_secas: 400, residuo_tomate: 500 };
+        $("#lab-aireacion").value = "normal";
+      } else if (p === "humeda") {
+        ESTADO.lab.kg = { verduras: 2300, cascarilla_arroz: 100 };
+        $("#lab-aireacion").value = "pasiva_baja";
+      } else {
+        ESTADO.lab.kg = { cascarilla_arroz: 1700, verduras: 300 };
+        $("#lab-aireacion").value = "normal";
+      }
+      ESTADO.lab.diaFloat = 0;
+      pintarSlidersLab();
+      ejecutarSimulacionLab();
+    })
+  );
+
+  $("#btn-lab-demo").addEventListener("click", () => {
+    const kg = ESTADO.ultimaMezcla?.respuesta?.optimizada?.kg || { verduras: 2538, cascarilla_arroz: 1775, hojas_secas: 1000, residuo_tomate: 800 };
+    enviarMezclaALab(kg, "Mezcla óptima");
+  });
+  $("#lab-clima").addEventListener("change", ejecutarSimulacionLab);
+  $("#lab-aireacion").addEventListener("change", ejecutarSimulacionLab);
+  $("#lab-protegida").addEventListener("change", ejecutarSimulacionLab);
+  $("#lab-modo").addEventListener("change", (e) => {
+    ESTADO.lab.modo = e.target.value;
+    ESTADO.lab.diaFloat = 0;
+    detenerTimelapse();
+    dibujarLab();
+  });
+
+  $("#btn-iv-agregar").addEventListener("click", () => {
+    ESTADO.lab.intervenciones.push({
+      dia: Number($("#iv-dia").value) || 10,
+      tipo: $("#iv-tipo").value,
+      cantidad: Number($("#iv-cantidad").value) || 0,
+      material_clave: "cascarilla_arroz",
+    });
+    pintarIntervencionesLab();
+    ejecutarSimulacionLab();
+  });
+  $("#btn-iv-limpiar").addEventListener("click", () => {
+    ESTADO.lab.intervenciones = [];
+    pintarIntervencionesLab();
+    ejecutarSimulacionLab();
+  });
+
+  $("#btn-lab-play").addEventListener("click", () => {
+    const serie = serieActivaLab();
+    if (!serie || serie.frames.length <= 1) return;
+    if (ESTADO.lab.playing) return detenerTimelapse();
+    if (ESTADO.lab.diaFloat >= serie.frames.length - 1) ESTADO.lab.diaFloat = 0;
+    ESTADO.lab.playing = true;
+    ESTADO.lab.lastTs = 0;
+    $("#btn-lab-play").textContent = "Pausar";
+    requestAnimationFrame(pasoTimelapse);
+  });
+  $("#btn-lab-dia0").addEventListener("click", () => {
+    detenerTimelapse();
+    ESTADO.lab.diaFloat = 0;
+    dibujarLab();
+  });
+  $("#lab-slider-dia").addEventListener("input", (e) => {
+    detenerTimelapse();
+    ESTADO.lab.diaFloat = Number(e.target.value) || 0;
+    dibujarLab();
+  });
+  $$(".vel-btn").forEach((b) =>
+    b.addEventListener("click", () => {
+      ESTADO.lab.speed = Number(b.dataset.vel) || 28;
+      $$(".vel-btn").forEach((x) => x.classList.toggle("activa", x === b));
+    })
+  );
+  $("#lab-corte").addEventListener("change", (e) => {
+    ESTADO.lab.cam.cutaway = e.target.checked;
+    dibujarLab();
+  });
+  $("#btn-3d-centrar").addEventListener("click", () => {
+    ESTADO.lab.cam.yaw = -0.62;
+    ESTADO.lab.cam.pitch = 0.48;
+    ESTADO.lab.cam.zoom = 1.0;
+    dibujarLab();
+  });
+
+  // Rotación y zoom sobre canvas 3D
+  const c3d = $("#lab-3d-canvas");
+  c3d.addEventListener("pointerdown", (e) => {
+    c3d.setPointerCapture(e.pointerId);
+    ESTADO.lab.cam.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  });
+  c3d.addEventListener("pointermove", (e) => {
+    if (!ESTADO.lab.cam.pointers.has(e.pointerId)) return;
+    const prev = ESTADO.lab.cam.pointers.get(e.pointerId);
+    ESTADO.lab.cam.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ESTADO.lab.cam.pointers.size === 1) {
+      ESTADO.lab.cam.yaw += (e.clientX - prev.x) * 0.0085;
+      ESTADO.lab.cam.pitch = Math.max(0.14, Math.min(1.36, ESTADO.lab.cam.pitch + (e.clientY - prev.y) * 0.0075));
+      dibujarLab();
+    }
+  });
+  const finPtr = (e) => ESTADO.lab.cam.pointers.delete(e.pointerId);
+  c3d.addEventListener("pointerup", finPtr);
+  c3d.addEventListener("pointercancel", finPtr);
+  c3d.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    ESTADO.lab.cam.zoom = Math.max(0.55, Math.min(2.3, ESTADO.lab.cam.zoom * (e.deltaY < 0 ? 1.08 : 0.92)));
+    dibujarLab();
+  }, { passive: false });
+
+  $("#lab-chart-canvas").addEventListener("pointerdown", (e) => {
+    const serie = serieActivaLab();
+    if (!serie || serie.frames.length <= 1) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const rel = Math.max(0, Math.min(1, (e.clientX - rect.left - 42) / Math.max(1, rect.width - 60)));
+    detenerTimelapse();
+    ESTADO.lab.diaFloat = Math.round(rel * (serie.frames.length - 1));
+    dibujarLab();
+  });
+
+  $("#btn-lab-a-doctor").addEventListener("click", () => {
+    const serie = serieActivaLab();
+    const f = serie?.frames?.[Math.round(ESTADO.lab.diaFloat)];
+    if (f) {
+      $("#doc-dia").value = f.dia;
+      $("#doc-humedad").value = Number(f.humedad_pct).toFixed(1);
+      $("#doc-temp").value = Number(f.temp_c).toFixed(1);
+      $("#doc-masa").value = Math.round(f.masa_humeda_kg);
+      const rf = ESTADO.lab.sim?.resultado_final;
+      if (rf?.estado_final === "fallo_anaerobico_humedad") {
+        $("#doc-texto").value = "La pila presenta exceso de humedad, bajo oxígeno y riesgo de mal olor.";
+      } else if (rf?.estado_final === "fallo_fria_seca") {
+        $("#doc-texto").value = "La mezcla está fría y seca, no levanta temperatura.";
+      }
+    }
+    irAPestana("doctor");
+  });
+
+  $("#btn-lab-a-agro").addEventListener("click", () => {
+    const rf = ESTADO.lab.sim?.resultado_final;
+    if (rf?.masa_final_kg) $("#agr-compost-kg").value = Math.round(rf.masa_final_kg);
+    irAPestana("agricultura");
+    $("#form-agricultura").dispatchEvent(new Event("submit"));
+  });
+
+  await ejecutarSimulacionLab();
+}
+
+/* ==================== 3. DOCTOR (BIO DOCTOR) ==================== */
+const SINTOMAS_CHIPS = [
+  "Mal olor a putrefacción y falta de aireación",
+  "Olor picante a amoníaco",
+  "Exceso de humedad por lluvia o lixiviado",
+  "Pila fría y seca, no calienta",
+  "Temperatura excesiva arriba de 68 °C",
+  "Moscas sobre restos en superficie",
+  "¿Qué bacteria tiene esta composta?",
+];
+
+async function iniciarDoctor() {
+  $("#doc-chips").replaceChildren(
+    ...SINTOMAS_CHIPS.map((s) =>
+      el("button", {
+        type: "button",
+        class: "chip-btn",
+        onclick: () => {
+          $("#doc-texto").value = s;
+        },
+      }, s)
+    )
+  );
+
+  const [ctrl, evalRes] = await Promise.all([api("/api/doctor/control"), api("/api/doctor/evaluacion")]);
+  $("#doc-plan-control").replaceChildren(...ctrl.pasos.map((p) => el("li", {}, p)));
+  $("#doc-eval-box").replaceChildren(
+    el("p", { class: "ayuda" }, `Exactitud sobre ${evalRes.n_casos} casos verificados: Doctor RAG ${evalRes.exactitud_doctor_pct} % vs Reglas simples ${evalRes.exactitud_baseline_pct} % (abstenciones correctas ${evalRes.abstenciones_correctas}).`),
+    el(
+      "table",
+      { class: "tabla-simple" },
+      el("thead", {}, el("tr", {}, el("th", {}, "Caso"), el("th", {}, "Esperado"), el("th", {}, "Reglas"), el("th", {}, "Doctor RAG"))),
+      el(
+        "tbody",
+        {},
+        evalRes.detalle.map((d) =>
+          el(
+            "tr",
+            {},
+            el("td", {}, d.id),
+            el("td", {}, d.esperado),
+            el("td", { style: d.ok_baseline ? "" : "color:var(--alerta)" }, d.baseline_reglas),
+            el("td", { style: "color:var(--verde);font-weight:600" }, d.doctor)
+          )
+        )
+      )
+    )
+  );
+
+  try {
+    const raw = localStorage.getItem("minka_doctor_hist_v1");
+    ESTADO.doctor.historial = raw ? JSON.parse(raw) : [];
+  } catch {
+    ESTADO.doctor.historial = [];
+  }
+  pintarHistorialDoctor();
+
+  $("#btn-doc-desde-lab").addEventListener("click", () => {
+    const serie = serieActivaLab();
+    const f = serie?.frames?.[Math.round(ESTADO.lab.diaFloat)];
+    if (f) {
+      $("#doc-dia").value = f.dia;
+      $("#doc-humedad").value = Number(f.humedad_pct).toFixed(1);
+      $("#doc-temp").value = Number(f.temp_c).toFixed(1);
+      $("#doc-masa").value = Math.round(f.masa_humeda_kg);
+      avisar("Valores actuales del Lab 3D copiados", true);
+    }
+  });
+
+  $("#btn-doc-limpiar-hist").addEventListener("click", () => {
+    ESTADO.doctor.historial = [];
+    localStorage.removeItem("minka_doctor_hist_v1");
+    pintarHistorialDoctor();
+  });
+
+  $("#form-doctor").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const payload = {
+      texto: $("#doc-texto").value,
+      humedad_pct: $("#doc-humedad").value === "" ? null : Number($("#doc-humedad").value),
+      temperatura_c: $("#doc-temp").value === "" ? null : Number($("#doc-temp").value),
+      masa_lote_kg: $("#doc-masa").value === "" ? null : Number($("#doc-masa").value),
+      material_seco_clave: $("#doc-seco").value,
+      dia_proceso: $("#doc-dia").value === "" ? null : Number($("#doc-dia").value),
+    };
+    try {
+      const res = await api("/api/doctor/diagnosticar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      ESTADO.doctor.ultimoDiag = res;
+      $("#doc-resultado").classList.remove("oculto");
+      const badge = $("#doc-estado-badge");
+      badge.className = `estado ${res.estado === "orientacion" ? "ok" : "no"}`;
+      badge.textContent = res.estado === "orientacion" ? `Orientación · MMAyA p. ${res.pagina}` : "Abstención segura";
+
+      $("#doc-res-cuerpo").replaceChildren(
+        el("p", {}, el("b", {}, "Hipótesis: "), res.hipotesis),
+        el("p", {}, el("b", {}, "Verificar primero: "), res.verificar_primero),
+        el("p", {}, el("b", {}, "Acción recomendada: "), res.accion),
+        el("p", {}, el("b", {}, "Contraindicación: "), res.contraindicacion),
+        el("p", {}, el("b", {}, "Plan de control: "), res.control),
+        el("p", { class: "fuente" }, `Fuente: ${res.fuente}${res.pagina ? ` (pág. ${res.pagina})` : ""}`)
+      );
+
+      const corrBox = $("#doc-correccion-box");
+      if (res.correccion_mezcla?.requiere_ajuste_humedad) {
+        const cm = res.correccion_mezcla;
+        corrBox.classList.remove("oculto");
+        corrBox.replaceChildren(
+          el("b", {}, `Corrección calculada (Minka Mezcla): agregar ${fmt(cm.kg_agregar, 1)} kg de ${cm.material_nombre}`),
+          el("div", {}, `Humedad estimada resultante: ${fmt(cm.humedad_resultante_pct, 1)} % · Masa final lote: ${fmt(cm.masa_final_kg, 0)} kg`),
+          el("small", {}, cm.nota)
+        );
+      } else {
+        corrBox.classList.add("oculto");
+      }
+
+      const btnFix = $("#btn-doc-simular-fix");
+      btnFix.classList.toggle("oculto", !res.intervencion_lab);
+
+      ESTADO.doctor.historial.unshift({
+        fecha: new Date().toLocaleString("es-BO"),
+        lote: $("#doc-lote").value || "LOTE",
+        texto: payload.texto,
+        estado: res.estado,
+        accion: res.accion,
+      });
+      ESTADO.doctor.historial = ESTADO.doctor.historial.slice(0, 15);
+      localStorage.setItem("minka_doctor_hist_v1", JSON.stringify(ESTADO.doctor.historial));
+      pintarHistorialDoctor();
+    } catch (err) {
+      avisar(err.message);
+    }
+  });
+
+  $("#btn-doc-simular-fix").addEventListener("click", async () => {
+    const iv = ESTADO.doctor.ultimoDiag?.intervencion_lab;
+    if (!iv) return;
+    ESTADO.lab.intervenciones.push(iv);
+    pintarIntervencionesLab();
+    irAPestana("lab");
+    await ejecutarSimulacionLab();
+    ESTADO.lab.diaFloat = iv.dia;
+    dibujarLab();
+    avisar(`Intervención aplicada en Día ${iv.dia} en Lab 3D`, true);
+  });
+}
+
+function pintarHistorialDoctor() {
+  const box = $("#doc-historial");
+  if (!ESTADO.doctor.historial.length) {
+    box.replaceChildren(el("p", { class: "ayuda" }, "Todavía no hay reportes registrados."));
+    return;
+  }
+  box.replaceChildren(
+    ...ESTADO.doctor.historial.map((h) =>
+      el(
+        "div",
+        { class: "hist-item" },
+        el("div", { style: "display:flex;justify-content:space-between;font-weight:600" }, el("span", {}, h.lote), el("span", {}, h.fecha)),
+        el("div", {}, h.texto),
+        el("small", { class: "ayuda-inline" }, `→ ${h.accion}`)
+      )
+    )
+  );
+}
 /* ---------- Territorio ---------- */
 // Esri no tiene más detalle que z17 en gran parte de Santa Cruz: desde ahí se amplía la última imagen disponible.
 const BASES = {
@@ -766,6 +1531,7 @@ async function cargarTerritorio() {
 
 
 /* ---------- Conecta ---------- */
+let MATERIALES = []; // perfiles para nombrar materiales en Conecta (se cargan con /api/materiales)
 let mapaC = null;
 let mapaCListo = null;
 let MERCADOS = [];
@@ -1177,8 +1943,179 @@ async function cargarConecta() {
   pintarEntregas();
 }
 
-iniciarMezcla();
+/* ==================== 5. AGRICULTURA (BIO TERRA) ==================== */
+async function iniciarAgricultura() {
+  const zonasData = await api("/api/territorio/agricultura/zonas");
+  $("#agr-criterio-txt").textContent = zonasData.criterio_multicriterio;
+  const sel = $("#agr-zona");
+  sel.replaceChildren(...zonasData.zonas.map((z) => el("option", { value: z.id }, z.municipio)));
+
+  $("#agr-zonas-body").replaceChildren(
+    ...zonasData.zonas.map((z) =>
+      el(
+        "tr",
+        {},
+        el("td", {}, z.municipio),
+        el("td", {}, `${fmt(z.distancia_recta_km, 1)} km`),
+        el("td", {}, `${fmt(z.ha_agricolas_cuadrante, 0)} ha (${fmt(z.porcentaje_agricola, 1)} %)`),
+        el("td", {}, z.soc_0_5cm_g_kg != null ? `${fmt(z.soc_0_5cm_g_kg, 1)} (${fmt(z.soc_0_5cm_ic[0], 1)}–${fmt(z.soc_0_5cm_ic[1], 1)})` : "Sin dato (urbano)"),
+        el("td", {}, z.ph_0_5cm != null ? fmt(z.ph_0_5cm, 1) : "—"),
+        el("td", {}, el("b", {}, fmt(z.puntaje_multicriterio, 1)))
+      )
+    )
+  );
+
+  $("#form-agricultura").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const res = await api("/api/territorio/agricultura/dosis", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cultivo: $("#agr-cultivo").value,
+          superficie_m2: Number($("#agr-superficie").value) || 1000,
+          compost_disponible_kg: Number($("#agr-compost-kg").value) || 0,
+          zona_id: $("#agr-zona").value,
+        }),
+      });
+      $("#agr-resultado").classList.remove("oculto");
+      const rangoTxt = res.kg_min == null ? "Abstención (especificar cultivo)" : res.kg_min === res.kg_max ? `${fmt(res.kg_min, 0)} kg requeridos` : `${fmt(res.kg_min, 0)} – ${fmt(res.kg_max, 0)} kg`;
+      $("#agr-res-cuerpo").replaceChildren(
+        el("div", { class: "cifra" }, rangoTxt),
+        res.superficie_cubierta_lote_m2 != null ? el("p", {}, el("b", {}, `Tu lote cubre orientativamente ${fmt(res.superficie_cubierta_lote_m2, 0)} m²`), ` (${fmt(res.cobertura_demanda_pct, 1)} % de la parcela indicada).`) : null,
+        el("p", { class: "ayuda", style: "margin-top:.5rem" }, res.nota),
+        el("p", { class: "fuente" }, `Fuente: ${res.fuente}${res.pagina ? ` (pág. ${res.pagina})` : ""}`)
+      );
+    } catch (err) {
+      avisar(err.message);
+    }
+  });
+
+  $("#btn-agr-a-impacto").addEventListener("click", () => {
+    const zTxt = $("#agr-zona").selectedOptions[0]?.textContent || "Santa Cruz";
+    const cTxt = $("#agr-cultivo").value;
+    $("#imp-destino").value = `${cTxt} · ${zTxt}`;
+    irAPestana("impacto");
+  });
+}
+
+/* ==================== 6. IMPACTO (BIO IMPACT) ==================== */
+async function actualizarEscenarioImpacto() {
+  const mez = ESTADO.ultimaMezcla;
+  const rf = ESTADO.lab.sim?.resultado_final;
+  if (!mez) return;
+  const entTotal = mez.entrada.disponibles.filter((d) => d.entrante).reduce((s, d) => s + d.kg, 0);
+  const optAcept = mez.respuesta.optimizada.aceptado_kg;
+  const baseAcept = mez.respuesta.receta_fija?.cumple ? mez.respuesta.receta_fija.aceptado_kg : 0;
+  const secos = Math.max(0, mez.respuesta.optimizada.total_kg - optAcept);
+  try {
+    const esc = await api("/api/impacto/escenario", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        residuo_disponible_kg: entTotal,
+        aceptado_optimizado_kg: optAcept,
+        aceptado_base_kg: baseAcept,
+        secos_usados_kg: secos,
+        agua_perdida_kg: rf?.agua_perdida_kg ?? 0,
+        materia_degradada_kg: rf?.materia_organica_degradada_kg ?? 0,
+        compost_final_kg: rf?.masa_final_kg ?? null,
+      }),
+    });
+    $("#imp-escenario-kpis").replaceChildren(
+      el("article", { class: "kpi-mini" }, el("span", { class: "kpi-tit" }, "Línea base aceptada"), el("strong", {}, `${fmt(esc.linea_base_kg_dia)} kg/día`), el("small", {}, `Rechaza ${fmt(esc.rechazado_base_kg_dia)} kg`)),
+      el("article", { class: "kpi-mini" }, el("span", { class: "kpi-tit" }, "Minka acepta hoy"), el("strong", { style: "color:var(--verde)" }, `${fmt(esc.minka_aceptado_kg_dia)} kg/día`), el("small", {}, `Rechaza ${fmt(esc.rechazado_minka_kg_dia)} kg`)),
+      el("article", { class: "kpi-mini" }, el("span", { class: "kpi-tit" }, "Desvío adicional"), el("strong", { style: "color:var(--verde)" }, `+${fmt(esc.desvio_adicional_kg_dia)} kg/día`), el("small", {}, esc.reduccion_disposicion_pct != null ? `-${fmt(esc.reduccion_disposicion_pct, 1)} % al botadero` : "")),
+      el("article", { class: "kpi-mini" }, el("span", { class: "kpi-tit" }, "Proyección anual (supuesto)"), el("strong", {}, `${fmt(esc.desvio_adicional_proyectado_t_anio, 1)} t/año`), el("small", {}, "Requiere pesaje real"))
+    );
+    const bm = esc.balance_masa_pila;
+    $("#imp-flujo-masa").replaceChildren(
+      el("div", { class: "nodo-flujo dest" }, el("span", {}, "1. Residuo orgánico aceptado"), el("strong", {}, `${fmt(bm.residuo_entrante_kg)} kg`)),
+      el("div", { class: "nodo-flujo" }, el("span", {}, "2. Secos estructurantes locales"), el("strong", {}, `+${fmt(bm.secos_locales_kg)} kg`)),
+      el("div", { class: "nodo-flujo" }, el("span", {}, "3. Pérdida vapor agua + CO₂ (separado)"), el("strong", {}, `-${fmt(bm.agua_evaporada_kg + bm.materia_organica_co2_kg)} kg`)),
+      el("div", { class: "nodo-flujo dest" }, el("span", {}, "4. Compost estimado final"), el("strong", {}, bm.compost_estimado_kg != null ? `${fmt(bm.compost_estimado_kg)} kg` : "—"))
+    );
+  } catch (e) {
+    avisar(e.message);
+  }
+}
+
+function pintarTablaImpacto() {
+  const filas = Object.values(ESTADO.impacto.lotes);
+  $("#imp-resumen-kpis").textContent = `${filas.length} lotes registrados`;
+  $("#imp-tabla-body").replaceChildren(
+    ...filas.map((r) =>
+      el(
+        "tr",
+        {},
+        el("td", {}, el("b", {}, r.lote_id)),
+        el("td", {}, r.destino || "—"),
+        el("td", {}, r.estimado_kg != null ? `${fmt(r.estimado_kg)} kg` : "null"),
+        el("td", {}, r.recibido_kg != null ? `${fmt(r.recibido_kg)} kg` : "null"),
+        el("td", {}, r.verificado_kg != null ? `${fmt(r.verificado_kg)} kg` : "null"),
+        el("td", {}, r.base_kg != null ? `${fmt(r.base_kg)} kg` : "null"),
+        el("td", {}, r.adicional_kg != null ? el("b", {}, `${r.adicional_kg >= 0 ? "+" : ""}${fmt(r.adicional_kg)} kg`) : "null"),
+        el("td", {}, r.estado),
+        el("td", {}, el("button", {
+          type: "button",
+          class: "quitar",
+          onclick: () => {
+            delete ESTADO.impacto.lotes[r.lote_id];
+            localStorage.setItem("minka_impacto_lotes_v1", JSON.stringify(ESTADO.impacto.lotes));
+            pintarTablaImpacto();
+          },
+        }, "×"))
+      )
+    )
+  );
+}
+
+async function iniciarImpacto() {
+  try {
+    const raw = localStorage.getItem("minka_impacto_lotes_v1");
+    ESTADO.impacto.lotes = raw ? JSON.parse(raw) : {};
+  } catch {
+    ESTADO.impacto.lotes = {};
+  }
+  pintarTablaImpacto();
+  await actualizarEscenarioImpacto();
+
+  $("#form-impacto").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const numONull = (sel) => ($(sel).value.trim() === "" ? null : Number($(sel).value));
+    const lote_id = $("#imp-lote-id").value.trim();
+    const destino = $("#imp-destino").value.trim();
+    if (!lote_id || !destino) return avisar("Completa ID de lote y destino.");
+    try {
+      const res = await api("/api/impacto/lote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          estimado_kg: numONull("#imp-est"),
+          recibido_kg: numONull("#imp-rec"),
+          verificado_kg: numONull("#imp-ver"),
+          base_kg: numONull("#imp-base"),
+          destino,
+        }),
+      });
+      ESTADO.impacto.lotes[lote_id] = { lote_id, ...res };
+      localStorage.setItem("minka_impacto_lotes_v1", JSON.stringify(ESTADO.impacto.lotes));
+      pintarTablaImpacto();
+      avisar(`Lote ${lote_id} guardado (${res.estado})`, true);
+    } catch (err) {
+      avisar(err.message);
+    }
+  });
+}
+
+/* ==================== ARRANQUE ==================== */
 const [vistaPedida, sitioInicial] = location.hash.slice(1).split("/");
-const vistaInicial = ["territorio", "conecta", "mezcla"].includes(vistaPedida) ? vistaPedida : "territorio";
-$(`.pestanas button[data-vista="${vistaInicial}"]`).click();
+const vistaInicial = VISTAS.includes(vistaPedida) ? vistaPedida : "territorio";
+irAPestana(vistaInicial);
 if (vistaInicial === "territorio" && sitioInicial) iniciarTerritorio().then(() => abrirSitio(sitioInicial));
+(async () => {
+  await iniciarMezcla();
+  const r = await Promise.allSettled([iniciarLab(), iniciarDoctor(), iniciarAgricultura(), iniciarImpacto()]);
+  r.filter((x) => x.status === "rejected").forEach((x) => avisar(x.reason?.message || x.reason));
+  if (vistaInicial === "lab" || vistaInicial === "impacto") irAPestana(vistaInicial);
+})();

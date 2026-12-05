@@ -193,6 +193,26 @@ Swagger interactivo local: `http://localhost:8000/docs`.
 
 ---
 
+### 4.1 Endpoints activos de Lab, Doctor, Agricultura, Impacto y Mezcla ampliada (PR #18)
+
+Están implementados en `backend/minka/api.py` (no en un `router.py` propio) y probados en `backend/tests/test_api.py`, `test_lab.py`, `test_doctor.py`, `test_agricultura.py` e `test_impacto.py`. Reemplazan a los contratos planeados de la sección 5 para estos módulos.
+
+| Endpoint | Qué hace |
+|---|---|
+| `GET /api/mezcla/perfiles` | Perfiles de mezcla por tipo de residuo |
+| `POST /api/mezcla/balance` | C/N y humedad de una mezcla dada (`kg` por material) |
+| `POST /api/mezcla/recomendar` | Mezcla recomendada por tipo de residuo, paso a paso y plan de control |
+| `GET /api/lab/referencias` | Datos de referencia del Lab (clima NASA POWER, experimentos LCMS-2024 y Rosa 2024) |
+| `GET /api/lab/calibracion` | Validación cruzada dejando un tratamiento fuera: modelo calibrado, KMSWC sin calibrar y temperatura ambiente |
+| `POST /api/lab/simular` | Simulación de la pila en 6 capas (hasta 56 días) con intervenciones |
+| `GET /api/doctor/control` | Plan de control operativo de la guía MMAyA |
+| `GET /api/doctor/evaluacion` | Doctor frente a reglas simples en 10 casos |
+| `POST /api/doctor/diagnosticar` | Diagnóstico con citas a la guía MMAyA; se abstiene sin evidencia |
+| `GET /api/territorio/agricultura/zonas` | Zonas agrícolas de Santa Cruz (SoilGrids + WorldCover) con puntaje |
+| `POST /api/territorio/agricultura/dosis` | Dosis de compost por cultivo y superficie (MMAyA) |
+| `POST /api/impacto/lote` | Balance de masa de un lote en 3 niveles |
+| `POST /api/impacto/escenario` | Desvío adicional frente a la línea base, sin doble conteo |
+
 ## 5. Contratos estándar para los módulos en desarrollo
 
 Los equipos/agentes que implementen los módulos pendientes deben adoptar estos contratos para integrarse limpiamente entre sí y con el frontend:
