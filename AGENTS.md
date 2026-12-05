@@ -30,6 +30,7 @@ Minka compite en la Hackathon Nacional 2026, sede Santa Cruz, reto *De la basura
 
 - **Backend:** Python 3.12 en `backend/`, paquete `minka`. Nombres en español, como el código existente. Cada módulo va en `backend/minka/<modulo>/`, con pruebas en `backend/tests/` y endpoints en `backend/minka/api.py`.
 - **Frontend:** `frontend/`, sin compilación (HTML + JS + MapLibre por CDN), salvo que el equipo decida migrar.
+- **Diseño:** toda pantalla sigue [docs/diseno.md](docs/diseno.md): una pantalla, una decisión; el número primero; colores solo de los tokens; lo estimado por IA siempre marcado como tal.
 - **Pruebas:** no dependen de la red. Lo que descarga datos va en `scripts/` o en funciones separadas.
 - **Datos pesados:** en `data/raw/` (ignorado por git), descargados por scripts reproducibles.
 - **Secretos:** en `.env` (ignorado), con las variables documentadas en `.env.example`.
