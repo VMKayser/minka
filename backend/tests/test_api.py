@@ -41,3 +41,10 @@ def test_referencia_osm_sin_sitios_fuera_de_alcance():
         for f in cliente.get("/api/territorio/referencia").json()["features"]
     ]
     assert not any("normand" in n or "junos" in n for n in nombres)
+
+
+def test_resultados_de_territorio_tienen_forma_valida():
+    ev = cliente.get("/api/territorio/evaluacion").json()
+    assert "resumen" in ev or ev == {"disponible": False}
+    assert cliente.get("/api/territorio/contornos").json()["type"] == "FeatureCollection"
+    assert "sitios" in cliente.get("/api/territorio/crecimiento").json()

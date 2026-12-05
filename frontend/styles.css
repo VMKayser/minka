@@ -158,3 +158,23 @@ button.secundario {
 
 #avisos { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: .4rem; z-index: 10; max-width: 420px; }
 .aviso-error { background: #fbe9df; color: var(--alerta); border: 1px solid #f0c4a8; border-radius: 10px; padding: .6rem .8rem; font-size: .82rem; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+
+.evaluacion { background: var(--fondo); border-radius: 10px; padding: .7rem .8rem; margin-bottom: .8rem; }
+.evaluacion h3 { font-size: .9rem; margin-bottom: .4rem; }
+.evaluacion .ayuda { margin: .5rem 0 0; font-size: .76rem; }
+.tabla-eval { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.tabla-eval th { text-align: right; color: var(--suave); font-weight: 500; padding: .15rem .3rem; }
+.tabla-eval td { text-align: right; padding: .15rem .3rem; font-variant-numeric: tabular-nums; }
+.tabla-eval td:first-child, .tabla-eval th:first-child { text-align: left; }
+.tabla-eval td.mejor { color: var(--verde); font-weight: 700; }
+.linea { display: inline-block; width: 16px; height: 0; border-top: 3px solid; margin-right: .45rem; vertical-align: 3px; }
+.linea.rf { border-color: #9b59ff; }
+.linea.umbral { border-color: #9a9a9a; border-top-style: dotted; }
+.linea.estimado { border-color: #c9a6ff; border-top-style: dashed; }
+.eval-sitio { font-size: .8rem; margin: .4rem 0; line-height: 1.5; }
+.serie-caja { margin-top: .4rem; }
+.serie-titulo { font-size: .72rem; color: var(--suave); }
+svg.serie { width: 220px; height: 64px; }
+svg.serie polyline { fill: none; stroke: #7a4fa3; stroke-width: 2; }
+svg.serie circle { fill: #7a4fa3; }
+svg.serie text { font-size: 8px; fill: var(--suave); text-anchor: middle; }
