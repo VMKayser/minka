@@ -196,6 +196,37 @@ def mascara_rf(modelo, chip: Chip, umbral_p: float = 0.5) -> np.ndarray:
     return posproceso(probabilidad_rf(modelo, chip.X) > umbral_p, chip.centro)
 
 
+# ---------- Calidad de la serie estimada ----------
+
+# El botadero más grande con referencia mide ~12 ha; más de 40 ha suele ser ciudad o cultivos.
+AREA_MAXIMA_HA = 40.0
+ANIOS_SIN_DETECCION_MAX = 1
+SALTO_MINIMO_HA = 3.0  # un salto es un cambio entre años mayor a 3 ha y mayor que el valor menor de los dos
+
+
+def saltos(serie: dict[int, float]) -> int:
+    v = [serie[a] for a in sorted(serie)]
+    return sum(1 for a, b in zip(v, v[1:], strict=False) if abs(b - a) > max(SALTO_MINIMO_HA, min(a, b)))
+
+
+def motivo_revision(serie: dict[int, float], coordenada_dudosa: bool = False) -> str | None:
+    """Por qué una serie de áreas estimadas no es confiable, o None si pasa los controles."""
+    if coordenada_dudosa:
+        return "Coordenada por revisar: es casi igual a la de otro sitio del inventario."
+    if not serie:
+        return "Sin imágenes."
+    if max(serie.values()) > AREA_MAXIMA_HA:
+        return (
+            f"La IA marcó más de {AREA_MAXIMA_HA:.0f} ha en algún año: probablemente zona urbana o cultivos, "
+            "no el botadero."
+        )
+    if sum(1 for v in serie.values() if v == 0) > ANIOS_SIN_DETECCION_MAX:
+        return "La IA no encontró el botadero en varios años: detección inestable."
+    if saltos(serie) >= 2:
+        return "El área sube y baja bruscamente entre años: la serie no es confiable."
+    return None
+
+
 # ---------- Evaluación dejando un sitio fuera ----------
 
 
