@@ -8,6 +8,9 @@ cliente = TestClient(app)
 def test_salud_y_pagina():
     assert cliente.get("/api/salud").json() == {"ok": True}
     assert cliente.get("/").status_code == 200
+    assert cliente.get("/static/styles.css").status_code == 200
+    assert cliente.get("/static/lab3d.js").status_code == 200
+    assert cliente.get("/static/app.js").status_code == 200
 
 
 def test_mezcla_demo_mejora_sobre_receta_fija():
@@ -48,3 +51,81 @@ def test_resultados_de_territorio_tienen_forma_valida():
     assert "resumen" in ev or ev == {"disponible": False}
     assert cliente.get("/api/territorio/contornos").json()["type"] == "FeatureCollection"
     assert "sitios" in cliente.get("/api/territorio/crecimiento").json()
+
+
+def test_flujo_completo_formula_lab_doctor_agricultura_impacto():
+    # 1. BIO FORMULA recomienda mezcla para fruta
+    rec = cliente.post("/api/mezcla/recomendar", json={"tipo": "fruta", "peso_entrante_kg": 1000}).json()
+    assert rec["resumen"]["cumple"]
+    kg = rec["resumen"]["kg"]
+
+    # 2. BIO TWIN simula 56 días en 6 capas
+    sim = cliente.post("/api/lab/simular", json={"kg": kg, "dias": 56}).json()
+    assert len(sim["frames"]) == 57
+    assert sim["resultado_final"]["estado_final"] == "compost_estabilizado_estimado"
+
+    # 3. BIO DOCTOR diagnostica un síntoma con humedad excesiva y calcula corrección
+    doc = cliente.post(
+        "/api/doctor/diagnosticar",
+        json={
+            "texto": "La pila tiene mal olor y está muy húmeda",
+            "humedad_pct": 74.0,
+            "masa_lote_kg": 1000.0,
+        },
+    ).json()
+    assert doc["estado"] == "orientacion"
+    assert doc["pagina"] == 38
+    assert doc["correccion_mezcla"]["kg_agregar"] > 400
+
+    # 4. BIO TERRA AGRICULTURA consulta zonas y dosis con compost producido
+    zonas = cliente.get(
+        f"/api/territorio/agricultura/zonas?compost_disponible_kg={sim['resultado_final']['masa_final_kg']}"
+    ).json()
+    assert len(zonas["zonas"]) >= 4
+
+    dosis = cliente.post(
+        "/api/territorio/agricultura/dosis",
+        json={"cultivo": "tomate", "superficie_m2": 1000, "compost_disponible_kg": 850},
+    ).json()
+    assert dosis["kg_min"] == 1700.0
+    assert dosis["cobertura_demanda_pct"] == 50.0
+
+    # 5. BIO IMPACT contabiliza el lote sin doble conteo
+    imp = cliente.post(
+        "/api/impacto/lote",
+        json={
+            "estimado_kg": 1000,
+            "recibido_kg": 1000,
+            "verificado_kg": 950,
+            "base_kg": 500,
+            "destino": "Montero",
+        },
+    ).json()
+    assert imp["adicional_kg"] == 450.0
+    assert imp["estado"] == "verificado_comparable"
+
+
+def test_endpoints_referencia_y_evaluacion_modulos():
+    perfiles = cliente.get("/api/mezcla/perfiles").json()
+    assert isinstance(perfiles, list) and len(perfiles) >= 5
+    refs = cliente.get("/api/lab/referencias").json()
+    assert "lcms_temperaturas" in refs and "rosa_compostaje" in refs
+    cal = cliente.get("/api/lab/calibracion").json()
+    assert cal["resumen_promedio"]["mae_calibrado_c"] < cal["resumen_promedio"]["mae_kmswc_sin_calibrar_c"]
+    ctrl = cliente.get("/api/doctor/control").json()
+    assert "pasos" in ctrl
+    ev_doc = cliente.get("/api/doctor/evaluacion").json()
+    assert ev_doc["n_casos"] >= 10
+    esc = cliente.post(
+        "/api/impacto/escenario",
+        json={
+            "residuo_disponible_kg": 1000.0,
+            "aceptado_optimizado_kg": 1000.0,
+            "aceptado_base_kg": 620.0,
+            "secos_usados_kg": 750.0,
+            "agua_perdida_kg": 420.0,
+            "materia_degradada_kg": 260.0,
+            "compost_final_kg": 1070.0,
+        },
+    ).json()
+    assert esc["desvio_adicional_kg_dia"] == 380.0
