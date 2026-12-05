@@ -769,13 +769,70 @@ const JSON_POST = { method: "POST", headers: { "Content-Type": "application/json
 const VACIO = { type: "FeatureCollection", features: [] };
 
 const nombreMaterial = (clave) => MATERIALES.find((m) => m.clave === clave)?.nombre || clave;
+const PARA_MEZCLAR = ["hojas_secas", "poda_arbustos", "cascarilla_arroz", "aserrin", "residuo_tomate", "pasto"];
+const listaKg = (obj) =>
+  Object.entries(obj)
+    .map(([c, kg]) => `${fmt(kg)} kg de ${nombreMaterial(c).toLowerCase()}`)
+    .join(" y ");
+
+function enlacesFuente(fuentes) {
+  return fuentes.map((f) => el("li", {}, `${f.dato}. `, el("a", { href: f.url, target: "_blank", rel: "noopener" }, `${f.medio}, ${f.fecha}`)));
+}
+
+function tarjetaReporte(p) {
+  const entradas = {};
+  const guardar = async () => {
+    const stock = Object.fromEntries(Object.entries(entradas).map(([c, i]) => [c, Number(i.value) || 0]));
+    try {
+      await api(`/api/conecta/plantas/${p.id}/reporte`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ capacidad_libre_kg: Number(libre.value) || 0, stock }) });
+      p.stock = stock;
+      estadoReporte();
+      buscarPlanta();
+    } catch (e) {
+      avisar(e.message);
+    }
+  };
+  const libre = el("input", { type: "number", min: "0", step: "100", value: p.capacidad_libre_kg, onchange: guardar, "aria-label": `Capacidad libre de ${p.nombre}` });
+  return el(
+    "div",
+    { class: "reporte" },
+    el("div", { class: "reporte-cab" }, el("b", {}, p.nombre), el("span", { class: "chip", id: `rep-${p.id}` }, "")),
+    el("p", { class: "fuente" }, `${p.operador}. ${p.metodo}. Recibe: ${p.recibe}.`),
+    el("label", { class: "fila-rep" }, el("span", {}, "Capacidad libre hoy (kg)"), libre),
+    el("p", { class: "fuente" }, p.capacidad_nota),
+    el("div", { class: "rep-titulo" }, "Material para mezclar que tiene hoy (kg)"),
+    el(
+      "div",
+      { class: "rep-grilla" },
+      PARA_MEZCLAR.map((c) => {
+        entradas[c] = el("input", { type: "number", min: "0", step: "50", placeholder: "0", value: p.stock[c] || "", onchange: guardar });
+        return el("label", {}, el("span", {}, nombreMaterial(c)), entradas[c]);
+      }),
+    ),
+    el("details", { class: "fuentes" }, el("summary", {}, "Fuentes"), el("ul", {}, enlacesFuente(p.fuentes), el("li", {}, `Ubicación: ${p.ubicacion_fuente}`))),
+  );
+}
+
+function estadoReporte() {
+  let sin = 0;
+  for (const p of PLANTAS) {
+    const reporto = Object.values(p.stock || {}).some((v) => v > 0);
+    if (!reporto) sin++;
+    const chip = $(`#rep-${p.id}`);
+    if (chip) {
+      chip.textContent = reporto ? "Reportó hoy" : "Sin reporte de hoy";
+      chip.className = reporto ? "chip ok" : "chip dudosa";
+    }
+  }
+  $("#c-reportes-resumen").textContent = `${PLANTAS.length} plantas reales · ${sin ? `${sin} sin reporte de hoy` : "todas reportaron"}`;
+}
 
 function marcadorPlanta(p) {
   const e = el(
     "div",
-    { class: "marcador-planta", title: p.nota },
+    { class: "marcador-planta", title: `${p.operador}. ${p.capacidad_nota}` },
     el("span", { class: "icono" }),
-    el("span", { class: "texto" }, el("b", {}, p.nombre), el("small", { class: "kg" }, `${fmt(p.capacidad_libre_kg)} kg libres`)),
+    el("span", { class: "texto" }, el("b", {}, p.nombre), el("small", { class: "kg" }, `${fmt(p.capacidad_libre_kg)} kg libres hoy`)),
   );
   marcadoresPlanta[p.id] = e;
   return e;
@@ -905,7 +962,28 @@ function pintarResultadoC(r) {
       el("button", { class: "principal", type: "button", onclick: (e) => confirmarEntregas(r, e.currentTarget) }, r.plan.length > 1 ? "Confirmar las entregas" : "Confirmar la entrega"),
     );
   } else {
-    partes.push(el("p", { class: "aviso" }, "Ninguna planta puede recibir este residuo hoy. Revisa abajo qué le falta a cada una."));
+    partes.push(el("p", { class: "aviso" }, "Ninguna planta puede recibir este residuo hoy con lo que reportó. Esto es lo que le faltaría a cada una:"));
+    partes.push(
+      el(
+        "ul",
+        { class: "faltantes" },
+        r.opciones.map((o) =>
+          el(
+            "li",
+            {},
+            el("b", {}, o.nombre),
+            el("small", {}, ` · ${fmt(o.distancia_km, 1)} km`),
+            el(
+              "p",
+              {},
+              Object.keys(o.necesitaria_kg).length
+                ? `Con ${listaKg(o.necesitaria_kg)} aceptaría ${fmt(o.aceptaria_kg)} kg. Si la planta los tiene, que los reporte abajo.`
+                : o.explicacion,
+            ),
+          ),
+        ),
+      ),
+    );
   }
   partes.push(
     el(
@@ -919,7 +997,13 @@ function pintarResultadoC(r) {
         "ul",
         {},
         r.opciones.map((o) =>
-          el("li", {}, el("div", {}, el("b", {}, o.nombre), el("small", {}, ` · ${fmt(o.distancia_km, 1)} km`)), el("p", {}, o.explicacion)),
+          el(
+            "li",
+            {},
+            el("div", {}, el("b", {}, o.nombre), el("small", {}, ` · ${fmt(o.distancia_km, 1)} km`)),
+            el("p", {}, o.explicacion),
+            Object.keys(o.necesitaria_kg).length ? el("p", {}, `Con ${listaKg(o.necesitaria_kg)} más, aceptaría ${fmt(o.aceptaria_kg)} kg.`) : null,
+          ),
         ),
       ),
     ),
@@ -945,9 +1029,11 @@ function pintarMapaC(r) {
     const o = enPlan[id];
     e.classList.toggle("en-plan", Boolean(o));
     e.classList.toggle("no-puede", !o && opcion[id]?.acepta_kg === 0);
-    $(".kg", e).textContent = o ? `recibe ${fmt(o.acepta_kg)} kg` : opcion[id]?.acepta_kg === 0 ? "no puede hoy" : "no hace falta";
+    const libre = PLANTAS.find((p) => p.id === id)?.capacidad_libre_kg;
+    $(".kg", e).textContent = o ? `recibe ${fmt(o.acepta_kg)} kg` : opcion[id]?.acepta_kg === 0 ? `no puede hoy · ${fmt(libre)} kg libres` : "no hace falta";
   }
-  const puntos = [origen, ...r.plan.map((o) => [plantas[o.planta_id].lon, plantas[o.planta_id].lat])];
+  const destinos = r.plan.length ? r.plan : r.opciones;
+  const puntos = [origen, ...destinos.map((o) => [plantas[o.planta_id].lon, plantas[o.planta_id].lat])];
   if (puntos.length > 1) {
     const lons = puntos.map((p) => p[0]);
     const lats = puntos.map((p) => p[1]);
@@ -956,7 +1042,7 @@ function pintarMapaC(r) {
         [Math.min(...lons), Math.min(...lats)],
         [Math.max(...lons), Math.max(...lats)],
       ],
-      { padding: { top: 80, bottom: 80, left: 60, right: 220 }, maxZoom: 12, duration: 900 },
+      { padding: { top: 80, bottom: 80, left: 60, right: 320 }, maxZoom: 12, duration: 900 },
     );
   }
 }
@@ -1020,11 +1106,13 @@ async function cargarConecta() {
   MERCADOS = mercados.features;
   PLANTAS = plantas.plantas;
   if (!MATERIALES.length) MATERIALES = materiales;
-  $("#c-fuente").textContent = `Mercados: OpenStreetMap (ODbL). ${plantas.nota} Distancia por carretera estimada como 1,3 veces la línea recta.`;
+  $("#c-fuente").textContent = `${plantas.nota} Mercados: OpenStreetMap (ODbL). Perfiles de los materiales: Cornell, Tabla A.1. Rangos: guía del MMAyA. Distancia por carretera estimada como 1,3 veces la línea recta.`;
+  $("#c-reportes-lista").replaceChildren(...PLANTAS.map(tarjetaReporte));
+  estadoReporte();
 
   const sel = $("#c-origen");
   sel.replaceChildren(...MERCADOS.map((f) => el("option", { value: f.properties.id }, f.properties.nombre)));
-  const inicial = MERCADOS.find((f) => /los pozos/i.test(f.properties.nombre)) || MERCADOS[0];
+  const inicial = MERCADOS.find((f) => /antiguo abasto/i.test(f.properties.nombre)) || MERCADOS[0];
   estadoC.origen = inicial;
   sel.value = inicial.properties.id;
   sel.addEventListener("change", () => elegirOrigen(sel.value));
@@ -1049,7 +1137,7 @@ async function cargarConecta() {
     ),
   );
   $("#c-rapidos").replaceChildren(
-    ...[100, 300, 800, 1500].map((v) =>
+    ...[100, 500, 1000, 3000].map((v) =>
       el(
         "button",
         {

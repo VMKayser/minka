@@ -337,3 +337,29 @@ fieldset.campo legend { padding: 0; margin-bottom: .4rem; }
   .conecta { grid-template-columns: 1fr; grid-template-rows: auto 60vh; height: auto; }
   .conecta .mapa-contenedor { min-height: 60vh; }
 }
+
+.reportes { border: 1px solid var(--borde); border-radius: 10px; padding: .55rem .75rem; margin-top: 1rem; }
+.reportes summary { display: flex; flex-direction: column; cursor: pointer; list-style: none; }
+.reportes summary::-webkit-details-marker { display: none; }
+.reportes summary .titulo { font-weight: 600; font-size: .9rem; }
+.reportes summary .titulo::after { content: " ▾"; color: var(--suave); }
+.reportes[open] summary .titulo::after { content: " ▴"; }
+.reportes .resumen-eval { font-size: .78rem; color: var(--suave); }
+.reportes .ayuda { margin: .5rem 0; font-size: .78rem; }
+.reporte { border-top: 1px solid var(--borde); padding: .7rem 0 .4rem; }
+.reporte-cab { display: flex; justify-content: space-between; align-items: center; gap: .5rem; font-size: .88rem; }
+.reporte .fuente { margin: .3rem 0; }
+.fila-rep { display: flex; justify-content: space-between; align-items: center; gap: .5rem; font-size: .84rem; margin: .4rem 0 0; }
+.fila-rep input { width: 7rem; }
+.rep-titulo { font-size: .8rem; color: var(--suave); margin: .5rem 0 .3rem; }
+.rep-grilla { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem .6rem; }
+.rep-grilla label { display: flex; flex-direction: column; font-size: .74rem; color: var(--suave); }
+.rep-grilla input { width: 100%; margin-top: .15rem; }
+.fuentes { font-size: .75rem; margin-top: .4rem; }
+.fuentes summary { cursor: pointer; color: var(--verde); }
+.fuentes ul { padding-left: 1rem; margin: .3rem 0; color: var(--suave); }
+.fuentes a { color: var(--verde); }
+.chip.ok { background: var(--verde-claro); color: var(--verde); }
+.faltantes { list-style: none; padding: 0; margin: 0; }
+.faltantes li { border: 1px solid var(--borde); border-left: 4px solid var(--alerta); border-radius: 10px; padding: .55rem .75rem; margin-bottom: .45rem; font-size: .85rem; }
+.faltantes li p { margin: .3rem 0 0; font-size: .8rem; color: var(--suave); }

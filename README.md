@@ -64,7 +64,7 @@ El ciclo completo tiene 8 módulos. Siguen el orden del documento técnico del e
 |---|---|---|---|---|
 | 1 | Territorio | BIO TERRA · análisis satelital y planificación territorial | *(completar)* | Pipeline, imágenes anuales 2018–2026, controles de calidad, mapa rediseñado y evaluación listos; faltan contornos de referencia del equipo |
 | 2 | Visión | BIO VISION · reconocimiento y clasificación de residuos | *(completar)* | Por hacer |
-| 3 | Conecta | BIO MATCH · conexión con composteras | *(completar)* | Reparto entre plantas con Mezcla, API, web y registro de entregas listos; plantas con capacidad y stock de ejemplo |
+| 3 | Conecta | BIO MATCH · conexión con composteras | *(completar)* | Reparto entre plantas reales con Mezcla, reporte diario de cada planta, faltantes, API, web y registro de entregas listos |
 | 4 | Mezcla | BIO FORMULA · optimización fisicoquímica de mezclas | *(completar)* | Núcleo, API y web listos |
 | 5 | Lab | BIO TWIN · simulación interactiva en 3D | *(completar)* | Por hacer |
 | 6 | Doctor | BIO DOCTOR · diagnóstico y recuperación de procesos | *(completar)* | Por hacer |
@@ -141,14 +141,22 @@ Hoy quedan por revisar 21 de 49 sitios. Lo decimos así porque es el estado real
 
 ### Conecta
 
-Un mercado publica su residuo (dónde, qué y cuántos kg). Para cada planta, **Mezcla** calcula cuánto puede aceptar hoy sin salir de los rangos de C/N y humedad, con su capacidad libre y los materiales que tiene. Minka reparte el lote de la planta más cercana a la más lejana y explica por qué cada planta no recibe más.
+Un mercado publica su residuo (dónde, qué y cuántos kg). Para cada planta, **Mezcla** calcula cuánto puede aceptar hoy sin salir de los rangos de C/N y humedad, con la capacidad libre y el material para mezclar **que la planta reporta**. Minka reparte el lote de la planta más cercana a la más lejana y explica por qué cada planta no recibe más. Si una planta no puede, Minka calcula qué material le faltaría (por ejemplo, "con 611 kg de poda y 249 kg de residuo de tomate aceptaría 1.000 kg"). Ese dato sirve para conectar a la planta con quien tenga ese material.
 
-| Lote de prueba: 800 kg de verduras desde Los Pozos | kg aceptados | kg al botadero |
+**Solo datos reales, con fuente:**
+
+| Dato | Valor | Fuente |
 |---|---|---|
-| Sin Minka: todo a la planta más cercana (Jardín Botánico) | 254 | 546 |
-| Con Minka: Jardín Botánico 254 kg + Cotoca 546 kg (38,6 km) | **800** | **0** |
+| Planta municipal del Jardín Botánico: capacidad | Hasta 7 t/día; empezó con 4 t/día → **3 t/día libres** | [El Mundo, 19/04/2026](https://elmundo.com.bo/planta-municipal-de-compostaje-procesara-7-toneladas-de-residuos/) |
+| Jardín Botánico: método y origen del residuo | Aireación forzada; mercados Antiguo y Nuevo Abasto, transporte de EMACRUZ; desde abril de 2026 | [Swisscontact, 14/05/2026](https://www.swisscontact.org/es/noticias/un-nuevo-rumbo-para-los-residuos-organicos-santa-cruz-inaugura-su-planta-de-compostaje) |
+| Composteras del Nuevo Abasto (Colectivo Semilla Urbana) | 7 composteras; ~750 kg de carga dieron ~250 kg de compost; proyección de 1.500 kg de compost al mes → **~150 kg/día de residuo** (estimado con el rendimiento de la propia fuente) | [Swisscontact, 28/04/2026](https://www.swisscontact.org/es/noticias/nace-una-alternativa-sostenible-para-la-gestion-y-aprovechamiento-de-los-residuos-organicos) |
+| Mercado Nuevo Abasto: residuo orgánico | Más de 20 t/día | Misma fuente |
+| Mercados (55) y ubicaciones | Nombre y punto | OpenStreetMap (ODbL); Jardín Botánico way/351253055, Antiguo Abasto relation/5966029, Nuevo Abasto way/540861435 |
+| Perfiles de materiales | N, C/N y humedad | Cornell On-Farm Composting Handbook, Tabla A.1 |
 
-La prueba `test_minka_nunca_acepta_menos_que_la_planta_mas_cercana` lo verifica en 60 escenarios aleatorios. Los 54 mercados vienen de OpenStreetMap; la ubicación del Jardín Botánico también. **La capacidad y el stock de las plantas son valores de ejemplo**, y tres de las cuatro plantas son hipotéticas, ubicadas junto a botaderos del inventario. Las entregas confirmadas quedan registradas y solo cuentan como desviadas cuando la planta confirma la recepción.
+**Lo que Minka no inventa:** el material para mezclar que tiene cada planta. Lo reporta la planta en la pestaña Conecta. Sin reporte, la planta no puede recibir residuo húmedo y Minka lo dice. Las demás plantas y empresas mencionadas en notas de prensa (Ecofractal, Lombricultura El Vallunito) no están en el mapa porque no publican ubicación ni capacidad.
+
+Las entregas confirmadas quedan registradas y solo cuentan como desviadas cuando la planta confirma la recepción. La prueba `test_minka_nunca_acepta_menos_que_la_planta_mas_cercana` verifica en 60 escenarios aleatorios que el reparto nunca acepta menos que mandar todo a la planta más cercana.
 
 **Estructura del repo:** `backend/` (Python: API, Mezcla, Territorio, Conecta) · `frontend/` (web sin compilación: HTML, JS y MapLibre) · `data/` (inventario, referencias, mercados/plantas y resultados) · `docs/` · `scripts/` · `.github/` (CI).
 

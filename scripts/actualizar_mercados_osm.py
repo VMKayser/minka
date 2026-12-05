@@ -27,6 +27,11 @@ out center tags;"""
 # Solo mercados de alimentos: fuera ferias de computación, supermercados y centros comerciales.
 INCLUIR = re.compile(r"mercado|abasto|pozos", re.I)
 EXCLUIR = re.compile(r"computaci|centro comercial|hiper|makro", re.I)
+# Los dos Abasto abastecen a la planta del Jardín Botánico; en OSM no figuran como marketplace con ese nombre.
+ADICIONALES = [
+    ("relation/5966029", "Mercado Abasto (Antiguo Abasto)", -63.20437, -17.79635),
+    ("way/540861435", "Mercado Nuevo Abasto (Abasto Sud)", -63.230953, -17.849799),
+]
 
 
 def pedir() -> list[dict]:
@@ -61,6 +66,16 @@ def main():
                 "type": "Feature",
                 "properties": {"id": f"{e['type']}/{e['id']}", "nombre": nombre},
                 "geometry": {"type": "Point", "coordinates": [round(c["lon"], 6), round(c["lat"], 6)]},
+            }
+        )
+    ids = {i for i, *_ in ADICIONALES}
+    features = [f for f in features if f["properties"]["id"] not in ids]
+    for i, nombre, lon, lat in ADICIONALES:
+        features.append(
+            {
+                "type": "Feature",
+                "properties": {"id": i, "nombre": nombre},
+                "geometry": {"type": "Point", "coordinates": [lon, lat]},
             }
         )
     features.sort(key=lambda f: f["properties"]["nombre"])

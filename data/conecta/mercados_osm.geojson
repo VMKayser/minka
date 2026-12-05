@@ -5,20 +5,6 @@
   {
    "type": "Feature",
    "properties": {
-    "id": "way/540861435",
-    "nombre": "Abasto Sud"
-   },
-   "geometry": {
-    "type": "Point",
-    "coordinates": [
-     -63.230953,
-     -17.849799
-    ]
-   }
-  },
-  {
-   "type": "Feature",
-   "properties": {
     "id": "way/442805097",
     "nombre": "Jose Manuel Mercado"
    },
@@ -111,6 +97,20 @@
     "coordinates": [
      -63.202931,
      -17.778385
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "relation/5966029",
+    "nombre": "Mercado Abasto (Antiguo Abasto)"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.20437,
+     -17.79635
     ]
    }
   },
@@ -551,6 +551,22 @@
   {
    "type": "Feature",
    "properties": {
+    "id": "way/540861435",
+    "nombre": "Mercado Nuevo Abasto (Abasto Sud)",
+    "organico_kg_dia_min": 20000,
+    "organico_fuente": "https://www.swisscontact.org/es/noticias/nace-una-alternativa-sostenible-para-la-gestion-y-aprovechamiento-de-los-residuos-organicos"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -63.230953,
+     -17.849799
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
     "id": "way/1132586510",
     "nombre": "Mercado Nuevo Palmar"
    },
@@ -758,5 +774,6 @@
     ]
    }
   }
- ]
+ ],
+ "nota": "Mercados con amenity=marketplace de OpenStreetMap. El Antiguo Abasto (relation/5966029, landuse=commercial) y el Nuevo Abasto (way/540861435, nombre en OSM: Abasto Sud) se agregaron a mano desde OSM porque abastecen a la planta del Jardín Botánico."
 }

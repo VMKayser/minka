@@ -29,7 +29,7 @@
       <div class="columnas">
         <form id="form-mezcla" class="panel">
           <h2>Lo que llegó y lo que hay hoy</h2>
-          <p class="ayuda">Marca como <b>entrante</b> el residuo que quieres aceptar. El resto son materiales para mezclar.</p>
+          <p class="ayuda">Marca como <b>entrante</b> el residuo que quieres aceptar. El resto son materiales para mezclar. Los kg precargados son un <b>escenario de prueba ingresado</b>, no mediciones de una planta: cámbialos por los de tu planta.</p>
           <table class="tabla-materiales">
             <thead><tr><th>Material</th><th>kg</th><th>Entrante</th><th></th></tr></thead>
             <tbody id="filas"></tbody>
@@ -85,12 +85,17 @@
               <div class="opciones-material" id="c-material"></div>
             </fieldset>
             <label class="campo" for="c-kg">¿Cuántos kg hay?</label>
-            <div class="kg-caja"><input id="c-kg" type="number" min="1" step="50" value="800" inputmode="numeric"><span>kg</span></div>
+            <div class="kg-caja"><input id="c-kg" type="number" min="1" step="50" value="1000" inputmode="numeric"><span>kg</span></div>
             <div class="rapidos" id="c-rapidos"></div>
             <button type="button" class="secundario foto" disabled>Sugerir el tipo con una foto · Minka Visión, próximamente</button>
             <button type="submit" class="principal">Buscar planta</button>
           </form>
           <div id="c-resultado" aria-live="polite"></div>
+          <details class="reportes" id="c-reportes">
+            <summary><span class="titulo">Lo que reporta cada planta hoy</span><span id="c-reportes-resumen" class="resumen-eval"></span></summary>
+            <p class="ayuda">Cada planta reporta su capacidad libre y el material que tiene para mezclar. Minka no inventa estos valores: sin reporte, la planta no puede recibir residuo húmedo.</p>
+            <div id="c-reportes-lista"></div>
+          </details>
           <div id="c-entregas"></div>
           <p class="fuente" id="c-fuente"></p>
         </aside>
@@ -100,7 +105,7 @@
             <summary>Leyenda</summary>
             <div><span class="punto mercado"></span>Mercado (genera orgánico)</div>
             <div><span class="punto origen"></span>Origen del lote</div>
-            <div><span class="cuadro-planta"></span>Planta de compost</div>
+            <div><span class="cuadro-planta"></span>Planta de compost real (con fuente)</div>
             <div><span class="linea plan"></span>Entrega propuesta (más ancha, más kg)</div>
           </details>
         </div>
