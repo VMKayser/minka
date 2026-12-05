@@ -11,6 +11,10 @@ const DIBUJO = {
   fechaEsri: null,
   seguro: false,
   modoVista: "swir",
+  superponerMapa: false,
+  opacidad: 0.65,
+  anioMapa: 2024,
+  timerMapa: null,
   espectral: null,
 };
 let EQUIPO = { type: "FeatureCollection", features: [] };
@@ -102,9 +106,143 @@ async function cargarEquipo() {
   else if (DIBUJO.activo) pintarPanelDibujo();
 }
 
+function detenerAnimacionMapa() {
+  if (DIBUJO.timerMapa) {
+    clearInterval(DIBUJO.timerMapa);
+    DIBUJO.timerMapa = null;
+  }
+}
+
+function aplicarSuperposicionDibujo() {
+  if (!mapa?.getLayer("s2")) return;
+  const id = estado.sitio;
+  const c = id && CRECIMIENTO.sitios[id];
+  if (DIBUJO.activo && DIBUJO.superponerMapa && c?.esquinas) {
+    const url = `/api/territorio/equipo/${id}/vista/${DIBUJO.anioMapa}.jpg?modo=${DIBUJO.modoVista}&completo=1`;
+    mapa.getSource("s2").updateImage({ url, coordinates: c.esquinas });
+    mapa.setLayoutProperty("s2", "visibility", "visible");
+    mapa.setPaintProperty("s2", "raster-opacity", DIBUJO.opacidad);
+  } else {
+    mapa.setPaintProperty("s2", "raster-opacity", 1);
+    if (DIBUJO.activo && DIBUJO.fondo !== "Sentinel-2") mapa.setLayoutProperty("s2", "visibility", "none");
+  }
+  pintarBarraMapaDibujo();
+}
+
+function pintarBarraMapaDibujo() {
+  const cont = $(".mapa-contenedor");
+  if (!cont) return;
+  let barra = $("#barra-swir-mapa");
+  if (!DIBUJO.activo) {
+    barra?.remove();
+    return;
+  }
+  if (!barra) {
+    barra = el("div", { id: "barra-swir-mapa", class: "barra-swir-mapa", role: "region", "aria-label": "Vista satelital por año sobre el mapa" });
+    cont.append(barra);
+  }
+  const anios = DIBUJO.espectral?.disponible ? DIBUJO.espectral.anios.map((a) => a.anio) : ANIOS_S2;
+  const slider = el("input", {
+    id: "dib-opacidad",
+    type: "range",
+    min: "10",
+    max: "100",
+    step: "5",
+    value: String(Math.round(DIBUJO.opacidad * 100)),
+    oninput: (e) => {
+      DIBUJO.opacidad = Number(e.target.value) / 100;
+      DIBUJO.superponerMapa = true;
+      const pct = $("#dib-opacidad-pct");
+      if (pct) pct.textContent = `${Math.round(DIBUJO.opacidad * 100)} %`;
+      if (mapa?.getLayer("s2")) {
+        const id = estado.sitio;
+        const c = id && CRECIMIENTO.sitios[id];
+        if (c?.esquinas && mapa.getLayoutProperty("s2", "visibility") !== "visible") {
+          aplicarSuperposicionDibujo();
+        } else {
+          mapa.setPaintProperty("s2", "raster-opacity", DIBUJO.opacidad);
+        }
+      }
+    },
+  });
+  barra.replaceChildren(
+    el(
+      "button",
+      {
+        type: "button",
+        class: `swir-toggle${DIBUJO.superponerMapa ? " activa" : ""}`,
+        "aria-pressed": String(DIBUJO.superponerMapa),
+        onclick: () => {
+          DIBUJO.superponerMapa = !DIBUJO.superponerMapa;
+          if (!DIBUJO.superponerMapa) detenerAnimacionMapa();
+          aplicarSuperposicionDibujo();
+          pintarPanelDibujo();
+        },
+      },
+      DIBUJO.superponerMapa ? `● ${DIBUJO.modoVista === "swir" ? "SWIR" : "RGB"} en mapa` : "Ver SWIR en mapa",
+    ),
+    el(
+      "div",
+      { class: "swir-anios" },
+      ...anios.map((a) =>
+        el(
+          "button",
+          {
+            type: "button",
+            class: DIBUJO.superponerMapa && DIBUJO.anioMapa === a ? "activa" : "",
+            "aria-pressed": String(DIBUJO.superponerMapa && DIBUJO.anioMapa === a),
+            onclick: () => {
+              detenerAnimacionMapa();
+              DIBUJO.superponerMapa = true;
+              DIBUJO.anioMapa = a;
+              aplicarSuperposicionDibujo();
+              pintarPanelDibujo();
+            },
+          },
+          String(a),
+        ),
+      ),
+    ),
+    el(
+      "button",
+      {
+        type: "button",
+        class: "swir-play",
+        "aria-label": DIBUJO.timerMapa ? "Pausar años en el mapa" : "Reproducir años en el mapa",
+        "aria-pressed": String(Boolean(DIBUJO.timerMapa)),
+        onclick: () => {
+          if (DIBUJO.timerMapa) {
+            detenerAnimacionMapa();
+            pintarBarraMapaDibujo();
+            return;
+          }
+          DIBUJO.superponerMapa = true;
+          aplicarSuperposicionDibujo();
+          DIBUJO.timerMapa = setInterval(() => {
+            const lista = DIBUJO.espectral?.disponible ? DIBUJO.espectral.anios.map((x) => x.anio) : ANIOS_S2;
+            const idx = lista.indexOf(DIBUJO.anioMapa);
+            DIBUJO.anioMapa = lista[(idx + 1) % lista.length];
+            aplicarSuperposicionDibujo();
+          }, 1100);
+          pintarBarraMapaDibujo();
+        },
+      },
+      DIBUJO.timerMapa ? "❚❚" : "▶",
+    ),
+    el(
+      "div",
+      { class: "swir-op" },
+      el("label", { for: "dib-opacidad" }, "Opacidad"),
+      slider,
+      el("span", { id: "dib-opacidad-pct" }, `${Math.round(DIBUJO.opacidad * 100)} %`),
+    ),
+  );
+}
+
 function ocultarIA() {
   for (const c of CAPAS_IA) if (mapa.getLayer(c)) mapa.setLayoutProperty(c, "visibility", "none");
   $("#sello-anio")?.classList.add("oculto");
+  aplicarSuperposicionDibujo();
 }
 
 async function fechaEsri(lon, lat) {
@@ -133,9 +271,19 @@ async function iniciarDibujo() {
   if (!f) return;
   const sitioActual = estado.sitio;
   detenerReproduccion();
-  Object.assign(DIBUJO, { activo: true, puntos: [], seguro: false, fondo: "Esri World Imagery", fechaEsri: null, espectral: null });
+  detenerAnimacionMapa();
+  Object.assign(DIBUJO, {
+    activo: true,
+    puntos: [],
+    seguro: false,
+    fondo: "Esri World Imagery",
+    fechaEsri: null,
+    espectral: null,
+    superponerMapa: false,
+  });
   const previo = equipoDe(sitioActual);
   DIBUJO.anio = previo?.properties.anio_imagen ?? 2024;
+  DIBUJO.anioMapa = DIBUJO.anio;
   estado.capas.imagen = false;
   estado.comparar = false;
   actualizarMapa();
@@ -152,13 +300,21 @@ async function iniciarDibujo() {
   if (!DIBUJO.activo || estado.sitio !== sitioActual) return;
   DIBUJO.fechaEsri = fe;
   DIBUJO.espectral = esp;
-  if (fe && !previo) DIBUJO.anio = anioMasCercano(fe.iso);
+  if (fe && !previo) {
+    DIBUJO.anio = anioMasCercano(fe.iso);
+    DIBUJO.anioMapa = DIBUJO.anio;
+  }
   pintarPanelDibujo();
+  pintarBarraMapaDibujo();
 }
 
 function salirDibujo() {
+  detenerAnimacionMapa();
   DIBUJO.activo = false;
+  DIBUJO.superponerMapa = false;
   DIBUJO.puntos = [];
+  $("#barra-swir-mapa")?.remove();
+  if (mapa?.getLayer("s2")) mapa.setPaintProperty("s2", "raster-opacity", 1);
   mapa.getSource("dibujo")?.setData(geojsonDibujo());
   mapa.doubleClickZoom.enable();
   mapa.getCanvas().classList.remove("dibujando");
@@ -176,6 +332,8 @@ function deshacerPunto() {
 
 function elegirFondo(fondo) {
   DIBUJO.fondo = fondo;
+  DIBUJO.superponerMapa = false;
+  detenerAnimacionMapa();
   estado.capas.imagen = fondo === "Sentinel-2";
   estado.anio = DIBUJO.anio;
   actualizarMapa();
@@ -307,6 +465,7 @@ function bloqueComparadorAnios(p) {
               "aria-pressed": String(DIBUJO.modoVista === m),
               onclick: () => {
                 DIBUJO.modoVista = m;
+                if (DIBUJO.superponerMapa) aplicarSuperposicionDibujo();
                 pintarPanelDibujo();
               },
             },
@@ -335,9 +494,15 @@ function bloqueComparadorAnios(p) {
                 "button",
                 {
                   type: "button",
-                  class: `mini-anio${DIBUJO.anio === anio ? " activa" : ""}`,
-                  "aria-pressed": String(DIBUJO.anio === anio),
-                  onclick: () => elegirAnioDibujo(anio),
+                  class: `mini-anio${DIBUJO.superponerMapa && DIBUJO.anioMapa === anio ? " activa" : ""}`,
+                  "aria-pressed": String(DIBUJO.superponerMapa && DIBUJO.anioMapa === anio),
+                  onclick: () => {
+                    detenerAnimacionMapa();
+                    DIBUJO.superponerMapa = true;
+                    DIBUJO.anioMapa = anio;
+                    aplicarSuperposicionDibujo();
+                    pintarPanelDibujo();
+                  },
                 },
                 img,
                 el("span", {}, `${anio}${mes ? ` · ${mes}` : ""}`),

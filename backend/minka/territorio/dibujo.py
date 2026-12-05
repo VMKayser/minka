@@ -164,8 +164,8 @@ def espectral(sitio_id: str) -> dict:
 
 
 @router.get("/{sitio_id}/vista/{anio}.jpg")
-def vista_recorte(sitio_id: str, anio: int, modo: str = "swir") -> Response:
-    """Recorte centrado (1,2 km × 1,2 km) en falso color SWIR o RGB para comparar años al dibujar."""
+def vista_recorte(sitio_id: str, anio: int, modo: str = "swir", completo: bool = False) -> Response:
+    """Vista Sentinel-2 en falso color SWIR o RGB (recorte 1,2 km o chip completo para el mapa)."""
     if anio not in ANIOS:
         raise HTTPException(422, f"El año debe ser uno de {ANIOS}")
     if modo not in MODOS_VISTA:
@@ -177,11 +177,17 @@ def vista_recorte(sitio_id: str, anio: int, modo: str = "swir") -> Response:
     if anio not in compuestos:
         raise HTTPException(404, f"No hay compuesto Sentinel-2 local para {sitio_id} en {anio}")
     canales = MODOS_VISTA[modo]
-    recortes = {a: recorte_central(d["bandas"], radio_px=60) for a, d in compuestos.items()}
-    limites = estiramiento(list(recortes.values()), canales=canales)
-    img = marcar_centro(rgb_uint8(recortes[anio], limites, canales=canales))
+    # Estiramiento común 1–99 % sobre la zona central para máximo contraste en el botadero.
+    muestra = [recorte_central(d["bandas"], radio_px=80 if completo else 60) for d in compuestos.values()]
+    limites = estiramiento(muestra, canales=canales)
+    if completo:
+        img = rgb_uint8(compuestos[anio]["bandas"], limites, canales=canales)
+    else:
+        img = marcar_centro(
+            rgb_uint8(recorte_central(compuestos[anio]["bandas"], radio_px=60), limites, canales=canales)
+        )
     return Response(
-        content=jpeg(img, calidad=85),
+        content=jpeg(img, calidad=88 if completo else 85),
         media_type="image/jpeg",
         headers={"Cache-Control": "public, max-age=3600"},
     )
