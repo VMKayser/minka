@@ -21,7 +21,7 @@
 | El departamento de **Santa Cruz es el más afectado**: 49 botaderos, **147,9 ha** (27,4 % del área nacional en botaderos) y **668,8 t/día** (24 %) | Inventario Nacional de Botaderos 2025, tablas 5–7 |
 | Con 52 % orgánico, **≈ 348 t/día de orgánico teórico** se entierran en botaderos del departamento | Cálculo propio (668,76 × 0,52) |
 | El Mercado Nuevo Abasto genera **más de 20 t/día** de orgánicos | Swisscontact, 2026 |
-| La primera planta municipal de compostaje (Jardín Botánico, abril de 2026) tiene capacidad de **7 t/día** y procesa **≈ 2 t/día** en su primera fase | EMACRUZ, 2026 |
+| La primera planta municipal de compostaje (Jardín Botánico, abril de 2026) tiene capacidad de **7 t/día** y empezó trabajando con **4 t/día** | [El Mundo, 19/04/2026](https://elmundo.com.bo/planta-municipal-de-compostaje-procesara-7-toneladas-de-residuos/) |
 | Santa Cruz de la Sierra genera **≈ 1.826 t/día** y recicla **≈ 1 %** | Red Ambiental de Información, 2025 |
 
 El inventario de botaderos se hizo con entrevistas y formularios, **sin satélite**. Las superficies son declaradas y es una foto fija de 2024–2025: **nadie mide cuánto crece cada botadero.**
@@ -65,7 +65,7 @@ El ciclo completo tiene 8 módulos, en el orden del documento técnico del equip
 | # | Minka | Documento técnico | Responsable | Estado |
 |---|---|---|---|---|
 | 1 | Territorio | BIO TERRA · análisis satelital y planificación territorial | *(completar)* | Pipeline, imágenes anuales 2018–2026, controles de calidad, mapa rediseñado y evaluación listos; faltan contornos de referencia del equipo |
-| 2 | Visión | BIO VISION · reconocimiento y clasificación de residuos | *(completar)* | Sugerencia por foto con CLIP (sin entrenamiento propio), confirmación humana en Conecta y evaluación frente a un método por color; falta probar con fotos de mercados locales |
+| 2 | Visión | BIO VISION · reconocimiento y clasificación de residuos | *(completar)* | Sugerencia por foto con CLIP (sin ajustar y ajustado con 198 fotos), aviso de plástico, confirmación humana en Conecta y evaluación frente a un método por color; falta probar con fotos de mercados locales |
 | 3 | Conecta | BIO MATCH · conexión con composteras | *(completar)* | Reparto entre plantas reales con Mezcla, reporte diario de cada planta, faltantes, API, web y registro de entregas listos |
 | 4 | Mezcla | BIO FORMULA · optimización fisicoquímica de mezclas | *(completar)* | Núcleo, API y web listos |
 | 5 | Lab | BIO TWIN · simulación interactiva en 3D | *(completar)* | Por hacer |
@@ -80,7 +80,7 @@ Detalle de cada módulo:
 | **Minka Mezcla** | Optimiza los kg aceptables con lo disponible (C/N, humedad, stock y capacidad) y explica qué material limita la aceptación | No: optimizador lineal auditable | **Núcleo** · listo ([`mezcla.py`](backend/minka/mezcla.py)) |
 | **Minka Conecta** | Un mercado publica su residuo y Minka lo reparte entre plantas reales según lo que cada una puede mezclar ese día; dice qué material le falta a cada planta | No: reparto con Mezcla | **Núcleo** · listo |
 | **Minka Territorio** | Segmenta botaderos en Sentinel-2 (2018 → hoy) y mide su área y crecimiento, para planificar dónde replicar. El orgánico desviable se calcula con las t/día del inventario, no con el área | **Sí**: segmentación supervisada (Random Forest) | **Núcleo** · pipeline y evaluación listos; faltan contornos de referencia |
-| **Minka Visión** | Sugiere el tipo de residuo a partir de una foto; la persona lo confirma antes de buscar planta | **Sí**: CLIP local, sin entrenamiento propio | Agregado · funciona en Conecta; falta probar con fotos de mercados locales |
+| **Minka Visión** | Sugiere el tipo de residuo a partir de una foto y avisa si puede haber plástico; la persona confirma antes de buscar planta | **Sí**: CLIP local, ajustado con fotos de Commons | Agregado · funciona en Conecta; falta probar con fotos de mercados locales |
 | **Minka Lab** | Laboratorio virtual: reproduce un experimento real de compostaje y simula la pila (temperatura, humedad, degradación) con el clima local de NASA POWER, con visualización interactiva en 3D | No: modelo cinético calibrado | Agregado |
 | **Minka Doctor** | Diagnóstico de la pila (mal olor, amoníaco, poca temperatura) con citas a la guía oficial; se abstiene si no hay evidencia | **Sí**: búsqueda en la guía + modelo de lenguaje | Agregado |
 | **Minka Agricultura** | Suelos agrícolas cercanos con bajo carbono orgánico (SoilGrids), como compradores del compost | No | Agregado |
@@ -142,25 +142,33 @@ En la web, cada sitio muestra la imagen Sentinel-2 de cada año (2018–2026) co
 
 Hoy quedan por revisar 21 de 49 sitios. Lo decimos así porque es el estado real del modelo, entrenado con solo 3 referencias.
 
-**Con 3 sitios esto prueba que el pipeline funciona, no es evidencia estadística.** El equipo está dibujando 12 o más contornos ([guía](docs/territorio-dibujo.md)); con 6 o más sitios el script reporta también la prueba de Wilcoxon. Los resultados se regeneran con el script y quedan en `data/resultados/territorio/`.
+**Con 3 sitios esto prueba que el pipeline funciona, no es evidencia estadística.** El equipo está dibujando 12 o más contornos con el **modo Dibujar** de la pestaña Territorio ([guía](docs/territorio-dibujo.md)). Mientras se dibuja se oculta lo que estimó la IA, para que la referencia no la copie, y la web propone el año de Sentinel-2 más cercano a la fecha de la foto Esri; con 6 o más sitios el script reporta también la prueba de Wilcoxon. Los resultados se regeneran con el script y quedan en `data/resultados/territorio/`.
 
 ### Visión
 
-La persona saca una foto del residuo. CLIP (open_clip ViT-B-32, pesos públicos entrenados en LAION-2B) la compara con descripciones de texto de 9 tipos de residuo, sin entrenamiento propio, y muestra los 3 tipos más probables. La persona toca el correcto y ese tipo pasa a Conecta. **La IA sugiere; la persona decide.** Corre en la máquina, sin enviar la foto a nadie y sin costo de tokens.
+La persona saca una foto del residuo y Minka sugiere los 3 tipos más probables. La persona toca el correcto y ese tipo pasa a Conecta. **La IA sugiere; la persona decide.** Todo corre en la máquina: la foto no sale de ahí y no gasta tokens.
 
-**Evaluación** (`scripts/evaluar_vision.py`): 56 fotos de Wikimedia Commons con licencia libre, 8 por cada una de 7 clases. La etiqueta es la categoría de Commons que puso una persona, no la decide un modelo. La línea base sin IA es un histograma de color con el promedio más cercano de cada clase, evaluado dejando una foto fuera.
+**Cómo funciona.** No entrenamos un modelo desde cero. Usamos CLIP (open_clip ViT-B-32, pesos públicos entrenados en LAION-2B) de dos formas y la web promedia ambas:
+- **sin ajustar:** compara la foto con descripciones de texto de los 9 tipos de residuo;
+- **ajustado:** una regresión logística sobre las características de CLIP, entrenada con 198 fotos de Wikimedia Commons (`scripts/entrenar_vision.py`).
+
+Las fotos de entrenamiento son distintas de las de prueba y de otros autores, para que no entren fotos casi iguales en los dos conjuntos. Decidimos usar el promedio **antes** de ver los resultados de la prueba. Lo mismo vale para el aviso de plástico: se activa si la probabilidad de "no orgánico" llega al 10 %.
+
+**Evaluación** (`scripts/evaluar_vision.py`): 56 fotos de prueba de Commons con licencia libre, 8 por cada una de 7 tipos, que no se usaron para entrenar. La etiqueta es la categoría de Commons que puso una persona.
 
 | Método (mismas 56 fotos) | Acierto | F1 macro | Tipo correcto entre las 3 sugerencias |
 |---|---|---|---|
-| Sin IA: color | 34 % | 0,34 | — |
-| **CLIP (IA)** | **70 %** | **0,74** | **93 %** |
+| Sin IA: histograma de color (dejando una foto fuera) | 34 % | 0,34 | — |
+| CLIP sin ajustar | 70 % | 0,74 | 93 % |
+| CLIP ajustado | 70 % | 0,72 | 95 % |
+| **Promedio de los dos (el de la web)** | **70 %** | **0,74** | **95 %** |
 
-**Dónde falla la IA:**
-- **3 de 8 fotos de plástico las tomó por orgánico** (2 como verduras, 1 como fruta). Por eso Visión nunca decide sola.
-- 6 errores cayeron en cascarilla de arroz, una clase sin fotos de prueba en Commons.
-- Confunde hojas secas y aserrín con poda.
+**Aviso de plástico:** marcó **8 de 8** fotos de plástico y dio 5 falsas alarmas en 48 fotos orgánicas. Sin el aviso, 3 de 8 fotos de plástico salían como orgánico.
 
-Son fotos de Commons, no de mercados de Santa Cruz. Falta repetir la prueba con fotos del Abasto antes de afirmar algo sobre el uso real.
+**Lo que no logramos:**
+- Con tan pocas fotos, ajustar CLIP **no mejoró el acierto** (70 % en los tres casos). Solo subió un poco el tipo correcto entre las 3 sugerencias, de 93 % a 95 %.
+- La cascarilla de arroz tiene solo 6 fotos de entrenamiento y ninguna de prueba.
+- Son fotos de Commons, no de mercados de Santa Cruz. Falta repetir la prueba con fotos del Abasto antes de afirmar algo sobre el uso real.
 
 ### Conecta
 
@@ -201,7 +209,7 @@ Usamos los mismos casos para el método tradicional y para Minka. No publicamos 
 | Territorio | Área declarada en el inventario; umbral NDVI/BSI | IoU, error de área (ha y %), falsos positivos; validación dejando sitios fuera, con intervalo de confianza; resultados por tamaño |
 | Lab (agregado) | Curva promedio / cinética sin calibrar | Error (MAE/RMSE) de temperatura y humedad, por lote independiente |
 | Doctor (agregado) | Reglas fijas del manual | Aciertos en casos etiquetados, citas correctas, abstención |
-| Visión (agregado) | Histograma de color, promedio más cercano | Acierto, F1 macro, tipo correcto entre las 3 sugerencias, en las mismas 56 fotos: **CLIP 70 % frente a color 34 %** (ver [Visión](#visión)) |
+| Visión (agregado) | Histograma de color, promedio más cercano | Acierto, F1 macro, tipo correcto entre las 3 sugerencias y aviso de plástico, en las mismas 56 fotos: **IA 70 % frente a color 34 %; plástico 8/8** (ver [Visión](#visión)) |
 
 **Datos de prueba:**
 - 12–20 botaderos con polígono dibujado por el equipo;
@@ -253,7 +261,7 @@ Los tokens usados para desarrollar el proyecto (investigación, debate y documen
 | [Cornell On-Farm Composting Handbook, Ap. A](https://hdl.handle.net/1813/112240) | Perfiles N, C/N y humedad por material | Publicación académica |
 | [Mendeley: residuos gastronómicos (Rosa et al.)](https://data.mendeley.com/datasets/bbwfrkr97n/1) · [compost de residuos de comida](https://data.mendeley.com/datasets/mszr2gddgj/1) | Calibración y validación de Lab | CC BY 4.0 |
 | [KMSWC](https://github.com/Mahim-Sama/kmswc) | Referencia de modelo de compostaje | MIT |
-| [Wikimedia Commons](https://commons.wikimedia.org/) (56 fotos; autor, licencia y enlace de cada una en `data/vision/manifiesto.json`) | Prueba de Visión | CC0, dominio público, CC BY y CC BY-SA |
+| [Wikimedia Commons](https://commons.wikimedia.org/) (56 fotos de prueba y 198 de entrenamiento; autor, licencia y enlace de cada una en `data/vision/manifiesto.json` y `data/vision/entrenamiento.json`) | Prueba y ajuste de Visión | CC0, dominio público, CC BY y CC BY-SA |
 | [OpenCLIP](https://github.com/mlfoundations/open_clip), pesos `laion2b_s34b_b79k` | Modelo de Visión | MIT |
 | Swisscontact y El Mundo (2026), ver [Conecta](#conecta) | Plantas de compostaje reales y su capacidad | Publicaciones públicas |
 | [UMSA: cascarilla de arroz](https://www.umsa.bo/documents/3265709/5394859/Carla+Lizett+Kaune+Sarabia+031.pdf/82dd9eee-028c-043b-885a-b0f5ba1d65a8) | Producción y quema de cascarilla | Publicación académica |
