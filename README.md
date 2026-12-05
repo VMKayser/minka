@@ -1,78 +1,171 @@
 # Minka — del botadero a la parcela
 
-> Hackathon Nacional 2026 · Sede Santa Cruz de la Sierra · Reto: *De la basura al recurso*
+> **Hackathon Nacional 2026** · Sede Santa Cruz de la Sierra · Reto: *De la basura al recurso*
+> *Minka*: trabajo comunitario andino para el bien común. Mercados, plantas de compost, municipios y agricultores cerrando juntos el ciclo de los residuos orgánicos.
 
-**Ayudamos al técnico de residuos de la Gobernación de Santa Cruz a decidir dónde instalar las primeras plantas de compost.** Buscamos los lugares donde llega mucho orgánico a un botadero que crece rápido (medido desde el satélite) y donde hay parcelas agrícolas cerca que necesitan materia orgánica. **Lo comprobamos** midiendo el área de los botaderos contra polígonos de referencia, en sitios que el modelo no vio, y comparando con el área declarada en el Inventario Nacional y con un método sin IA.
+**Ayudamos al operador de la planta de compostaje de Santa Cruz a decidir cuánto residuo orgánico de mercado puede aceptar cada día y con qué mezcla de residuos secos locales (cascarilla de arroz, poda) que hoy se queman o se botan.** Lo comprobamos de tres formas:
+
+- los kg adicionales aceptables frente a una receta fija;
+- una simulación de la pila contrastada con experimentos publicados;
+- la medición satelital de los botaderos del departamento donde replicarlo, contrastada contra polígonos de referencia y frente a un método sin IA.
 
 ---
 
-## El problema
+## 1. El problema
 
-- Según la convocatoria, **300 de los 343 municipios de Bolivia** depositan sus residuos en botaderos.
-- Cerca del **52 % de los residuos es orgánico** (Diagnóstico Nacional GIRS 2025, MMAyA, citado en la convocatoria).
-- **El departamento de Santa Cruz es el más afectado:** 49 botaderos, **147,9 ha** (27,4 % del área nacional en botaderos) y **668,8 t/día** (24 %) (Inventario Nacional de Botaderos, 2025).
-- Con 52 % orgánico, **unas 348 t/día de orgánico se entierran** en botaderos del departamento.
-- El inventario se hizo con entrevistas, observación y formularios, **sin satélite**. Las superficies son declaradas y es una foto fija de 2024–2025: **nadie mide cuánto crece cada botadero.**
+| Dato | Fuente |
+|---|---|
+| **300 de 343 municipios** de Bolivia depositan en botaderos; cerca del **52 %** de los residuos es orgánico | Convocatoria (Diagnóstico Nacional GIRS 2025, MMAyA) |
+| El departamento de **Santa Cruz es el más afectado**: 49 botaderos, **147,9 ha** (27,4 % del área nacional en botaderos) y **668,8 t/día** (24 %) | Inventario Nacional de Botaderos 2025, tablas 5–7 |
+| Con 52 % orgánico, **≈ 348 t/día de orgánico teórico** se entierran en botaderos del departamento | Cálculo propio (668,76 × 0,52) |
+| El Mercado Nuevo Abasto genera **más de 20 t/día** de orgánicos | Swisscontact, 2026 |
+| La primera planta municipal de compostaje (Jardín Botánico, abril de 2026) tiene capacidad de **7 t/día** y procesa **≈ 2 t/día** en su primera fase | EMACRUZ, 2026 |
+| Santa Cruz de la Sierra genera **≈ 1.826 t/día** y recicla **≈ 1 %** | Red Ambiental de Información, 2025 |
 
-## Las tres preguntas
+El inventario de botaderos se hizo con entrevistas y formularios, **sin satélite**. Las superficies son declaradas y es una foto fija de 2024–2025: **nadie mide cuánto crece cada botadero.**
+
+## 2. Por qué hoy no se aprovecha más
+
+1. **El orgánico de mercado no se composta bien solo.** Las verduras frescas tienen ~87 % de humedad y una relación C/N ≈ 19 (Cornell). La guía oficial del MMAyA pide C/N entre 20 y 30 y humedad entre 40 y 60 %.
+2. **Una receta fija no resuelve el problema:**
+   - para bajar la humedad a 60 % solo con cascarilla de arroz hacen falta ≈ 0,6 kg de cascarilla por kg de verdura;
+   - con esa mezcla el C/N sube a ≈ 50;
+   - hay que combinar tres o más materiales según lo que haya ese día, es decir, **optimizar**.
+3. **El material seco existe, pero se desperdicia.** Santa Cruz produce el 85 % del arroz del país y la cascarilla casi no tiene uso industrial: normalmente se quema. La poda también termina en microbasurales.
+4. **El orgánico no es negocio para el modelo de reciclaje clásico.** Pesa mucho y vale poco por kilo. Por eso las plataformas de reciclables secos, como Green Way, no lo recogen. Hace falta otro modelo: cobrar por **la decisión, la trazabilidad y el desvío verificado**, no por el kilo.
+
+## 3. La solución
+
+```mermaid
+flowchart LR
+  G["Generadores<br/>mercados · restaurantes · juguerías"] -->|Conecta| P["Planta de compost"]
+  E["Secos locales<br/>cascarilla · poda"] -->|Mezcla| P
+  P -->|Lab + Doctor| C["Compost"]
+  C -->|Territorio: suelos| A["Agricultores"]
+  B["Botaderos medidos<br/>por satélite"] -->|Territorio| T["Técnico: dónde replicar"]
+  P -->|Impacto| I["kg desviados verificados"]
+```
+
+### Las tres preguntas de la convocatoria
 
 | | |
 |---|---|
-| **¿Para quién?** | El técnico de residuos de la Gobernación de Santa Cruz (y programas de cooperación que financian aprovechamiento). |
-| **¿Qué decisión mejora?** | Dónde instalar o priorizar las primeras plantas de compost: con mucho orgánico desviable, botadero en crecimiento y compradores agrícolas cerca, para que la planta se sostenga. |
-| **¿Cómo se sabe que funciona?** | Error de área (%) e IoU de la medición satelital contra polígonos de referencia, en sitios no vistos, frente a dos alternativas: el área declarada en el inventario y un umbral espectral sin IA. Reportamos intervalos de confianza y resultados por tamaño de botadero. |
+| **¿Para quién?** | **El operador de la planta de compostaje** (EMACRUZ, Jardín Botánico). Como vista complementaria, el técnico de residuos de la Gobernación decide dónde replicar. |
+| **¿Qué decisión mejora?** | **Cuánto orgánico aceptar hoy y con qué mezcla**, usando los secos locales disponibles. Así se acepta más sin arruinar la pila. |
+| **¿Cómo se sabe que funciona?** | Kg adicionales aceptables con la receta optimizada frente a una receta fija, en los mismos escenarios. Error de la simulación frente a experimentos reales reservados. IoU y error de área de los botaderos frente a un umbral sin IA. |
 
-## Cómo funciona
+## 4. Módulos
 
-1. **Medir (IA).** El técnico elige uno de los 49 botaderos del inventario. Minka segmenta la huella del botadero en imágenes Sentinel-2 (2018 → hoy) y calcula el área y el crecimiento por año. **El técnico confirma o corrige el contorno.**
-2. **Cuantificar (sin IA).** t/día del inventario × fracción orgánica = toneladas de orgánico desviables.
-3. **Laboratorio de mezcla (sin IA).** Con residuos locales (orgánico de mercado, cascarilla de arroz, gallinaza, poda), calcula la receta de relación C/N (20–30) y humedad (40–60 %), según el Anexo 1 de la guía oficial de orgánicos del MMAyA.
-4. **Demanda agrícola.** Parcelas en un radio configurable con bajo carbono orgánico del suelo (SoilGrids), dosis orientativa de compost y clima local (NASA POWER).
+| Módulo | Qué hace | ¿IA? | Prioridad en la hackathon |
+|---|---|---|---|
+| **Minka Mezcla** | Optimiza los kg aceptables con lo disponible (C/N, humedad, capacidad, estructurante mínimo) y explica el déficit si no hay mezcla factible | No: optimizador lineal auditable | **P0** |
+| **Minka Territorio** | Segmenta botaderos en Sentinel-2 (2018 → hoy), mide área y crecimiento, estima orgánico desviable y muestra suelos agrícolas con bajo carbono orgánico cerca | **Sí**: segmentación supervisada | **P0** |
+| **Minka Lab** | Laboratorio virtual 2D: reproduce un experimento real de compostaje y simula la pila (temperatura, humedad, degradación) con el clima local de NASA POWER | No: modelo cinético calibrado | **P1** |
+| **Minka Conecta** | "Green Way para orgánicos": los generadores publican su residuo y Minka lo asigna a plantas con capacidad libre y necesidad complementaria (rico en N o rico en C) | Clasificación de texto/foto con confirmación humana | **P1** (flujo mínimo) |
+| **Minka Doctor** | Diagnóstico de la pila (mal olor, amoníaco, poca temperatura) con citas a la guía oficial; se abstiene si no hay evidencia | **Sí**: búsqueda en la guía + modelo de lenguaje | **P2** |
+| **Minka Impacto** | Balance de masa en tres niveles (estimado, recibido y aprovechamiento verificado), sin contar agua evaporada ni compost sin uso | No | P1 (contadores) |
+| **Minka Visión** | Clasificación de lotes por foto | Sí | Visión de futuro |
 
-## Qué usa IA y qué no
+**Por qué el cálculo central no usa IA:** la mezcla es un balance de masas con fórmula oficial. Un optimizador es exacto, auditable y no alucina. La IA está donde una regla fija falla: distinguir un botadero de un campo agrícola sin cobertura en la imagen satelital, e interpretar síntomas y textos libres.
 
-| Módulo | ¿IA? | Por qué |
+## 5. Demo (1 minuto)
+
+1. **Llegan 5 t del Abasto.** Con la receta fija, la planta acepta ≈ 2 t.
+2. **Minka Mezcla** usa la cascarilla y la poda disponibles y muestra **cuántas toneladas más acepta hoy**.
+3. **Minka Lab** simula la pila: sube a fase termófila. Si llueve (clima real de NASA POWER), sube la humedad y aparece una alerta.
+4. **Minka Territorio** muestra Montero y Warnes creciendo entre 2018 y 2026, con suelos cercanos que necesitan materia orgánica: *aquí se replica*.
+5. **La tabla de evidencia:** con IA frente a sin IA, en casos de prueba.
+
+## 6. Evaluación
+
+Usamos los mismos casos para el método tradicional y para Minka. No publicamos métricas antes de correr las pruebas.
+
+| Módulo | Línea base sin IA | Métrica |
 |---|---|---|
-| Segmentación de la huella del botadero | **Sí** | Un umbral fijo confunde botaderos con campos agrícolas sin cobertura, caminos y canteras. Un clasificador con más bandas y textura distingue mejor. |
-| Orgánico desviable y receta C/N | **No** | Es una fórmula oficial: auditable, reproducible y sin alucinaciones. |
-| Suelo y clima | **No** (datos externos) | Se consultan directamente. Son estimaciones aproximadas (250 m) y se presentan con su incertidumbre. |
+| Mezcla | Receta fija / proporción tradicional | kg adicionales factibles, % de restricciones cumplidas |
+| Territorio | Área declarada en el inventario; umbral NDVI/BSI | IoU, error de área (ha y %), falsos positivos; validación dejando sitios fuera, con intervalo de confianza; resultados por tamaño |
+| Lab | Curva promedio / cinética sin calibrar | Error (MAE/RMSE) de temperatura y humedad, por lote independiente |
+| Doctor | Reglas fijas del manual | Aciertos en casos etiquetados, citas correctas, abstención |
 
-## Datos y fuentes
+**Datos de prueba:**
+- 12–20 botaderos con polígono dibujado por el equipo;
+- experimentos públicos de compostaje con licencia CC BY (ver fuentes), reservando lotes completos para la prueba;
+- escenarios de mezcla con perfiles de materiales trazables.
+
+## 7. Impacto (supuestos explícitos)
+
+- **Planta:** cada t/día adicional aceptada son **365 t/año** que no van a disposición final.
+- **Departamento:** los 4 botaderos tipo A del área metropolitana (Warnes, Montero, La Guardia, Cotoca) reciben 363,6 t/día. Con 52 % orgánico son ≈ 189 t/día. **Desviar el 10 % son ≈ 19 t/día, ≈ 6.900 t/año.**
+- **Lo que no contamos:** agua evaporada, residuo ya aprovechado ni compost sin destino confirmado (ver [modelo de negocio](docs/modelo-negocio.md)).
+
+## 8. Modelo de negocio (resumen)
+
+Lo paga quien tiene presupuesto y obtiene valor, no el vecino:
+
+1. **Plantas de compost** (municipales y privadas): suscripción a Mezcla, Lab y Doctor.
+2. **Grandes generadores** (supermercados, hoteles, cadenas, agroindustria): trazabilidad y certificado de kg orgánicos desviados, *como Green Way, pero para orgánicos*.
+3. **Gobernaciones, MMAyA y cooperación:** licencia de Territorio para actualizar el inventario sin brigadas y priorizar inversión.
+4. **Agricultores:** registro gratis de demanda; comisión sobre el compost comercializado.
+
+Costos operativos bajos: imágenes y datos de suelo y clima gratuitos, y el cálculo principal no consume tokens. Detalle en [docs/modelo-negocio.md](docs/modelo-negocio.md).
+
+## 9. Costos de IA y tokens
+
+| Uso | Modelo | Tokens por uso (estimado) | Costo por uso | Volumen mensual por planta | Costo/mes |
+|---|---|---|---|---|---|
+| Doctor (diagnóstico con citas) | `claude-opus-5-5` ($4 / $20 por MTok) | ~4.000 entrada + ~1.500 salida | ≈ $0,046 | 300 | ≈ $14 |
+| Doctor (alternativa económica) | `claude-haiku-5-5` ($0,10 / $0,50 por MTok) | igual | ≈ $0,0012 | 300 | ≈ $0,35 |
+| Segmentación satelital | Modelo local | 0 | $0 | — | Solo cómputo |
+| Mezcla, Lab e Impacto | Sin LLM | 0 | $0 | — | $0 |
+
+Los tokens usados para desarrollar el proyecto (investigación, debate y documentación) están en la [declaración de IA](docs/declaracion-ia.md).
+
+## 10. Datos y fuentes
 
 | Fuente | Uso | Licencia / acceso |
 |---|---|---|
-| [Inventario Nacional de Botaderos (MMAyA / Helvetas, 2025)](https://www.helvetas.org/Publications-PDFs/Latin-America/Bolivia/basura_cero/Publicaciones%202026/0312inventario%20de%20Botaderos_web.pdf) y sus fichas técnicas | Ubicación, t/día, superficie declarada | Publicación pública |
+| [Inventario Nacional de Botaderos (MMAyA/Helvetas, 2025)](https://www.helvetas.org/Publications-PDFs/Latin-America/Bolivia/basura_cero/Publicaciones%202026/0312inventario%20de%20Botaderos_web.pdf) y fichas técnicas | Ubicación, t/día, superficie declarada | Publicación pública |
 | Sentinel-2 L2A vía [Microsoft Planetary Computer](https://planetarycomputer.microsoft.com/) | Imágenes 10 m, 2018–2026 | Datos abiertos Copernicus |
-| [SoilGrids (ISRIC)](https://www.isric.org/explore/soilgrids) | Carbono orgánico, pH, textura del suelo | CC BY 4.0 |
+| [SoilGrids (ISRIC)](https://www.isric.org/explore/soilgrids) | Carbono orgánico, pH y textura (250 m) | CC BY 4.0 |
+| [ESA WorldCover](https://esa-worldcover.org/en/data-access) | Máscara agrícola preliminar (10 m) | CC BY 4.0 |
 | [NASA POWER](https://power.larc.nasa.gov/) | Temperatura, lluvia y humedad diarias | Acceso abierto |
-| [Guía para el Aprovechamiento de Residuos Sólidos Orgánicos (MMAyA)](https://www.anesapa.org/data/files/GuiaResiduosSolidosOrganicos.pdf) | Receta C/N y humedad, recepción | Publicación pública |
+| [Guía de Aprovechamiento de Residuos Sólidos Orgánicos (MMAyA)](https://www.anesapa.org/data/files/GuiaResiduosSolidosOrganicos.pdf) | Rangos C/N y humedad, recepción, planilla de mezcla | Publicación pública |
+| [Cornell On-Farm Composting Handbook, Ap. A](https://hdl.handle.net/1813/112240) | Perfiles N, C/N y humedad por material | Publicación académica |
+| [Mendeley: residuos gastronómicos (Rosa et al.)](https://data.mendeley.com/datasets/bbwfrkr97n/1) · [compost de residuos de comida](https://data.mendeley.com/datasets/mszr2gddgj/1) | Calibración y validación de Lab | CC BY 4.0 |
+| [KMSWC](https://github.com/Mahim-Sama/kmswc) | Referencia de modelo de compostaje | MIT |
+| [UMSA: cascarilla de arroz](https://www.umsa.bo/documents/3265709/5394859/Carla+Lizett+Kaune+Sarabia+031.pdf/82dd9eee-028c-043b-885a-b0f5ba1d65a8) | Producción y quema de cascarilla | Publicación académica |
 
-Los **polígonos de referencia** los dibuja el equipo durante el evento. No se usan Google Maps ni Google Earth, porque sus términos prohíben extraer vectores y entrenar modelos.
+**No usamos:** polígonos dibujados sobre Google Maps o Earth (sus términos lo prohíben) ni datasets sin licencia (UC-Food-Waste y Compost-Dataset en GitHub).
 
-## Uso responsable
+## 11. Uso responsable
 
-- **Sin datos personales:** a 10 m por píxel no se identifica a nadie.
-- **Humano en el bucle:** el técnico valida cada contorno y cada coordenada. Encontramos coordenadas erróneas en el inventario; por ejemplo, Urubichá repite las de Mineros.
-- **Incertidumbre explícita:** los botaderos menores a ~1 ha no se miden con precisión a 10 m, y los datos de suelo son orientativos y no reemplazan un análisis de laboratorio.
+- **Privacidad:** a 10 m no se identifica a nadie. De generadores y agricultores guardamos lo mínimo y con consentimiento, sin fotos de personas.
+- **Humano en el bucle:** el operador aprueba cada receta y el técnico valida cada contorno y coordenada. Hay coordenadas erróneas en el inventario; por ejemplo, Urubichá repite las de Mineros.
+- **Incertidumbre visible:**
+  - los botaderos menores a ~1 ha no se miden con precisión;
+  - los datos de suelo (250 m) son orientativos y no reemplazan un análisis de laboratorio;
+  - la simulación indica si es *reproducción* de un experimento o *escenario ilustrativo*;
+  - no certificamos madurez ni inocuidad del compost.
+- **Sesgos y alucinaciones:** Doctor responde solo con citas de la guía y se abstiene si no hay evidencia. Los cálculos críticos no pasan por un LLM.
 
-## Alcance
+## 12. Alcance
 
-Minka **mide y ayuda a planificar el aprovechamiento**. No evalúa cumplimiento de normas, plazos ni responsabilidades de municipios. No hace rankings de "infractores", no detecta ni publica sitios como "ilegales" y no trata conflictos de rellenos o botaderos específicos, sanciones ni tarifas.
+Minka mide y ayuda a planificar el aprovechamiento. **No** evalúa cumplimiento de normas, plazos ni responsabilidades de municipios. **No** hace rankings de "infractores", **no** publica sitios como "ilegales" y **no** trata conflictos de rellenos o botaderos específicos, sanciones ni tarifas.
 
-## Declaración de uso de IA
+## 13. Hoja de ruta
 
-*(En construcción; el equipo la completa al cierre.)*
+1. **Hackathon (hoy):** Mezcla y Territorio funcionando con datos reales; Lab en modo reproducción; Conecta con flujo mínimo.
+2. **Piloto (1–3 meses):** con la planta del Jardín Botánico, mediciones locales de humedad y C/N, calibración de Lab con sensores de temperatura y registro real de kg.
+3. **Escala:** plantas de La Paz, Cochabamba y Tarija; Territorio para los 301 botaderos de los 9 departamentos; trazabilidad para grandes generadores.
+4. **Visión:** rutas de aprovechamiento en cascada para flujos separados. Por ejemplo, de la cáscara de naranja: aceite esencial → pectina → biogás → compost.
 
-- **Claude Code (Anthropic):** investigación del reto y de fuentes, debate de ideas y redacción inicial de este README.
-- **Gemini (vía Antigravity CLI) y GPT (vía Codex CLI):** debate y crítica de ideas.
-- **Diseñado por el equipo:** *(completar)*
+## 14. Equipo y declaración de IA
 
-## Estado
-
-🚧 En desarrollo durante la hackathon (5 de diciembre de 2026).
+- **Equipo:** *(completar)*
+- **Declaración de uso de IA** (herramientas, modelos, tokens y qué diseñó el equipo): [docs/declaracion-ia.md](docs/declaracion-ia.md)
 
 ---
 
 ### English summary
 
-**Minka — from dump to farmland.** Minka helps the Santa Cruz (Bolivia) regional waste officer decide where to build the first composting plants. It measures open-dump footprints and growth from Sentinel-2 imagery (AI segmentation, human-validated) and estimates divertible organic waste from the national dump inventory. It also proposes compost recipes from local residues (official C/N method) and maps nearby farmland with low soil organic carbon (SoilGrids) as compost buyers. We evaluate the AI against the inventory's declared areas and a non-AI spectral threshold on held-out sites.
+**Minka — from dump to farmland.** Market organic waste in Santa Cruz, Bolivia is too wet and nitrogen-rich to compost alone, while dry residues such as rice husk are burned. Minka helps compost-plant operators decide how much organic waste they can accept each day, and with which mix of local dry residues. It uses an auditable optimizer based on the official C/N and moisture method, plus a virtual composting lab calibrated on public experiments. Its territorial module uses Sentinel-2 AI segmentation of the national dump inventory to show where to replicate, and SoilGrids to find nearby farmland that needs organic matter. We evaluate each component against non-AI baselines on held-out cases.
