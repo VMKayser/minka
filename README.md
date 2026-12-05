@@ -64,7 +64,7 @@ El ciclo completo tiene 8 módulos. Siguen el orden del documento técnico del e
 |---|---|---|---|---|
 | 1 | Territorio | BIO TERRA · análisis satelital y planificación territorial | *(completar)* | Pipeline, mapa y evaluación listos; faltan contornos de referencia del equipo |
 | 2 | Visión | BIO VISION · reconocimiento y clasificación de residuos | *(completar)* | Por hacer |
-| 3 | Conecta | BIO MATCH · conexión con composteras | *(completar)* | Por hacer |
+| 3 | Conecta | BIO MATCH · conexión con composteras | *(completar)* | Reparto entre plantas con Mezcla, API, web y registro de entregas listos; plantas con capacidad y stock de ejemplo |
 | 4 | Mezcla | BIO FORMULA · optimización fisicoquímica de mezclas | *(completar)* | Núcleo, API y web listos |
 | 5 | Lab | BIO TWIN · simulación interactiva en 3D | *(completar)* | Por hacer |
 | 6 | Doctor | BIO DOCTOR · diagnóstico y recuperación de procesos | *(completar)* | Por hacer |
@@ -138,6 +138,17 @@ En la web, cada sitio muestra la imagen Sentinel-2 de cada año (2018–2026) co
 Hoy quedan por revisar 21 de 49 sitios. Lo decimos así porque es el estado real del modelo, entrenado con solo 3 referencias.
 
 **Con 3 sitios esto prueba que el pipeline funciona, no es evidencia estadística.** El equipo está dibujando 12 o más contornos ([guía](docs/territorio-dibujo.md)); con 6 o más sitios el script reporta también la prueba de Wilcoxon. Los resultados se regeneran con el script y quedan en `data/resultados/territorio/`.
+
+### Conecta
+
+Un mercado publica su residuo (dónde, qué y cuántos kg). Para cada planta, **Mezcla** calcula cuánto puede aceptar hoy sin salir de los rangos de C/N y humedad, con su capacidad libre y los materiales que tiene. Minka reparte el lote de la planta más cercana a la más lejana y explica por qué cada planta no recibe más.
+
+| Lote de prueba: 800 kg de verduras desde Los Pozos | kg aceptados | kg al botadero |
+|---|---|---|
+| Sin Minka: todo a la planta más cercana (Jardín Botánico) | 254 | 546 |
+| Con Minka: Jardín Botánico 254 kg + Cotoca 546 kg (38,6 km) | **800** | **0** |
+
+La prueba `test_minka_nunca_acepta_menos_que_la_planta_mas_cercana` lo verifica en 60 escenarios aleatorios. Los 54 mercados vienen de OpenStreetMap; la ubicación del Jardín Botánico también. **La capacidad y el stock de las plantas son valores de ejemplo**, y tres de las cuatro plantas son hipotéticas, ubicadas junto a botaderos del inventario. Las entregas confirmadas quedan registradas y solo cuentan como desviadas cuando la planta confirma la recepción.
 
 **Estructura del repo:** `backend/` (Python: API, Mezcla, Territorio) · `frontend/` (web sin compilación: HTML, JS y MapLibre) · `data/` (inventario y referencias) · `docs/` · `scripts/` · `.github/` (CI). Cómo trabajamos: [CONTRIBUTING.md](CONTRIBUTING.md).
 
