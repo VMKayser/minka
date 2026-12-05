@@ -38,6 +38,7 @@ $$(".pestanas button").forEach((b) =>
     $$(".pestanas button").forEach((x) => x.classList.toggle("activa", x === b));
     $$(".vista").forEach((v) => v.classList.toggle("activa", v.id === `vista-${b.dataset.vista}`));
     if (b.dataset.vista === "territorio") iniciarTerritorio();
+    else if (typeof detenerReproduccion === "function") detenerReproduccion();
   }),
 );
 
@@ -151,11 +152,12 @@ async function iniciarMezcla() {
 }
 
 /* ---------- Territorio ---------- */
+// Esri no tiene más detalle que z17 en gran parte de Santa Cruz: desde ahí se amplía la última imagen disponible.
 const BASES = {
   satelite: {
     tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
     attribution: "Imagen © Esri, Maxar, Earthstar Geographics",
-    maxzoom: 19,
+    maxzoom: 17,
   },
   calles: {
     tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
@@ -163,161 +165,437 @@ const BASES = {
     maxzoom: 19,
   },
 };
+const VISTA_INICIAL = { center: [-62.6, -17.4], zoom: 6.3 };
+const COLOR_TIPO = { A: "#4b1d6b", B: "#7a4fa3", C: "#ab8fd0", R: "#d9cdee" };
+const NS = "http://www.w3.org/2000/svg";
+
 let mapa = null;
+let mapaListo = null;
 let SITIOS = [];
+let POR_ID = {};
 let EVALUACION = null;
 let CRECIMIENTO = { sitios: {} };
-let filtro = "todos";
+let ANIOS = [];
+const estado = {
+  filtro: "todos",
+  orden: "crece",
+  texto: "",
+  sitio: null,
+  anio: null,
+  comparar: false,
+  capas: { imagen: true, ia: true, ref: true },
+  temporizador: null,
+};
 
 const urlEditor = (lat, lon) =>
   `https://www.openstreetmap.org/edit?editor=id#background=EsriWorldImagery&map=17.00/${lat.toFixed(5)}/${lon.toFixed(5)}`;
+const capa = (v) => ["==", ["get", "capa"], v];
+const delSitio = (id) => ["==", ["get", "sitio_id"], id];
+const fechaCorta = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-BO", { day: "numeric", month: "short" });
 
-function serieSvg(serie) {
-  const anios = Object.keys(serie).map(Number).sort();
-  if (anios.length < 2) return null;
+function s(tag, attrs = {}, ...hijos) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  for (const h of hijos.flat()) if (h != null) e.append(h instanceof Node ? h : document.createTextNode(String(h)));
+  return e;
+}
+
+const serieDe = (id) => CRECIMIENTO.sitios[id]?.area_ha_por_anio || {};
+const revisarDe = (id) => CRECIMIENTO.sitios[id]?.revisar || null;
+
+function resumenSerie(id, { aunqueNoConfiable = false } = {}) {
+  if (revisarDe(id) && !aunqueNoConfiable) return null;
+  const serie = serieDe(id);
+  const anios = Object.keys(serie).map(Number).sort((a, b) => a - b);
+  if (!anios.length) return null;
+  const ini = serie[anios[0]];
+  const fin = serie[anios.at(-1)];
+  return { anios, ini, fin, cambio: fin - ini, pct: ini >= 1 ? ((fin - ini) / ini) * 100 : null };
+}
+
+function textoCambio(r) {
+  const signo = r.cambio >= 0 ? "+" : "−";
+  const pct = r.pct == null ? "" : ` (${signo}${fmt(Math.abs(r.pct))} %)`;
+  return `${signo}${fmt(Math.abs(r.cambio), 1)} ha${pct} entre ${r.anios[0]} y ${r.anios.at(-1)}`;
+}
+
+function grafico(serie, { W = 320, H = 130, grande = true, activo = null, alElegir = null } = {}) {
+  const anios = Object.keys(serie).map(Number).sort((a, b) => a - b);
   const vals = anios.map((a) => serie[a]);
-  const max = Math.max(...vals, 0.5);
-  const W = 220, H = 64, px = (i) => 18 + (i / (anios.length - 1)) * (W - 36), py = (v) => H - 16 - (v / max) * (H - 28);
-  const ns = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(ns, "svg");
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  svg.setAttribute("class", "serie");
-  const linea = document.createElementNS(ns, "polyline");
-  linea.setAttribute("points", vals.map((v, i) => `${px(i)},${py(v)}`).join(" "));
-  svg.append(linea);
-  vals.forEach((v, i) => {
-    const c = document.createElementNS(ns, "circle");
-    c.setAttribute("cx", px(i));
-    c.setAttribute("cy", py(v));
-    c.setAttribute("r", 2.8);
-    const t = document.createElementNS(ns, "text");
-    t.setAttribute("x", px(i));
-    t.setAttribute("y", H - 3);
-    t.textContent = String(anios[i]).slice(2);
-    const tv = document.createElementNS(ns, "text");
-    tv.setAttribute("x", px(i));
-    tv.setAttribute("y", py(v) - 5);
-    tv.textContent = fmt(v, 1);
-    svg.append(c, t, tv);
+  const max = Math.max(...vals, 1);
+  const m = grande ? { l: 22, r: 22, t: 22, b: 22 } : { l: 2, r: 2, t: 3, b: 3 };
+  const x = (i) => m.l + (anios.length === 1 ? 0.5 : i / (anios.length - 1)) * (W - m.l - m.r);
+  const y = (v) => H - m.b - (v / max) * (H - m.t - m.b);
+  const pts = vals.map((v, i) => `${x(i)},${y(v)}`).join(" ");
+  const g = s("svg", {
+    viewBox: `0 0 ${W} ${H}`,
+    class: grande ? "grafico" : "mini",
+    role: "img",
+    "aria-label": `Área estimada: ${anios.map((a, i) => `${a}, ${fmt(vals[i], 1)} ha`).join("; ")}`,
   });
-  return svg;
-}
-
-function popupSitio(p, lat, lon) {
-  const ev = EVALUACION?.por_sitio?.find((f) => f.sitio_id === p.id);
-  const cre = CRECIMIENTO.sitios[p.id];
-  return el(
-    "div",
-    { class: "popup" },
-    el("h4", {}, p.municipio),
-    el("p", {}, `Tipo ${p.tipo} · ${fmt(p.poblacion)} habitantes`),
-    ev
-      ? el(
-          "div",
-          { class: "eval-sitio" },
-          el("div", {}, `Referencia: ${fmt(ev.area_ref_ha, 1)} ha`),
-          el("div", {}, `IA (RF): ${fmt(ev.area_rf_ha, 1)} ha · IoU ${fmt(ev.iou_rf, 2)}`),
-          el("div", {}, `Umbral sin IA: ${fmt(ev.area_umbral_ha, 1)} ha · IoU ${fmt(ev.iou_umbral, 2)}`),
-        )
-      : null,
-    cre ? el("div", { class: "serie-caja" }, el("div", { class: "serie-titulo" }, "Área estimada por IA (ha), época seca"), serieSvg(cre.area_ha_por_anio)) : null,
-    p.coordenada_dudosa ? el("p", { class: "aviso" }, "⚠ Coordenada por revisar: casi igual a la de otro sitio.") : null,
-    p.osm ? el("p", {}, "Ya tiene contorno en OpenStreetMap.") : el("p", {}, "Sin contorno todavía."),
-    el("a", { class: "boton", href: urlEditor(lat, lon), target: "_blank", rel: "noopener" }, "Dibujar en OpenStreetMap ↗"),
+  g.append(
+    s("polygon", { class: "area", points: `${x(0)},${H - m.b} ${pts} ${x(vals.length - 1)},${H - m.b}` }),
+    s("polyline", { class: "trazo", points: pts }),
   );
+  if (!grande) return g;
+  g.append(s("line", { class: "base", x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b }));
+  anios.forEach((a, i) => {
+    const grupo = s(
+      "g",
+      { class: `punto-anio${a === activo ? " activo" : ""}`, tabindex: 0, role: "button", "aria-label": `Ver ${a}: ${fmt(vals[i], 1)} ha` },
+      s("rect", { class: "zona", x: x(i) - 20, y: 0, width: 40, height: H }),
+      s("circle", { cx: x(i), cy: y(vals[i]), r: a === activo ? 6 : 4 }),
+      s("text", { class: "valor", x: x(i), y: y(vals[i]) - 10 }, fmt(vals[i], 1)),
+      s("text", { class: "eje", x: x(i), y: H - 6 }, a),
+    );
+    if (alElegir) {
+      grupo.addEventListener("click", () => alElegir(a));
+      grupo.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          alElegir(a);
+        }
+      });
+    }
+    g.append(grupo);
+  });
+  return g;
 }
 
-function abrirSitio(f) {
-  const [lon, lat] = f.geometry.coordinates;
-  mapa.flyTo({ center: [lon, lat], zoom: 15.5, speed: 1.6 });
-  new maplibregl.Popup({ offset: 10 }).setLngLat([lon, lat]).setDOMContent(popupSitio(f.properties, lat, lon)).addTo(mapa);
+/* Vista general */
+
+function kpi(valor, texto) {
+  return el("div", { class: "kpi" }, el("b", {}, valor), el("span", {}, texto));
 }
 
-function pintarLista() {
-  const visibles = SITIOS.filter((f) => filtro === "todos" || f.properties.tipo === filtro || (filtro === "revisar" && f.properties.coordenada_dudosa));
-  const conOsm = SITIOS.filter((f) => f.properties.osm).length;
-  $("#resumen").textContent = `${visibles.length} sitios · ${conOsm} con contorno en OSM · ${SITIOS.length - conOsm} por dibujar`;
-  $("#sitios").replaceChildren(
-    ...visibles.map((f) => {
-      const p = f.properties;
-      return el(
-        "li",
-        { onclick: () => abrirSitio(f) },
-        el("div", {}, el("div", {}, p.municipio), el("div", { class: "meta" }, `${fmt(p.poblacion)} hab.`)),
-        el(
-          "div",
-          {},
-          p.coordenada_dudosa ? el("span", { class: "chip dudosa" }, "revisar") : null,
-          p.osm ? el("span", { class: "chip osm" }, "OSM") : null,
-          " ",
-          el("span", { class: "chip" }, `Tipo ${p.tipo}`),
-        ),
-      );
-    }),
+function pintarKpis() {
+  const rs = SITIOS.map((f) => resumenSerie(f.properties.id)).filter(Boolean);
+  const porRevisar = SITIOS.length - rs.length;
+  const total = rs.reduce((t, r) => t + r.fin, 0);
+  const crecen = rs.filter((r) => r.cambio >= 0.5).length;
+  const [a0, a1] = [ANIOS[0], ANIOS.at(-1)];
+  $("#kpis").replaceChildren(
+    kpi(fmt(SITIOS.length), "botaderos en el inventario"),
+    kpi(`${fmt(total)} ha`, `área estimada en ${a1}`),
+    kpi(fmt(crecen), `crecieron 0,5 ha o más desde ${a0}`),
   );
-  if (mapa?.getLayer("sitios")) {
-    const f = filtro === "todos" ? null : filtro === "revisar" ? ["==", ["get", "coordenada_dudosa"], true] : ["==", ["get", "tipo"], filtro];
-    mapa.setFilter("sitios", f);
-  }
+  $("#kpis-nota").textContent = `Estimado por IA sobre Sentinel-2, por validar con el técnico. ${porRevisar} sitios quedan fuera de las cifras porque su estimación no pasó los controles (filtro «Por revisar»).`;
 }
 
-function cercaDePoligono(lon, lat, poligonos) {
-  // Un sitio "tiene contorno" si algún polígono OSM está a menos de ~3 km.
-  return poligonos.some((p) =>
-    p.geometry.coordinates[0].some(([x, y]) => Math.hypot((x - lon) * Math.cos((lat * Math.PI) / 180), y - lat) < 0.027),
-  );
-}
-
-async function iniciarTerritorio() {
-  if (mapa) {
-    mapa.resize();
+function pintarEvaluacion() {
+  const caja = $("#evaluacion");
+  if (!EVALUACION) {
+    caja.replaceChildren(
+      el("summary", {}, "¿Qué tan confiable es la IA?"),
+      el("p", { class: "ayuda" }, "Todavía no hay evaluación: dibujar contornos y correr scripts/evaluar_territorio.py."),
+    );
     return;
   }
-  const [sitios, referencia, contornos, evaluacion, crecimiento] = await Promise.all([
-    api("/api/territorio/sitios"),
-    api("/api/territorio/referencia"),
-    api("/api/territorio/contornos"),
-    api("/api/territorio/evaluacion"),
-    api("/api/territorio/crecimiento"),
-  ]);
-  EVALUACION = evaluacion.resumen ? evaluacion : null;
-  CRECIMIENTO = crecimiento;
-  pintarEvaluacion();
-  for (const f of sitios.features) {
-    const [lon, lat] = f.geometry.coordinates;
-    f.properties.osm = cercaDePoligono(lon, lat, referencia.features);
-  }
-  const orden = { A: 0, B: 1, C: 2, R: 3 };
-  SITIOS = sitios.features.sort((a, b) => orden[a.properties.tipo] - orden[b.properties.tipo] || b.properties.poblacion - a.properties.poblacion);
-
-  $("#filtros").replaceChildren(
-    ...[
-      ["todos", "Todos"],
-      ["A", "Tipo A"],
-      ["B", "Tipo B"],
-      ["C", "Tipo C"],
-      ["R", "Tipo R"],
-      ["revisar", "Por revisar"],
-    ].map(([v, t]) =>
+  const r = EVALUACION.resumen;
+  caja.replaceChildren(
+    el(
+      "summary",
+      {},
+      el("span", { class: "titulo" }, "¿Qué tan confiable es la IA?"),
+      el("span", { class: "resumen-eval" }, `Coincidencia ${fmt(r.iou_mediana_rf, 2)} con IA · ${fmt(r.iou_mediana_umbral, 2)} sin IA`),
+    ),
+    el(
+      "table",
+      { class: "tabla-eval" },
+      el("thead", {}, el("tr", {}, el("th", {}, ""), el("th", {}, "Sin IA (umbral)"), el("th", {}, "Con IA (RF)"))),
       el(
-        "button",
-        {
-          class: v === filtro ? "activa" : "",
-          onclick: (e) => {
-            filtro = v;
-            $$("#filtros button").forEach((b) => b.classList.toggle("activa", b === e.currentTarget));
-            pintarLista();
-          },
-        },
-        t,
+        "tbody",
+        {},
+        el("tr", {}, el("td", {}, "Coincidencia (IoU)"), el("td", {}, fmt(r.iou_mediana_umbral, 2)), el("td", { class: "mejor" }, fmt(r.iou_mediana_rf, 2))),
+        el("tr", {}, el("td", {}, "Error de área"), el("td", {}, `${fmt(r.error_area_mediano_pct_umbral)} %`), el("td", { class: "mejor" }, `${fmt(r.error_area_mediano_pct_rf)} %`)),
+      ),
+    ),
+    el("p", { class: "ayuda" }, "Coincidencia: cuánto se superpone el contorno calculado con el que dibujaron personas (1 = idéntico). Cada sitio se mide con un modelo que no lo vio al entrenar."),
+    el("p", { class: "ayuda nota" }, `${r.n_sitios} sitios con referencia; la IA gana en ${r.sitios_donde_gana_rf}. ${r.nota}`),
+  );
+}
+
+function visibles() {
+  const t = estado.texto.trim().toLowerCase();
+  const lista = SITIOS.filter((f) => {
+    const p = f.properties;
+    const pasaFiltro = estado.filtro === "todos" || p.tipo === estado.filtro || (estado.filtro === "revisar" && (p.coordenada_dudosa || revisarDe(p.id))) || (estado.filtro === "referencia" && p.osm);
+    return pasaFiltro && (!t || p.municipio.toLowerCase().includes(t));
+  });
+  const clave = {
+    crece: (f) => resumenSerie(f.properties.id)?.cambio ?? -Infinity,
+    area: (f) => resumenSerie(f.properties.id)?.fin ?? -Infinity,
+    poblacion: (f) => f.properties.poblacion,
+  }[estado.orden];
+  return lista.sort((a, b) => clave(b) - clave(a));
+}
+
+function itemSitio(f) {
+  const p = f.properties;
+  const r = resumenSerie(p.id);
+  const sube = r && r.cambio >= 0.05;
+  const baja = r && r.cambio <= -0.05;
+  return el(
+    "li",
+    {},
+    el(
+      "button",
+      { class: "fila-sitio", onclick: () => abrirSitio(p.id) },
+      el("span", { class: "punto", style: `background:${COLOR_TIPO[p.tipo]}` }),
+      el(
+        "span",
+        { class: "nombre" },
+        el("b", {}, p.municipio),
+        el(
+          "small",
+          {},
+          `Tipo ${p.tipo} · ${fmt(p.poblacion)} hab.`,
+          p.osm ? el("span", { class: "chip osm" }, "Referencia") : null,
+          p.coordenada_dudosa || revisarDe(p.id) ? el("span", { class: "chip dudosa" }, "Por revisar") : null,
+        ),
+      ),
+      r ? grafico(serieDe(p.id), { W: 60, H: 24, grande: false }) : el("span"),
+      el(
+        "span",
+        { class: "cifras" },
+        el("b", {}, r ? `${fmt(r.fin, 1)} ha` : "—"),
+        r ? el("small", { class: sube ? "sube" : "" }, `${sube ? "▲ +" : baja ? "▼ −" : "= "}${fmt(Math.abs(r.cambio), 1)} ha`) : null,
       ),
     ),
   );
+}
 
+function pintarLista() {
+  const lista = visibles();
+  $("#conteo").textContent = `${lista.length} de ${SITIOS.length} botaderos`;
+  $("#sitios").replaceChildren(...lista.map(itemSitio));
+  if (mapa?.getLayer("sitios")) {
+    const ids = lista.map((f) => f.properties.id);
+    mapa.setFilter("sitios", ["in", ["get", "id"], ["literal", ids]]);
+  }
+}
+
+/* Ficha del sitio */
+
+function textoFuente(c, anio) {
+  const fechas = c?.escenas?.[anio];
+  if (!fechas) return "";
+  return `Imagen ${anio}: Copernicus Sentinel-2 (ESA), mediana de ${fechas.length} escenas sin nubes de época seca (${fechas.map(fechaCorta).join(", ")}), 10 m por píxel.`;
+}
+
+function lineaTiempo(anios) {
+  const rango = el("input", { type: "range", id: "d-rango", min: 0, max: anios.length - 1, step: 1, value: anios.indexOf(estado.anio), "aria-label": "Año de la imagen" });
+  rango.addEventListener("input", () => {
+    detenerReproduccion();
+    elegirAnio(anios[Number(rango.value)]);
+  });
+  return el(
+    "div",
+    { class: "linea-tiempo" },
+    el("button", { id: "d-play", class: "play", type: "button", "aria-label": "Reproducir los años", onclick: alternarReproduccion }, "▶"),
+    el("div", { class: "rango-caja" }, rango, el("div", { class: "marcas" }, anios.map((a) => el("span", {}, a)))),
+  );
+}
+
+function conmutador(k, texto, clase) {
+  return el(
+    "label",
+    { class: "conmutador" },
+    el("input", {
+      type: "checkbox",
+      ...(estado.capas[k] ? { checked: "" } : {}),
+      onchange: (e) => {
+        estado.capas[k] = e.target.checked;
+        actualizarMapa();
+      },
+    }),
+    el("span", { class: `muestra ${clase}` }),
+    texto,
+  );
+}
+
+function tarjetaEval(ev) {
+  return el(
+    "div",
+    { class: "d-eval" },
+    el("h3", {}, `Medido contra la referencia (imagen ${ev.anio})`),
+    el(
+      "table",
+      { class: "tabla-eval" },
+      el("thead", {}, el("tr", {}, el("th", {}, "Contorno"), el("th", {}, "Área"), el("th", {}, "Coincidencia"))),
+      el(
+        "tbody",
+        {},
+        el("tr", {}, el("td", {}, "Dibujado por personas"), el("td", {}, `${fmt(ev.area_ref_ha, 1)} ha`), el("td", {}, "—")),
+        el("tr", {}, el("td", {}, "Con IA (RF)"), el("td", {}, `${fmt(ev.area_rf_ha, 1)} ha`), el("td", { class: ev.iou_rf >= ev.iou_umbral ? "mejor" : "" }, fmt(ev.iou_rf, 2))),
+        el("tr", {}, el("td", {}, "Sin IA (umbral)"), el("td", {}, `${fmt(ev.area_umbral_ha, 1)} ha`), el("td", { class: ev.iou_umbral > ev.iou_rf ? "mejor" : "" }, fmt(ev.iou_umbral, 2))),
+      ),
+    ),
+    el(
+      "label",
+      { class: "conmutador" },
+      el("input", {
+        type: "checkbox",
+        ...(estado.comparar ? { checked: "" } : {}),
+        onchange: (e) => {
+          estado.comparar = e.target.checked;
+          if (estado.comparar && ev.anio in serieDe(estado.sitio)) elegirAnio(ev.anio);
+          else actualizarMapa();
+        },
+      }),
+      "Ver los tres contornos en el mapa",
+    ),
+  );
+}
+
+function pintarDetalle() {
+  const f = POR_ID[estado.sitio];
+  const p = f.properties;
+  const revisar = revisarDe(p.id);
+  const r = resumenSerie(p.id, { aunqueNoConfiable: true });
+  const ev = EVALUACION?.por_sitio?.find((x) => x.sitio_id === p.id);
+  const [lon, lat] = f.geometry.coordinates;
+  $("#t-detalle").replaceChildren(
+    ...[
+    el("button", { class: "volver", type: "button", onclick: cerrarSitio }, "← Todos los botaderos"),
+    el("div", { class: "d-titulo" }, el("h2", {}, p.municipio), el("span", { class: "chip" }, `Tipo ${p.tipo}`)),
+    el("p", { class: "ayuda" }, `${fmt(p.poblacion)} habitantes · Inventario Nacional de Botaderos 2025`),
+    revisar ? el("p", { class: "aviso" }, el("b", {}, "Estimación por revisar. "), revisar, " No se suma a las cifras generales.") : null,
+    r
+      ? [
+          el("div", { class: "cifra", id: "d-cifra" }),
+          el("div", { class: "d-estado" }, el("span", { class: revisar ? "chip dudosa" : "chip ia" }, revisar ? "Estimado por IA · no confiable" : "Estimado por IA · por validar"), el("span", { class: "cambio" }, textoCambio(r))),
+          el("div", { id: "d-grafico" }),
+          lineaTiempo(r.anios),
+          el("div", { class: "d-capas" }, conmutador("imagen", "Imagen satelital del año", "img"), conmutador("ia", "Contorno calculado por la IA", "ia"), conmutador("ref", "Contorno dibujado por personas", "ref")),
+        ]
+      : el("p", { class: "ayuda" }, "Todavía no hay imágenes para este sitio: correr scripts/descargar_sentinel.py."),
+    ev ? tarjetaEval(ev) : null,
+    el(
+      "div",
+      { class: "accion" },
+      el("a", { class: "boton-principal", href: urlEditor(lat, lon), target: "_blank", rel: "noopener" }, p.osm ? "Revisar el contorno en OpenStreetMap ↗" : "Dibujar el contorno en OpenStreetMap ↗"),
+      el(
+        "p",
+        { class: "fuente" },
+        p.osm
+          ? "Este sitio ya tiene un contorno dibujado por personas: sirve de referencia para medir la IA."
+          : "Dibujar a mano el borde visible del botadero permite medir la IA en este sitio. Guía: docs/territorio-dibujo.md.",
+      ),
+    ),
+    el("p", { class: "fuente", id: "d-fuente" }),
+    ]
+      .flat()
+      .filter((x) => x != null),
+  );
+  if (r) elegirAnio(estado.anio);
+}
+
+function elegirAnio(anio) {
+  estado.anio = anio;
+  const serie = serieDe(estado.sitio);
+  const r = resumenSerie(estado.sitio, { aunqueNoConfiable: true });
+  $("#d-cifra").replaceChildren(fmt(serie[anio], 1), " ", el("small", {}, `ha en ${anio}`));
+  $("#d-grafico").replaceChildren(grafico(serie, { activo: anio, alElegir: (a) => (detenerReproduccion(), elegirAnio(a)) }));
+  $("#d-rango").value = r.anios.indexOf(anio);
+  $("#d-fuente").textContent = textoFuente(CRECIMIENTO.sitios[estado.sitio], anio);
+  actualizarMapa();
+}
+
+function alternarReproduccion() {
+  if (estado.temporizador) return detenerReproduccion();
+  const anios = resumenSerie(estado.sitio, { aunqueNoConfiable: true }).anios;
+  const paso = () => elegirAnio(anios[(anios.indexOf(estado.anio) + 1) % anios.length]);
+  if (estado.anio === anios.at(-1)) elegirAnio(anios[0]);
+  else paso();
+  estado.temporizador = setInterval(paso, 1300);
+  $("#d-play").textContent = "❚❚";
+  $("#d-play").setAttribute("aria-label", "Pausar");
+}
+
+function detenerReproduccion() {
+  clearInterval(estado.temporizador);
+  estado.temporizador = null;
+  const b = $("#d-play");
+  if (b) {
+    b.textContent = "▶";
+    b.setAttribute("aria-label", "Reproducir los años");
+  }
+}
+
+async function abrirSitio(id, { volar = true } = {}) {
+  const f = POR_ID[id];
+  if (!f) return;
+  detenerReproduccion();
+  estado.sitio = id;
+  estado.comparar = false;
+  estado.anio = resumenSerie(id, { aunqueNoConfiable: true })?.anios.at(-1) ?? null;
+  await mapaListo;
+  $("#t-general").classList.add("oculto");
+  $("#t-detalle").classList.remove("oculto");
+  $(".panel-t").scrollTop = 0;
+  pintarDetalle();
+  actualizarMapa();
+  $(".leyenda").open = false;
+  if (volar) mapa.flyTo({ center: f.geometry.coordinates, zoom: 14.8, speed: 1.8 });
+  history.replaceState(null, "", `#territorio/${id}`);
+}
+
+function cerrarSitio() {
+  detenerReproduccion();
+  estado.sitio = null;
+  $("#t-detalle").classList.add("oculto");
+  $("#t-general").classList.remove("oculto");
+  actualizarMapa();
+  mapa.flyTo({ ...VISTA_INICIAL, speed: 1.8 });
+  history.replaceState(null, "", "#territorio");
+}
+
+/* Mapa */
+
+function actualizarMapa() {
+  if (!mapa?.getLayer("sitios")) return;
+  const id = estado.sitio;
+  const c = id && CRECIMIENTO.sitios[id];
+  const ver = (capaId, si) => mapa.setLayoutProperty(capaId, "visibility", si ? "visible" : "none");
+
+  const conImagen = Boolean(c?.esquinas && estado.anio && estado.capas.imagen);
+  if (conImagen) mapa.getSource("s2").updateImage({ url: `/imagenes/${id}/${estado.anio}.jpg`, coordinates: c.esquinas });
+  ver("s2", conImagen);
+
+  const anioContorno = id ? estado.anio : ANIOS.at(-1);
+  mapa.setFilter("c-estimado", ["all", capa("estimado"), ["==", ["get", "anio"], anioContorno], ...(id ? [delSitio(id)] : [])]);
+  ver("c-estimado", !id || (estado.capas.ia && !estado.comparar));
+
+  const comparar = Boolean(id && estado.comparar);
+  for (const [k, nombre] of [["umbral", "umbral"], ["rf-relleno", "rf"], ["rf", "rf"], ["ref", "referencia"]]) {
+    mapa.setFilter(`c-${k}`, ["all", capa(nombre), delSitio(id || "")]);
+    ver(`c-${k}`, comparar);
+  }
+  const ref = !id || estado.capas.ref;
+  ver("ref-relleno", ref && !comparar);
+  ver("ref-borde", ref && !comparar);
+
+  mapa.setFilter("sitio-activo", ["==", ["get", "id"], id || ""]);
+  const sello = $("#sello-anio");
+  sello.classList.toggle("oculto", !id || !estado.anio);
+  const texto = comparar ? "personas (naranja) · IA (morado) · sin IA (punteado)" : "contorno estimado por IA";
+  if (id && estado.anio) sello.replaceChildren(el("b", {}, estado.anio), el("span", {}, conImagen ? `Sentinel-2 · ${texto}` : texto));
+}
+
+function cercaDePoligono(lon, lat, poligonos) {
+  // Un sitio tiene referencia si algún contorno de OSM está a menos de ~1 km.
+  return poligonos.some((p) =>
+    p.geometry.coordinates[0].some(([x, y]) => Math.hypot((x - lon) * Math.cos((lat * Math.PI) / 180), y - lat) < 0.009),
+  );
+}
+
+function crearMapa(referencia, contornos) {
   mapa = new maplibregl.Map({
     container: "mapa",
-    center: [-62.6, -17.4],
-    zoom: 6.3,
+    ...VISTA_INICIAL,
+    maxZoom: 18,
+    attributionControl: { compact: true },
     style: {
       version: 8,
       sources: {
@@ -331,40 +609,74 @@ async function iniciarTerritorio() {
     },
   });
   mapa.on("error", (e) => avisar(`Mapa: ${e.error?.message || e.error}`));
-  mapa.addControl(new maplibregl.NavigationControl(), "top-right");
-  mapa.addControl(new maplibregl.ScaleControl({ unit: "metric" }));
+  mapa.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), "top-right");
+  mapa.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-right");
 
-  mapa.on("load", () => {
-    mapa.addSource("referencia", { type: "geojson", data: referencia, attribution: "Contornos © OpenStreetMap (ODbL)" });
-    mapa.addLayer({ id: "ref-relleno", type: "fill", source: "referencia", paint: { "fill-color": "#ff8c00", "fill-opacity": 0.35 } });
-    mapa.addLayer({ id: "ref-borde", type: "line", source: "referencia", paint: { "line-color": "#ff8c00", "line-width": 2 } });
+  mapaListo = new Promise((listo) =>
+    mapa.on("load", () => {
+      const primero = Object.values(CRECIMIENTO.sitios).find((c) => c.esquinas);
+      mapa.addSource("s2", {
+        type: "image",
+        url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+        coordinates: primero?.esquinas || [[-63, -17], [-62.99, -17], [-62.99, -17.01], [-63, -17.01]],
+      });
+      mapa.addLayer({ id: "s2", type: "raster", source: "s2", layout: { visibility: "none" }, paint: { "raster-fade-duration": 0 } });
 
-    mapa.addSource("contornos", { type: "geojson", data: contornos });
-    const capa = (v) => ["==", ["get", "capa"], v];
-    mapa.addLayer({ id: "c-estimado", type: "line", source: "contornos", filter: capa("estimado"), paint: { "line-color": "#c9a6ff", "line-width": 1.8, "line-dasharray": [2, 1.5] } });
-    mapa.addLayer({ id: "c-umbral", type: "line", source: "contornos", filter: capa("umbral"), paint: { "line-color": "#f2f2f2", "line-width": 1.6, "line-dasharray": [1, 1.2] } });
-    mapa.addLayer({ id: "c-rf-relleno", type: "fill", source: "contornos", filter: capa("rf"), paint: { "fill-color": "#9b59ff", "fill-opacity": 0.25 } });
-    mapa.addLayer({ id: "c-rf", type: "line", source: "contornos", filter: capa("rf"), paint: { "line-color": "#9b59ff", "line-width": 2.2 } });
-    mapa.addLayer({ id: "c-ref", type: "line", source: "contornos", filter: capa("referencia"), paint: { "line-color": "#ff8c00", "line-width": 2.4 } });
+      mapa.addSource("referencia", { type: "geojson", data: referencia, attribution: "Contornos © OpenStreetMap (ODbL)" });
+      mapa.addLayer({ id: "ref-relleno", type: "fill", source: "referencia", paint: { "fill-color": "#ff8c00", "fill-opacity": 0.18 } });
+      mapa.addLayer({ id: "ref-borde", type: "line", source: "referencia", paint: { "line-color": "#ff8c00", "line-width": 2.4 } });
 
-    mapa.addSource("sitios", { type: "geojson", data: { type: "FeatureCollection", features: SITIOS } });
-    mapa.addLayer({
-      id: "sitios",
-      type: "circle",
-      source: "sitios",
-      paint: {
-        "circle-radius": ["match", ["get", "tipo"], "A", 9, "B", 7, "C", 5.5, 4.5],
-        "circle-color": ["match", ["get", "tipo"], "A", "#4b1d6b", "B", "#7a4fa3", "C", "#ab8fd0", "#d9cdee"],
-        "circle-stroke-color": ["case", ["==", ["get", "coordenada_dudosa"], true], "#b4541a", "#ffffff"],
-        "circle-stroke-width": ["case", ["==", ["get", "coordenada_dudosa"], true], 3, 2],
-      },
-    });
-    mapa.on("click", "sitios", (e) => abrirSitio(e.features[0]));
-    mapa.on("mouseenter", "sitios", () => (mapa.getCanvas().style.cursor = "pointer"));
-    mapa.on("mouseleave", "sitios", () => (mapa.getCanvas().style.cursor = ""));
-    pintarLista();
-    mapa.resize();
-  });
+      mapa.addSource("contornos", { type: "geojson", data: contornos, attribution: "Sentinel-2 © Copernicus (ESA), modificado" });
+      mapa.addLayer({ id: "c-estimado", type: "line", source: "contornos", filter: capa("estimado"), paint: { "line-color": "#c9a6ff", "line-width": 2.4, "line-dasharray": [2, 1.2] } });
+      mapa.addLayer({ id: "c-umbral", type: "line", source: "contornos", filter: capa("umbral"), layout: { visibility: "none" }, paint: { "line-color": "#f2f2f2", "line-width": 2, "line-dasharray": [1, 1.2] } });
+      mapa.addLayer({ id: "c-rf-relleno", type: "fill", source: "contornos", filter: capa("rf"), layout: { visibility: "none" }, paint: { "fill-color": "#9b59ff", "fill-opacity": 0.25 } });
+      mapa.addLayer({ id: "c-rf", type: "line", source: "contornos", filter: capa("rf"), layout: { visibility: "none" }, paint: { "line-color": "#9b59ff", "line-width": 2.4 } });
+      mapa.addLayer({ id: "c-ref", type: "line", source: "contornos", filter: capa("referencia"), layout: { visibility: "none" }, paint: { "line-color": "#ff8c00", "line-width": 2.6 } });
+
+      mapa.addSource("sitios", { type: "geojson", data: { type: "FeatureCollection", features: SITIOS } });
+      const opacidad = ["interpolate", ["linear"], ["zoom"], 12, 1, 14.5, 0.2];
+      mapa.addLayer({
+        id: "sitio-activo",
+        type: "circle",
+        source: "sitios",
+        filter: ["==", ["get", "id"], ""],
+        paint: { "circle-radius": 16, "circle-color": "rgba(255,255,255,0.25)", "circle-stroke-color": "#ffffff", "circle-stroke-width": 2, "circle-opacity": opacidad, "circle-stroke-opacity": opacidad },
+      });
+      mapa.addLayer({
+        id: "sitios",
+        type: "circle",
+        source: "sitios",
+        paint: {
+          "circle-radius": ["match", ["get", "tipo"], "A", 9, "B", 7, "C", 5.5, 4.5],
+          "circle-color": ["match", ["get", "tipo"], "A", COLOR_TIPO.A, "B", COLOR_TIPO.B, "C", COLOR_TIPO.C, COLOR_TIPO.R],
+          "circle-stroke-color": ["case", ["==", ["get", "coordenada_dudosa"], true], "#b4541a", "#ffffff"],
+          "circle-stroke-width": ["case", ["==", ["get", "coordenada_dudosa"], true], 3, 2],
+          "circle-opacity": opacidad,
+          "circle-stroke-opacity": opacidad,
+        },
+      });
+
+      const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12, className: "tip" });
+      mapa.on("mousemove", "sitios", (e) => {
+        const p = e.features[0].properties;
+        const r = resumenSerie(p.id);
+        mapa.getCanvas().style.cursor = "pointer";
+        tip.setLngLat(e.features[0].geometry.coordinates).setDOMContent(el("div", {}, el("b", {}, p.municipio), r ? ` · ${fmt(r.fin, 1)} ha (IA)` : "")).addTo(mapa);
+      });
+      mapa.on("mouseleave", "sitios", () => {
+        mapa.getCanvas().style.cursor = "";
+        tip.remove();
+      });
+      mapa.on("click", "sitios", (e) => {
+        tip.remove();
+        abrirSitio(e.features[0].properties.id);
+      });
+      pintarLista();
+      actualizarMapa();
+      mapa.resize();
+      listo();
+    }),
+  );
 
   $$(".capas button").forEach((b) =>
     b.addEventListener("click", () => {
@@ -372,38 +684,80 @@ async function iniciarTerritorio() {
       for (const id of Object.keys(BASES)) mapa.setLayoutProperty(id, "visibility", id === b.dataset.base ? "visible" : "none");
     }),
   );
-  pintarLista();
 }
 
-function pintarEvaluacion() {
-  const caja = $("#evaluacion");
-  if (!EVALUACION) {
-    caja.replaceChildren(el("p", { class: "ayuda" }, "Todavía no hay evaluación: correr scripts/evaluar_territorio.py."));
-    return;
+let inicioTerritorio = null;
+function iniciarTerritorio() {
+  if (mapa) mapa.resize();
+  inicioTerritorio ??= cargarTerritorio();
+  return inicioTerritorio;
+}
+
+async function cargarTerritorio() {
+  const [sitios, referencia, contornos, evaluacion, crecimiento] = await Promise.all([
+    api("/api/territorio/sitios"),
+    api("/api/territorio/referencia"),
+    api("/api/territorio/contornos"),
+    api("/api/territorio/evaluacion"),
+    api("/api/territorio/crecimiento"),
+  ]);
+  EVALUACION = evaluacion.resumen ? evaluacion : null;
+  CRECIMIENTO = crecimiento;
+  ANIOS = [...new Set(Object.values(crecimiento.sitios).flatMap((c) => Object.keys(c.area_ha_por_anio).map(Number)))].sort((a, b) => a - b);
+  for (const f of sitios.features) {
+    const [lon, lat] = f.geometry.coordinates;
+    f.properties.osm = cercaDePoligono(lon, lat, referencia.features);
   }
-  const r = EVALUACION.resumen;
-  caja.replaceChildren(
-    el("h3", {}, "IA frente a umbral sin IA"),
-    el(
-      "table",
-      { class: "tabla-eval" },
-      el("thead", {}, el("tr", {}, el("th", {}, ""), el("th", {}, "Umbral"), el("th", {}, "IA (RF)"))),
+  SITIOS = sitios.features;
+  POR_ID = Object.fromEntries(SITIOS.map((f) => [f.properties.id, f]));
+
+  pintarKpis();
+  pintarEvaluacion();
+  $("#filtros").replaceChildren(
+    ...[
+      ["todos", "Todos"],
+      ["A", "Tipo A"],
+      ["B", "Tipo B"],
+      ["C", "Tipo C"],
+      ["R", "Tipo R"],
+      ["referencia", "Con referencia"],
+      ["revisar", "Por revisar"],
+    ].map(([v, t]) =>
       el(
-        "tbody",
-        {},
-        el("tr", {}, el("td", {}, "IoU mediana"), el("td", {}, fmt(r.iou_mediana_umbral, 2)), el("td", { class: "mejor" }, fmt(r.iou_mediana_rf, 2))),
-        el(
-          "tr",
-          {},
-          el("td", {}, "Error de área"),
-          el("td", {}, `${fmt(r.error_area_mediano_pct_umbral)} %`),
-          el("td", { class: "mejor" }, `${fmt(r.error_area_mediano_pct_rf)} %`),
-        ),
+        "button",
+        {
+          type: "button",
+          class: v === estado.filtro ? "activa" : "",
+          "aria-pressed": String(v === estado.filtro),
+          onclick: (e) => {
+            estado.filtro = v;
+            $$("#filtros button").forEach((b) => {
+              b.classList.toggle("activa", b === e.currentTarget);
+              b.setAttribute("aria-pressed", String(b === e.currentTarget));
+            });
+            pintarLista();
+          },
+        },
+        t,
       ),
     ),
-    el("p", { class: "ayuda" }, `${r.n_sitios} sitios con contorno de referencia, dejando uno fuera cada vez. La IA gana en ${r.sitios_donde_gana_rf}. ${r.nota}`),
   );
+  $("#buscar").addEventListener("input", (e) => {
+    estado.texto = e.target.value;
+    pintarLista();
+  });
+  $("#orden").addEventListener("change", (e) => {
+    estado.orden = e.target.value;
+    pintarLista();
+  });
+  pintarLista();
+  crearMapa(referencia, contornos);
+  return mapaListo;
 }
 
 iniciarMezcla();
-if (location.hash === "#territorio") $('.pestanas button[data-vista="territorio"]').click();
+const [vistaInicial, sitioInicial] = location.hash.slice(1).split("/");
+if (vistaInicial === "territorio") {
+  $('.pestanas button[data-vista="territorio"]').click();
+  if (sitioInicial) iniciarTerritorio().then(() => abrirSitio(sitioInicial));
+}

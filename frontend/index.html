@@ -72,31 +72,48 @@
     <!-- TERRITORIO -->
     <section id="vista-territorio" class="vista">
       <div class="territorio">
-        <aside class="panel lista-sitios">
-          <h2>Botaderos de Santa Cruz</h2>
-          <p class="ayuda">Inventario Nacional de Botaderos 2025. Cada sitio se dibuja a mano en OpenStreetMap, con la imagen Esri, para tener una referencia contra la cual medir la IA.</p>
-          <div id="evaluacion" class="evaluacion"></div>
-          <div class="filtros" id="filtros"></div>
-          <div class="resumen" id="resumen"></div>
-          <ul id="sitios"></ul>
+        <aside class="panel-t" aria-label="Botaderos de Santa Cruz">
+          <div id="t-general">
+            <h2>¿Dónde crecen los botaderos?</h2>
+            <p class="ayuda">Botaderos de Santa Cruz del Inventario Nacional 2025, medidos con imágenes satelitales Sentinel-2 e IA, de 2018 a 2026.</p>
+            <div class="kpis" id="kpis"></div>
+            <p class="fuente" id="kpis-nota"></p>
+            <details class="confianza" id="evaluacion"></details>
+            <div class="herramientas">
+              <input type="search" id="buscar" placeholder="Buscar municipio" aria-label="Buscar municipio">
+              <label class="orden">Ordenar
+                <select id="orden">
+                  <option value="crece">Más crecieron</option>
+                  <option value="area">Más grandes</option>
+                  <option value="poblacion">Más población</option>
+                </select>
+              </label>
+            </div>
+            <div class="filtros" id="filtros" role="group" aria-label="Filtrar"></div>
+            <p class="conteo" id="conteo"></p>
+            <ul id="sitios" class="lista-sitios"></ul>
+          </div>
+          <div id="t-detalle" class="oculto"></div>
         </aside>
         <div class="mapa-contenedor">
           <div id="mapa"></div>
-          <div class="capas">
-            <button data-base="satelite" class="activa">Satélite</button>
-            <button data-base="calles">Calles</button>
+          <div class="capas" role="group" aria-label="Fondo del mapa">
+            <button type="button" data-base="satelite" class="activa">Satélite</button>
+            <button type="button" data-base="calles">Calles</button>
           </div>
-          <div class="leyenda">
+          <div class="sello-anio oculto" id="sello-anio" aria-live="polite"></div>
+          <details class="leyenda" open>
+            <summary>Leyenda</summary>
             <div><span class="punto tipo-A"></span>A · más de 100.000 hab.</div>
             <div><span class="punto tipo-B"></span>B · 10.000–100.000</div>
             <div><span class="punto tipo-C"></span>C · 2.000–10.000</div>
             <div><span class="punto tipo-R"></span>R · menos de 2.000</div>
-            <div><span class="caja-osm"></span>Referencia dibujada por personas</div>
-            <div><span class="linea rf"></span>IA (Random Forest)</div>
-            <div><span class="linea umbral"></span>Umbral sin IA</div>
+            <div><span class="linea ref"></span>Dibujado por personas</div>
             <div><span class="linea estimado"></span>Estimado por IA, por validar</div>
+            <div><span class="linea rf"></span>IA en la evaluación</div>
+            <div><span class="linea umbral"></span>Umbral sin IA</div>
             <div><span class="punto dudosa"></span>Coordenada por revisar</div>
-          </div>
+          </details>
         </div>
       </div>
     </section>
