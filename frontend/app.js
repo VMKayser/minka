@@ -626,7 +626,7 @@ async function calcularPorUso(evOrOpts = {}) {
         { class: "uso-info-box" },
         res.nota_mapeo ? el("p", { style: "margin:0 0 .35rem;font-weight:600" }, res.nota_mapeo) : null,
         res.uso_fallback_rangos_generales
-          ? el("p", { style: "margin:0 0 .35rem;color:var(--alerta)" }, "Con tus materiales actuales no se cumple el sub-rango estricto; se aplicaron los rangos generales MMAyA (20–30 C/N).")
+          ? el("p", { style: "margin:0 0 .35rem;color:var(--alerta)" }, "Con tus materiales se aplicó la fórmula general de MMAyA (p. 52), con C/N 20–30 y humedad 40–60 %.")
           : null,
         el("p", { style: "margin:0 0 .35rem" }, el("b", {}, "¿Cambia la composta? "), res.si_cambia_por_planta),
         el("p", { style: "margin:0 0 .25rem" }, el("b", {}, "Objetivo de pila aplicado: "), `C/N ${fmtLim(rObj.cn_min)}–${fmtLim(rObj.cn_max)} · Humedad ${fmtLim(rObj.humedad_min)}–${fmtLim(rObj.humedad_max)} %`),
@@ -1112,7 +1112,7 @@ async function iniciarMezcla() {
     btnMenu: $("#btn-region-menu"),
     menuEl: $("#region-menu"),
     regionesData,
-    textoVacio: "Sin especificar región (rango base MMAyA)",
+    textoVacio: "Sin ajuste regional",
     comboAttr: "region",
     alElegir: () => calcularPorUso({ avisarUsuario: true, scroll: true }),
     alCambiarDept: () => {
@@ -2392,10 +2392,10 @@ function pintarEvaluacion() {
       "p",
       { class: "ayuda" },
       hayVan
-        ? "Evaluación dejando un sitio fuera (LOSO) frente a contornos humanos. Minka IA (RF 19 SWIR, CPU, $0 tokens) supera al umbral y al modelo fundacional DINOv2 ViT-S/14 (RGB, 22 M parámetros)."
+        ? "La tabla muestra las medianas frente a los contornos humanos. En cada prueba se reserva un sitio y se entrena con los demás."
         : "Coincidencia: cuánto se superpone el contorno calculado con el que dibujaron personas (1 = idéntico). Cada sitio se mide con un modelo que no lo vio al entrenar.",
     ),
-    el("p", { class: "ayuda nota" }, `${r.n_sitios} sitios con referencia; Minka IA gana en ${r.sitios_donde_gana_rf}/${r.n_sitios}${wp}. ${r.nota}`),
+    el("p", { class: "ayuda nota" }, `Minka IA supera al umbral sin IA en coincidencia en ${r.sitios_donde_gana_rf} de ${r.n_sitios} sitios${wp}. ${r.nota}`),
   );
 }
 

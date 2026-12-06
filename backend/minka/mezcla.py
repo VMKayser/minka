@@ -610,8 +610,8 @@ def optimizar_segura(
                 if supera_base and retiene_suficiente:
                     opt_seg.limitantes = [
                         (
-                            f"Margen operativo preventivo aplicado (≤{r_seg.humedad_max:.0f} % humedad "
-                            f"y C/N ≤{r_seg.cn_max:.1f}) para reducir riesgo anaeróbico."
+                            f"Margen operativo preventivo del equipo (humedad ≤{_lim(r_seg.humedad_max)} % "
+                            f"y C/N ≤{_lim(r_seg.cn_max)}) para reducir el riesgo de falta de aire."
                         )
                     ]
                     return opt_seg
@@ -1066,13 +1066,14 @@ USOS_CULTIVO: dict[str, dict] = {
             "poda_arbustos": 1.02,
         },
         "si_cambia_por_planta": (
-            "Las hortalizas de ciclo corto y trasplante requieren compost bien higienizado (fase termófila "
-            "≥55 °C) y maduro (C/N final <20) para no bloquear nitrógeno ni quemar raíces. Por eso conviene "
-            "arrancar en C/N 23–27 con humedad 48–60 % y buen estructurante aireado."
+            "Para hortalizas, el equipo propone arrancar con C/N 23–27 y humedad 48–60 % a partir de "
+            "la guía MMAyA (pp. 19–20). El objetivo operativo de la fase caliente es ≥55 °C. "
+            "Un C/N final <20 es un indicador de madurez (MMAyA, p. 22)."
         ),
         "dosis_referencia": (
-            "Guía MMAyA (p. 53 y Cuadro 6 p. 38): 17,0 t/ha (1,7 kg/m²) en tomate/pimentón y hortalizas, "
-            "enterrando 6 semanas antes del trasplante; en huerto familiar 1–3 kg/m²."
+            "MMAyA (p. 53) indica 17,0 t/ha (1,7 kg/m²) para tomate y pimentón 6 semanas antes del "
+            "trasplante, y la misma dosis anual en superficie para hortalizas. Para huertos indica "
+            "1–3 kg/m² (p. 38)."
         ),
         "notas_especificas": (
             "Verificar estabilidad térmica y ausencia de olor a amoníaco antes de trasplantar; "
@@ -1086,10 +1087,9 @@ USOS_CULTIVO: dict[str, dict] = {
         "max_estiercol_frac": 0.20,
         "preferencias": {"poda_verde": 1.05, "hojas_secas": 1.05, "poda_arbustos": 1.04, "gallinaza": 0.85},
         "si_cambia_por_planta": (
-            "Las flores y ornamentales en maceta o vivero son sensibles a exceso de sales y amoníaco de "
-            "estiércoles frescos: conviene limitar estiércol (≤20 % en peso fresco, evitando exceso de "
-            "gallinaza), arrancar en C/N 25–30 con predominio vegetal (hojas, poda, restos florales) y "
-            "tamizar tras maduración completa."
+            "Para macetas y viveros, el equipo prioriza hojas y poda para limitar el aporte de estiércol. "
+            "Propone ≤20 % de estiércol fresco, C/N inicial 25–30 y humedad 45–60 % a partir de las "
+            "pautas generales de MMAyA (pp. 19–20)."
         ),
         "dosis_referencia": (
             "Guía MMAyA Cuadro 6 (p. 38): 1–2 kg/m² en jardines o capa de 2 cm en macetas (35 % vol. en "
@@ -1106,9 +1106,8 @@ USOS_CULTIVO: dict[str, dict] = {
         "max_estiercol_frac": 0.35,
         "preferencias": {"fruta": 1.04, "poda_arbustos": 1.04, "hojas_secas": 1.03, "estiercol_equino": 1.02},
         "si_cambia_por_planta": (
-            "Los árboles frutales y cítricos aprovechan un compost rico en humus estable con buena fracción "
-            "ligno-celulósica (poda, hojas secas, cáscaras bien aireadas) que libera nutrientes lento en el "
-            "tiempo. Arranque recomendado: C/N 25–30 y humedad 45–60 %."
+            "Para frutales, el equipo propone combinar poda, hojas secas y cáscaras. El C/N inicial "
+            "25–30 y la humedad 45–60 % son criterios del equipo a partir de MMAyA (pp. 19–20)."
         ),
         "dosis_referencia": (
             "Guía MMAyA (p. 53 y Cuadro 6 p. 38): 20,0 t/ha en frutos agrios/cítricos (+8 kg/árbol si es "
@@ -1127,14 +1126,12 @@ USOS_CULTIVO: dict[str, dict] = {
         "max_estiercol_frac": 0.35,
         "preferencias": {"cascarilla_arroz": 1.07, "paja": 1.05, "estiercol_bovino": 1.03},
         "si_cambia_por_planta": (
-            "El arroz en Santa Cruz demanda alta dosis de materia orgánica estable (20 t/ha) y se beneficia "
-            "de aprovechar cascarilla de arroz o paja como estructurante, evitando quemarlos y devolviendo "
-            "carbono estable + estructura al suelo (C/N objetivo 25–30)."
+            "Para arroz, el equipo propone usar cascarilla o paja y arrancar con C/N 25–30 y humedad "
+            "48–60 % a partir de MMAyA (pp. 19–20). La dosis de compost terminado figura en la p. 53."
         ),
         "dosis_referencia": "Guía MMAyA Anexo 2 (p. 53): referencia 20,0 t/ha (2,0 kg/m²).",
         "notas_especificas": (
-            "Por la lenta degradación silícea de la cascarilla de arroz, asegurar humedad 48–60 % durante "
-            "la fase activa para que no quede seca ni cruda."
+            "El equipo propone mantener la cascarilla húmeda durante la fase activa para que se descomponga."
         ),
     },
     "maiz": {
@@ -1144,9 +1141,8 @@ USOS_CULTIVO: dict[str, dict] = {
         "max_estiercol_frac": 0.40,
         "preferencias": {"estiercol_bovino": 1.04, "residuo_tomate": 1.04, "paja": 1.03},
         "si_cambia_por_planta": (
-            "El maíz requiere buena disponibilidad de nitrógeno mineralizado al arranque sin inmovilización "
-            "por exceso de madera cruda; por eso conviene C/N 23–28 bien equilibrado con fuente "
-            "nitrogenada o estiércol madurado."
+            "Para maíz, el equipo propone C/N inicial 23–28 y humedad 48–60 % a partir de MMAyA "
+            "(pp. 19–20). Combinar el material leñoso con un aporte de nitrógeno."
         ),
         "dosis_referencia": (
             "Guía MMAyA Anexo 2 (p. 53): 8,0 t/ha (0,8 kg/m²); la guía señala que la mitad de la "
@@ -1164,15 +1160,15 @@ USOS_CULTIVO: dict[str, dict] = {
         "max_estiercol_frac": 0.45,
         "preferencias": {"pasto": 1.05, "estiercol_bovino": 1.04, "estiercol_equino": 1.04},
         "si_cambia_por_planta": (
-            "Los pastos y forrajes responden bien a mezclas con aporte firme de nitrógeno (C/N 22–28) "
-            "combinando pasto/estiércol con estructurante para retener amonio como nitrato estable."
+            "Para pastos, el equipo propone C/N inicial 22–28 y humedad 50–60 % a partir de MMAyA "
+            "(pp. 19–20). Combinar el pasto o el estiércol con material seco."
         ),
         "dosis_referencia": (
             "Guía MMAyA (p. 53 y p. 38): 17,0 t/ha en pastos cada 2 años en superficie; en césped de "
             "nueva plantación 2–3 kg/m² (mantenimiento 0,5–1 kg/m²)."
         ),
         "notas_especificas": (
-            "Tamizar si va para mantenimiento de césped superficial y cuidar volteos para evitar olor a "
+            "Tamizar para mantenimiento del césped (MMAyA, p. 38). El equipo propone vigilar el olor a "
             "amoníaco durante los primeros 10 días."
         ),
     },
@@ -1183,9 +1179,9 @@ USOS_CULTIVO: dict[str, dict] = {
         "max_estiercol_frac": 0.40,
         "preferencias": {},
         "si_cambia_por_planta": (
-            "Todas las plantas comparten la necesidad de una pila aeróbica estable (C/N inicial 20–30, "
-            "humedad 40–60 %) que madure hasta C/N <20. Lo que cambia según el cultivo es cuánto estiércol "
-            "toleran raíces sensibles (flores/hortalizas), la granulometría y el momento de incorporación."
+            "La planilla general de MMAyA (p. 52) usa C/N inicial 20–30 y humedad 40–60 %. "
+            "La guía describe una humedad de 35–60 % para el proceso (p. 20) y un C/N final <20 "
+            "como indicador de madurez (p. 22)."
         ),
         "dosis_referencia": (
             "Se recomienda definir el cultivo específico o analizar el suelo antes de fijar dosis "
@@ -1199,7 +1195,7 @@ USOS_CULTIVO: dict[str, dict] = {
 
 
 def interpretar_uso_cultivo(texto_o_clave: str) -> tuple[str, str | None]:
-    """Mapea texto libre o clave de cultivo a uno de los perfiles agronómicos MMAyA."""
+    """Mapea texto libre o clave de cultivo a un perfil de mezcla del equipo."""
     limpio = (
         (texto_o_clave or "")
         .lower()
@@ -1266,8 +1262,8 @@ def interpretar_uso_cultivo(texto_o_clave: str) -> tuple[str, str | None]:
     return (
         "general",
         (
-            f"Sin dosis específica registrada en MMAyA para '{texto_o_clave}'; "
-            "se aplica guía general (C/N 20–30)."
+            f"Minka no tiene un perfil específico para '{texto_o_clave}'. "
+            "La referencia general es C/N 20–30 (MMAyA, p. 52)."
         )
         if limpio
         else None,
@@ -1941,7 +1937,10 @@ def _interpretar_ajuste_regional(
     hum_min = rangos_base.humedad_min
     hum_max = rangos_base.humedad_max
     prefs = dict(prefs_base)
-    motivos: list[str] = []
+    motivos = [
+        "Los límites por clima y suelo son criterios del equipo. MMAyA explica cómo influyen el C/N, "
+        "el agua y la aireación (pp. 19–20) y cómo corregir una pila seca o mojada (p. 38)."
+    ]
 
     termico = clasif["clima_termico"]
     hidrico = clasif["clima_hidrico"]
@@ -1955,8 +1954,8 @@ def _interpretar_ajuste_regional(
             prefs[k] = round(prefs.get(k, 1.0) + 0.04, 3)
         motivos.append(
             f"Clima frío (T media {clima['t2m_c']} °C, mín. {clima['t2m_min_c']} °C): "
-            "baja el tope de humedad a ≤56 % y C/N ≤28 con más aporte nitrogenado para evitar "
-            "pérdida de calor en agua fría y lograr fase termófila ≥55 °C (MMAyA Cuadro 3 p. 19)."
+            f"el equipo propone humedad ≤{_lim(hum_max)} % y C/N ≤{_lim(cn_max)}. Prioriza materiales "
+            "ricos en nitrógeno y propone vigilar si la pila alcanza ≥55 °C."
         )
     elif termico == "cálido" and hidrico == "húmedo / lluvioso":
         hum_max = min(hum_max, 57.0)
@@ -1964,8 +1963,8 @@ def _interpretar_ajuste_regional(
             prefs[k] = round(prefs.get(k, 1.0) + 0.04, 3)
         motivos.append(
             f"Clima cálido y húmedo/lluvioso (T {clima['t2m_c']} °C, HR {clima['rh2m_pct']} %, "
-            f"{clima['precip_anual_mm']} mm/año): limita humedad inicial a ≤57 % y refuerza "
-            "estructurante seco para mantener porosidad con O₂ y prevenir olores (MMAyA p. 20)."
+            f"{clima['precip_anual_mm']} mm/año): el equipo propone humedad inicial ≤{_lim(hum_max)} % "
+            "y más material seco para mantener la pila aireada."
         )
     else:
         motivos.append(
@@ -1979,8 +1978,8 @@ def _interpretar_ajuste_regional(
             hum_min = max(44.0, hum_max - 4.0)
         motivos.append(
             f"Baja humedad ambiental / lluvia ({clima['rh2m_pct']} % HR, "
-            f"{clima['precip_anual_mm']} mm/año): arrancar en ≥48 % de humedad y cubrir/proteger "
-            "la pila del viento para no frenar la actividad microbiana (<40 %)."
+            f"{clima['precip_anual_mm']} mm/año): el equipo propone arrancar con humedad ≥{_lim(hum_min)} % "
+            "y proteger la pila del viento. La planilla general usa 40 % como mínimo inicial (MMAyA, p. 52)."
         )
 
     textura = clasif["suelo_textura"]
@@ -1990,22 +1989,22 @@ def _interpretar_ajuste_regional(
         cn_min = max(cn_min, 24.0)
         motivos.append(
             f"Suelo receptor compacto/arcilloso (arcilla {suelo.get('arcilla_pct')} %, densidad "
-            f"{suelo.get('densidad_aparente_kg_dm3')} kg/dm³): prioriza fibra estructurante "
-            "porosa para soltar el suelo."
+            f"{suelo.get('densidad_aparente_kg_dm3')} kg/dm³): el equipo propone más fibra y "
+            f"C/N inicial ≥{_lim(cn_min)}."
         )
     elif "arenoso" in textura:
         cn_min = max(cn_min, 24.0)
         for k in ("hojas_secas", "poda_arbustos", "estiercol_bovino"):
             prefs[k] = round(prefs.get(k, 1.0) + 0.03, 3)
         motivos.append(
-            f"Suelo receptor arenoso/muy poroso (arena {suelo.get('arena_pct')} %): conviene "
-            "compost bien maduro y rico en humus estable (C/N arranque ≥24) para retener agua."
+            f"Suelo receptor arenoso (arena {suelo.get('arena_pct')} %): el equipo propone C/N inicial "
+            f"≥{_lim(cn_min)} y aplicar compost maduro para favorecer la retención de agua."
         )
 
     if clasif.get("suelo_bajo_carbono"):
         motivos.append(
-            f"Carbono orgánico bajo en suelo ({suelo.get('soc_g_kg')} g/kg < 15 g/kg): "
-            "según Guía MMAyA p. 53, en suelos desgastados la dosis de composta debe incrementarse."
+            f"Carbono orgánico del suelo de {suelo.get('soc_g_kg')} g/kg. El equipo considera bajo un valor "
+            "inferior a 15 g/kg. MMAyA (p. 53) aconseja aumentar la dosis de compost en suelos desgastados."
         )
 
     if clasif["suelo_ph_tipo"] == "ácido":
@@ -2320,18 +2319,43 @@ def calcular_correccion(
     }
 
 
-def _mostrar(titulo: str, r: Resultado) -> None:
+def _mostrar(titulo: str, r: Resultado, base: Resultado | None = None) -> None:
     print(f"\n{titulo}")
-    print(f"  Residuo aceptado: {r.aceptado_kg:,.0f} kg | mezcla total {r.total_kg:,.0f} kg")
+    print(f"  Residuo aceptado: {fmt_es(r.aceptado_kg)} kg | mezcla total {fmt_es(r.total_kg)} kg")
+    if base and base.cumple and base.aceptado_kg > 0:
+        mejora = r.aceptado_kg - base.aceptado_kg
+        print(f"  Mejora frente a la fija: {fmt_es(mejora)} kg ({fmt_es(100 * mejora / base.aceptado_kg)} %)")
     if r.cn is not None:
-        print(f"  C/N {r.cn:.1f} | humedad {r.humedad_pct:.1f} % | cumple rangos: {r.cumple}")
+        print(
+            f"  C/N {fmt_es(r.cn, 1)} | humedad {fmt_es(r.humedad_pct, 1)} % "
+            f"| cumple rangos: {'sí' if r.cumple else 'no'}"
+        )
     for clave, kg in r.kg.items():
-        print(f"    {clave:<18} {kg:>9,.0f} kg")
+        print(f"    {clave:<18} {fmt_es(kg):>9} kg")
     for texto in r.limitantes:
         print(f"  - {texto}")
 
 
 if __name__ == "__main__":
+    from minka.impacto import simular_balance_escenario
+
     disponibles, capacidad, receta = escenario_demo()
-    _mostrar("Receta fija (100 : 62 : 40)", receta_fija(disponibles, receta, capacidad))
-    _mostrar("Minka Mezcla (optimizada)", optimizar(disponibles, capacidad))
+    fija = receta_fija(disponibles, receta, capacidad)
+    segura = optimizar_segura(disponibles, capacidad, receta_base=receta)
+    print(f"Escenario ilustrativo · capacidad {fmt_es(capacidad)} kg/día")
+    for d in disponibles:
+        print(f"  {d.material.nombre}: {fmt_es(d.kg)} kg")
+    proporciones = " : ".join(fmt_es(p) for p in receta.values())
+    _mostrar(f"Receta fija ({proporciones})", fija)
+    _mostrar("Minka sin margen", optimizar(disponibles, capacidad), fija)
+    _mostrar("Minka con margen (web)", segura, fija)
+    impacto = simular_balance_escenario(
+        residuo_disponible_kg=sum(d.kg for d in disponibles if d.entrante),
+        aceptado_optimizado_kg=segura.aceptado_kg,
+        aceptado_base_kg=fija.aceptado_kg,
+    )
+    print(
+        f"\nImpacto estimado: {fmt_es(impacto['desvio_adicional_kg_dia'], 1)} kg/día, "
+        f"{fmt_es(impacto['desvio_adicional_proyectado_t_anio'], 1)} t/año."
+    )
+    print(impacto["supuestos"][0])

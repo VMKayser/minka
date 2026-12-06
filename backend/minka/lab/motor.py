@@ -25,7 +25,7 @@ import numpy as np
 
 from minka.lab.kmswc.application import stage_runner
 from minka.lab.kmswc.domain.parameters import AirFlowSchedule, CompostParameters, Stage1Composition
-from minka.mezcla import MATERIALES, Material, Rangos, resumen_mezcla
+from minka.mezcla import MATERIALES, Material, Rangos, fmt_es, resumen_mezcla
 
 RAIZ = Path(__file__).resolve().parents[3]
 CLIMA_PATH = RAIZ / "data" / "processed" / "clima_santa_cruz.json"
@@ -584,7 +584,8 @@ def simular_pila(escenario: EscenarioSimulacion) -> dict:
         )
     if peak_temp_global < 45.0:
         alertas.append(
-            f"Temperatura máxima {peak_temp_global:.1f} °C: no alcanzó fase termófila sostenida (≥45–55 °C)."
+            f"Temperatura máxima {fmt_es(peak_temp_global, 1)} °C: "
+            "no alcanzó fase termófila sostenida (≥45–55 °C)."
         )
     if alerta_cn == "exceso_nitrogeno_amoniaco":
         alertas.append("C/N inicial < 18: riesgo de volatilización de amoníaco y mal olor.")
@@ -625,8 +626,8 @@ def simular_pila(escenario: EscenarioSimulacion) -> dict:
     if dia_listo_estimado is not None:
         rango_est = [max(28, dia_listo_estimado - 5), dia_listo_estimado + 7]
         motivo_dur = (
-            f"Con C/N {cn_ini:.1f}, {res['fraccion_estructurante_pct']:.0f} % de estructurante "
-            f"y temp. media ambiental de {t_med_amb:.1f} °C, el balance KMSWC alcanza "
+            f"Con C/N {fmt_es(cn_ini, 1)}, {res['fraccion_estructurante_pct']:.0f} % de estructurante "
+            f"y temp. media ambiental de {fmt_es(t_med_amb, 1)} °C, el balance KMSWC alcanza "
             f"enfriamiento estable y degradación org. estimada en ~{dia_listo_estimado} días."
         )
     else:
