@@ -32,6 +32,8 @@
 }
 
 * { box-sizing: border-box; }
+html, body { max-width: 100%; overflow-x: clip; }
+img, svg, canvas { max-width: 100%; }
 /* Los botones y campos no heredan la fuente: sin esto usaban la del sistema. */
 button, input, select, textarea { font-family: inherit; }
 body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
@@ -654,18 +656,23 @@ button.secundario-lleno {
 .nodo-flujo.dest { background: var(--verde-claro); border-color: #c7dccb; }
 .nodo-flujo span { font-size: .76rem; color: var(--suave); display: block; }
 .nodo-flujo strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.lab-col-izq, .lab-col-der, .pila-izq, .pila-der, .panel, .tarjeta, .kpi-mini, .visor-3d-panel, .banda-procedencia-col, .panel-t, .panel-c, .mapa-contenedor { min-width: 0; }
+@media (max-width: 1040px) {
+  .columnas, .columnas-2, .territorio, .tarjetas, .lab-grid, .grid-2-desigual, .conecta { grid-template-columns: minmax(0, 1fr); }
+  .territorio, .conecta { height: auto; }
+  .panel-t { border-right: 0; border-bottom: 1px solid var(--borde); overflow-y: visible; }
+  .mapa-contenedor { min-height: 58vh; }
+  .kpis-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 960px) {
-  .columnas, .columnas-2, .territorio, .tarjetas, .lab-grid, .grid-2-desigual, .kpis-4, .grid-2 { grid-template-columns: minmax(0, 1fr); }
-  .mapa-contenedor { min-height: 68vh; }
+  .mapa-contenedor { min-height: 60vh; }
   .canvas-3d { height: 360px; }
-  /* El panel de Conecta medía 420 px fijos y se cortaba en un celular de 390. */
-  .conecta { grid-template-columns: minmax(0, 1fr); height: auto; }
 }
 .aviso-ok { background: var(--verde-claro); color: var(--verde); border: 1px solid #c7dccb; border-radius: 10px; padding: .6rem .8rem; font-size: .82rem; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 
 /* Ajustes compatibles para que entren las 7 pestañas y los módulos del PR #18 */
-.barra { flex-wrap: wrap; gap: .6rem; }
-.pestanas { flex-wrap: wrap; }
+.barra { flex-wrap: wrap; gap: .6rem; min-width: 0; max-width: 100%; }
+.pestanas { flex-wrap: wrap; max-width: 100%; min-width: 0; }
 .vista { width: 100%; }
 #avisos { z-index: 30; }
 .oculto { display: none !important; }
@@ -748,8 +755,9 @@ select, input[type=number], input[type=text], input[type=search], textarea { bor
   .marca h1 { font-size: 1.45rem; }
 }
 @media (max-width: 600px) {
-  .pestanas { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: .2rem; scrollbar-width: none; }
-  .pestanas button { flex: none; }
+  .pestanas { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: .25rem; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .pestanas::-webkit-scrollbar { display: none; }
+  .pestanas button { flex: none; padding: .3rem .78rem; font-size: .84rem; }
 }
 
 
@@ -785,11 +793,11 @@ body { background-color: var(--fondo); background-image: url("/static/curvas.svg
 /* Pestañas con ícono e indicador que se desliza */
 .pestanas.con-indicador { position: relative; isolation: isolate; }
 .pestanas .indicador {
-  position: absolute; left: 0; top: 0; height: 100%; width: 0; z-index: -1; opacity: 0; border-radius: 999px;
-  background: var(--crema); box-shadow: inset 0 -3px 0 var(--maiz);
-  transition: transform .38s var(--ease-salida), width .38s var(--ease-salida), opacity .2s;
+  position: absolute; left: 0; top: 0; height: 40px; width: 0; z-index: -1; opacity: 0; border-radius: 999px;
+  background: var(--crema); box-shadow: inset 0 -3px 0 var(--maiz); pointer-events: none;
+  transition: transform .34s var(--ease-salida), width .34s var(--ease-salida), height .2s var(--ease-salida), opacity .2s;
 }
-.pestanas button { display: inline-flex; align-items: center; gap: .38rem; transition: color .25s, border-color .25s, background-color .25s; }
+.pestanas button { display: inline-flex; align-items: center; gap: .38rem; white-space: nowrap; transition: color .25s, border-color .25s, background-color .25s; }
 .pestanas.con-indicador button.activa { background: transparent; box-shadow: none; }
 .pestanas .ico { width: 18px; height: 18px; flex: none; }
 .pestanas button.activa .ico { animation: ico-pop .35s var(--ease-salida); }
@@ -1041,7 +1049,40 @@ button.principal:hover, .boton-principal:hover { transform: translateY(-1px); bo
   display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: .45rem; margin-top: .4rem;
 }
 .compare-cell { background: #fff; border-radius: 7px; padding: .35rem .5rem; border: 1px solid #d5e5d8; }
+@media (max-width: 1040px), (pointer: coarse) {
+  .pestanas button, #vista-lab .btn-secundario-chico, .presets-lab .chip-btn,
+  .modo-lab-btn, .slider-ctrl input[type=number] { min-height: 44px; }
+  .slider-ctrl { grid-template-columns: minmax(0, 1fr) 44px 4.6rem 44px; }
+  .slider-ctrl .btn-paso { width: 100%; height: 44px; }
+}
 @media (max-width: 720px) {
-  .micro-grid { grid-template-columns: 1fr; }
-  .capa-fila-btn { grid-template-columns: 1fr 1fr; }
+  .grid-2, .lista-datos, .combos-grid { grid-template-columns: minmax(0, 1fr); }
+  .micro-grid { grid-template-columns: minmax(0, 1fr); }
+  .micro-canvas { height: auto; aspect-ratio: 220 / 185; }
+  .capa-fila-btn { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .barra-swir-mapa { max-width: calc(100% - 20px); bottom: 10px; top: auto; }
+  .lista-sliders { max-height: 290px; }
+}
+@media (max-width: 560px) {
+  .barra { padding: .5rem .85rem .7rem; gap: .45rem; }
+  .columnas, .columnas-2, .lab-grid, .impacto-wrap { padding: .75rem; gap: .8rem; }
+  .panel, .tarjeta { padding: .85rem; }
+  .visor-3d-panel { padding: .65rem; }
+  .canvas-3d { height: 300px; }
+  .canvas-chart { height: 185px; }
+  .kpis-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+  .kpi-mini { padding: .6rem .7rem; }
+  .kpi-mini strong { font-size: 1.2rem; }
+  .grid-3-chico { grid-template-columns: 1fr 1fr; }
+  .grid-3-chico label:nth-child(2) { grid-column: 1 / -1; }
+  .composicion .item { grid-template-columns: 1fr auto; gap: .22rem .5rem; }
+  .composicion .item .bar { grid-column: 1 / -1; order: 3; }
+  .slider-ctrl { grid-template-columns: 44px minmax(0, 1fr) 44px; row-gap: .3rem; }
+  .slider-ctrl input[type=range] { grid-column: 1 / -1; order: -1; }
+  .custom-campos { grid-template-columns: 1fr; }
+  .vision-caja { grid-template-columns: 1fr; }
+  .tabla-materiales td:nth-child(2) { width: 4.5rem; }
+  .lab-modos-bar { display: flex; width: 100%; }
+  .modo-lab-btn { flex: 1; text-align: center; padding: .34rem .45rem; font-size: .78rem; }
+  .banda-procedencia { padding: .65rem .75rem; }
 }

@@ -14,7 +14,7 @@
     new ResizeObserver(fijarAlto).observe(cabecera);
   }
 
-  /* Pestañas: indicador que se desliza hasta la activa */
+  /* Pestañas: indicador que se desliza hasta la activa (soporta 1 o 2 filas en tablet/laptop) */
   const nav = document.querySelector(".pestanas");
   if (nav) {
     const indicador = document.createElement("span");
@@ -25,10 +25,15 @@
       const b = nav.querySelector("button.activa");
       if (!b) return;
       indicador.style.width = `${b.offsetWidth}px`;
-      indicador.style.transform = `translateX(${b.offsetLeft}px)`;
+      indicador.style.height = `${b.offsetHeight}px`;
+      indicador.style.transform = `translate(${b.offsetLeft}px, ${b.offsetTop}px)`;
       indicador.style.opacity = "1";
+      if (nav.scrollWidth > nav.clientWidth + 4 && b.scrollIntoView) {
+        b.scrollIntoView({ behavior: quieto ? "auto" : "smooth", inline: "center", block: "nearest" });
+      }
     };
     new MutationObserver(mover).observe(nav, { attributes: true, subtree: true, attributeFilter: ["class"] });
+    new ResizeObserver(mover).observe(nav);
     addEventListener("resize", mover);
     document.fonts?.ready.then(mover);
     mover();
@@ -48,8 +53,10 @@
     const llevar = () => {
       const b = nav.querySelector("button.activa");
       if (!b) return;
+      const rBarra = barra.getBoundingClientRect();
       const rb = b.getBoundingClientRect();
-      const destino = rb.left + rb.width / 2 - barra.getBoundingClientRect().left - 20;
+      const maxX = Math.max(8, barra.clientWidth - 48);
+      const destino = Math.max(8, Math.min(maxX, rb.left + rb.width / 2 - rBarra.left - 20));
       if (x === null || quieto) {
         guia.style.transitionDuration = "0s";
       } else if (Math.abs(destino - x) > 2) {
@@ -66,6 +73,10 @@
       guia.style.transform = `translateX(${destino}px)`;
     };
     new MutationObserver(llevar).observe(nav, { attributes: true, subtree: true, attributeFilter: ["class"] });
+    new ResizeObserver(() => {
+      x = null;
+      llevar();
+    }).observe(barra);
     addEventListener("resize", () => {
       x = null;
       llevar();
