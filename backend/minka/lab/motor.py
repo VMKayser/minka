@@ -25,7 +25,7 @@ import numpy as np
 
 from minka.lab.kmswc.application import stage_runner
 from minka.lab.kmswc.domain.parameters import AirFlowSchedule, CompostParameters, Stage1Composition
-from minka.mezcla import MATERIALES, Rangos, resumen_mezcla
+from minka.mezcla import MATERIALES, Material, Rangos, resumen_mezcla
 
 RAIZ = Path(__file__).resolve().parents[3]
 CLIMA_PATH = RAIZ / "data" / "processed" / "clima_santa_cruz.json"
@@ -65,6 +65,11 @@ class EscenarioSimulacion:
     clima: Literal["templado_25c", "santa_cruz_seco", "santa_cruz_lluvioso"] = "santa_cruz_seco"
     protegida_lluvia: bool = True
     intervenciones: tuple[Intervencion, ...] = field(default_factory=tuple)
+    personalizados: tuple[Material, ...] = field(default_factory=tuple)
+    departamento: str | None = None
+    region: str | None = None
+    consultar_clima_en_vivo: bool = False
+    auto_duracion: bool = False
 
 
 def _cargar_clima_scz(modo: str) -> tuple[list[float], list[float], list[float]]:
@@ -82,6 +87,67 @@ def _cargar_clima_scz(modo: str) -> tuple[list[float], list[float], list[float]]
     return temps, rhs, lluvias
 
 
+def _serie_clima_regional(
+    modo: str,
+    departamento: str | None,
+    region: str | None,
+    *,
+    consultar_en_vivo: bool = False,
+) -> tuple[list[float], list[float], list[float], dict | None]:
+    """Devuelve serie climática diaria adaptada a una región de Bolivia (NASA POWER)."""
+    hay_region = bool((departamento and departamento.strip()) or (region and region.strip()))
+    if not hay_region:
+        t, rh, p = _cargar_clima_scz(modo)
+        return t, rh, p, None
+
+    from minka.territorio.regiones import resolver_contexto_regional
+
+    ctx = resolver_contexto_regional(departamento, region, consultar_en_vivo=consultar_en_vivo)
+    if not ctx or not ctx.get("encontrado"):
+        t, rh, p = _cargar_clima_scz(modo)
+        return t, rh, p, None
+
+    c = ctx["clima"]
+    if ctx["municipio"] == "Santa Cruz de la Sierra" and modo in ("santa_cruz_seco", "santa_cruz_lluvioso"):
+        t, rh, p = _cargar_clima_scz(modo)
+        return t, rh, p, ctx
+
+    t_ann = float(c["t2m_c"])
+    t_frio = float(c.get("t2m_mes_frio_c") or (t_ann - 2.5))
+    t_cal = float(c.get("t2m_mes_calido_c") or (t_ann + 2.0))
+    t_min = float(c.get("t2m_min_c") or (t_frio - 8.0))
+    t_max = float(c.get("t2m_max_c") or (t_cal + 8.0))
+    rh_ann = float(c["rh2m_pct"]) / 100.0
+
+    if modo == "templado_25c":
+        p_dia = max(0.0, float(c.get("precip_mm_dia") or 0.0))
+        return (
+            [round(t_ann, 2)] * 60,
+            [round(max(0.25, min(0.95, rh_ann)), 3)] * 60,
+            [round(p_dia, 2)] * 60,
+            ctx,
+        )
+
+    temps_base, rhs_base, lluvias_base = _cargar_clima_scz(modo)
+    t_obj = t_frio if modo == "santa_cruz_seco" else t_cal
+    mean_t = sum(temps_base) / len(temps_base)
+    temps = [round(max(t_min, min(t_max, t_obj + (v - mean_t) * 0.75)), 2) for v in temps_base]
+    mean_rh = sum(rhs_base) / len(rhs_base)
+    rh_shift = -0.05 if modo == "santa_cruz_seco" else 0.06
+    rhs = [round(max(0.25, min(0.95, rh_ann + rh_shift + (r - mean_rh) * 0.6)), 3) for r in rhs_base]
+    p_mes = float(
+        (c.get("precip_mes_seco_mm") if modo == "santa_cruz_seco" else c.get("precip_mes_lluvioso_mm"))
+        or (float(c.get("precip_anual_mm") or 0.0) / 12.0)
+    )
+    sum_p = sum(lluvias_base)
+    target_sum = max(0.0, p_mes * (len(lluvias_base) / 30.0))
+    if sum_p > 1e-3:
+        lluvias = [round(lv * (target_sum / sum_p), 2) for lv in lluvias_base]
+    else:
+        lluvias = [round(max(0.0, p_mes / 30.0), 2) for _ in lluvias_base]
+    return temps, rhs, lluvias, ctx
+
+
 def _factor_cn(cn: float | None) -> tuple[float, str | None]:
     """Factor de limitación cinética por relación C/N inicial (documentado en MMAyA p. 19)."""
     if cn is None:
@@ -97,15 +163,19 @@ def _factor_cn(cn: float | None) -> tuple[float, str | None]:
     return factor, "deficit_nitrogeno_lento"
 
 
-def _fraccion_biodegradable(kg: dict[str, float]) -> tuple[float, float, float]:
+def _fraccion_biodegradable(
+    kg: dict[str, float],
+    catalogo: dict[str, Material] | None = None,
+) -> tuple[float, float, float]:
     """Estima (vs_pct, nvs_pct, fs_pct) sobre sólidos totales según tipo de sustrato."""
+    cat = catalogo if catalogo is not None else MATERIALES
     seco_rapido = 0.0
     seco_lento = 0.0
     seco_inerte = 0.0
     for clave, valor in kg.items():
-        if valor <= 0 or clave not in MATERIALES:
+        if valor <= 0 or clave not in cat:
             continue
-        m = MATERIALES[clave]
+        m = cat[clave]
         seco = float(valor) * m.seco_por_kg
         if m.categoria == "cobertura_mineral":
             seco_inerte += seco
@@ -217,10 +287,13 @@ def simular_pila(escenario: EscenarioSimulacion) -> dict:
     Retorna series diarias, perfiles por capa para el visor 3D, intervenciones aplicadas,
     alertas operativas y diagnóstico del resultado final.
     """
-    if not (7 <= escenario.dias <= 90):
-        raise ValueError("dias debe estar entre 7 y 90.")
+    if not (7 <= escenario.dias <= 120):
+        raise ValueError("dias debe estar entre 7 y 120.")
 
-    res = resumen_mezcla(escenario.kg, Rangos())
+    max_dias_loop = 105 if escenario.auto_duracion else escenario.dias
+
+    catalogo = {**MATERIALES, **{m.clave: m for m in escenario.personalizados}}
+    res = resumen_mezcla(escenario.kg, Rangos(), catalogo=catalogo)
     if res["total_kg"] <= 0:
         raise ValueError("La mezcla suma 0 kg; agrega materiales antes de simular.")
 
@@ -234,7 +307,7 @@ def simular_pila(escenario: EscenarioSimulacion) -> dict:
     area_m2 = total_kg / carga_m2
     altura_ini_m = round(min(1.5, max(0.6, (carga_m2 / max(300.0, densidad_ini)) * 0.95)), 3)
 
-    vs_pct, nvs_pct, fs_pct = _fraccion_biodegradable(escenario.kg)
+    vs_pct, nvs_pct, fs_pct = _fraccion_biodegradable(escenario.kg, catalogo=catalogo)
     f_cn, alerta_cn = _factor_cn(cn_ini)
 
     # Estado inicial de las 6 capas (en kg/m² por capa)
@@ -245,7 +318,12 @@ def simular_pila(escenario: EscenarioSimulacion) -> dict:
     nvs = np.full(NUM_CAPAS, seco[0] * (nvs_pct / 100.0), dtype=float)
     fs = np.full(NUM_CAPAS, seco[0] * (fs_pct / 100.0), dtype=float)
 
-    temps_amb, rhs_amb, lluvias_amb = _cargar_clima_scz(escenario.clima)
+    temps_amb, rhs_amb, lluvias_amb, ctx_reg = _serie_clima_regional(
+        escenario.clima,
+        escenario.departamento,
+        escenario.region,
+        consultar_en_vivo=escenario.consultar_clima_en_vivo,
+    )
     t_amb_0 = temps_amb[0]
     temp = np.full(NUM_CAPAS, t_amb_0 + 2.0, dtype=float)
     o2 = np.full(NUM_CAPAS, 20.5 if hum_ini <= 65.0 else max(7.0, 20.5 - (hum_ini - 60.0) * 0.6))
@@ -256,7 +334,7 @@ def simular_pila(escenario: EscenarioSimulacion) -> dict:
     # Agrupar intervenciones por día
     por_dia: dict[int, list[Intervencion]] = {}
     for iv in sorted(escenario.intervenciones, key=lambda x: x.dia):
-        if 0 <= iv.dia <= escenario.dias:
+        if 0 <= iv.dia <= max_dias_loop:
             por_dia.setdefault(iv.dia, []).append(iv)
 
     frames: list[dict] = []
@@ -264,6 +342,8 @@ def simular_pila(escenario: EscenarioSimulacion) -> dict:
     peak_temp_global = float(temp.mean())
     dias_termofilos = 0
     dias_hipoxicos = 0
+    dias_estables_seguidos = 0
+    dia_listo_estimado: int | None = None
     agua_anadida_total_kg = 0.0
     seco_anadido_total_kg = 0.0
     vs_inicial_kg = float(vs.sum() * area_m2)
@@ -272,6 +352,7 @@ def simular_pila(escenario: EscenarioSimulacion) -> dict:
 
     def registrar_frame(dia_idx: int, ta_dia: float, lluvia_dia: float) -> None:
         nonlocal peak_temp_global, dias_termofilos, dias_hipoxicos
+        nonlocal dias_estables_seguidos, dia_listo_estimado
         masa_capas = vs + nvs + fs + agua
         masa_total_m2 = float(masa_capas.sum())
         masa_hum_kg = masa_total_m2 * area_m2
@@ -298,6 +379,29 @@ def simular_pila(escenario: EscenarioSimulacion) -> dict:
         volumen_rel_pct = round(100.0 * (1.0 - contraccion), 1)
         fase = _clasificar_fase(temp_prom, hum_prom, o2_prom, dia_idx, peak_temp_global)
 
+        # Avance biológico hacia humus maduro (acoplado a VS degradado y enfriamiento post-termófilo)
+        enfriado = abs(temp_prom - ta_dia) <= 7.0 and temp_prom <= 35.0
+        oxigeno_ok = o2_prom >= 14.0 and 30.0 <= hum_prom <= 65.0
+        bio_suficiente = (dias_termofilos >= 3 and peak_temp_global >= 45.0) or (perdida_vs_frac >= 0.36)
+        if 18.0 <= cn_ini <= 36.0 and dia_idx >= 28 and enfriado and oxigeno_ok and bio_suficiente:
+            if perdida_vs_frac >= 0.25:
+                dias_estables_seguidos += 1
+                if dias_estables_seguidos >= 3 and dia_listo_estimado is None:
+                    dia_listo_estimado = max(28, dia_idx - 1)
+        elif not enfriado:
+            dias_estables_seguidos = 0
+
+        enfriamiento_post = (
+            max(0.0, min(1.0, (peak_temp_global - temp_prom) / max(8.0, peak_temp_global - ta_dia)))
+            if peak_temp_global >= 42.0
+            else 0.0
+        )
+        progreso_bio = min(1.0, (perdida_vs_frac / 0.38) * 0.72 + enfriamiento_post * 0.28)
+        if dia_listo_estimado is not None and dia_idx >= dia_listo_estimado:
+            progreso_bio = 1.0
+        elif fase in ("hipoxica_anaerobica", "detenida_fria"):
+            progreso_bio = min(0.35, perdida_vs_frac * 1.4)
+
         frames.append(
             {
                 "dia": dia_idx,
@@ -313,6 +417,7 @@ def simular_pila(escenario: EscenarioSimulacion) -> dict:
                 "agua_kg": round(agua_total_kg, 1),
                 "altura_m": altura_actual,
                 "volumen_relativo_pct": volumen_rel_pct,
+                "progreso_compost_pct": round(progreso_bio * 100.0, 1),
                 "fase": fase,
                 "capas_temp_c": [round(float(x), 2) for x in temp],
                 "capas_humedad_pct": [
@@ -325,7 +430,7 @@ def simular_pila(escenario: EscenarioSimulacion) -> dict:
     # Día 0 antes de avanzar
     registrar_frame(0, temps_amb[0], lluvias_amb[0] if not escenario.protegida_lluvia else 0.0)
 
-    for dia in range(1, escenario.dias + 1):
+    for dia in range(1, max_dias_loop + 1):
         idx_c = min(dia, len(temps_amb) - 1)
         ta = temps_amb[idx_c]
         rh = rhs_amb[idx_c]
@@ -348,8 +453,8 @@ def simular_pila(escenario: EscenarioSimulacion) -> dict:
                 eventos_aplicados.append(
                     {"dia": dia, "tipo": "agregar_agua", "detalle": f"+{iv.cantidad:.0f} kg de agua"}
                 )
-            elif iv.tipo == "agregar_seco" and iv.cantidad > 0 and iv.material_clave in MATERIALES:
-                mat = MATERIALES[iv.material_clave]
+            elif iv.tipo == "agregar_seco" and iv.cantidad > 0 and iv.material_clave in catalogo:
+                mat = catalogo[iv.material_clave]
                 masa_m2_add = iv.cantidad / area_m2
                 add_agua = masa_m2_add * mat.agua_por_kg
                 add_seco = masa_m2_add * mat.seco_por_kg
@@ -419,8 +524,24 @@ def simular_pila(escenario: EscenarioSimulacion) -> dict:
             )
 
         registrar_frame(dia, ta, lluvia_mm)
+        if escenario.auto_duracion:
+            if dia_listo_estimado is not None and dia >= max(35, dia_listo_estimado + 3):
+                break
+            ult = frames[-1]
+            fallo_claro = (
+                dias_hipoxicos >= 10
+                or ult["humedad_pct"] > 70.0
+                or ult["humedad_pct"] < 28.0
+                or cn_ini > 45.0
+                or cn_ini < 13.0
+                or (dia >= 56 and peak_temp_global < 38.0)
+            )
+            if fallo_claro and dia >= 56:
+                dia_listo_estimado = None
+                break
 
     ultimo = frames[-1]
+    dias_simulados = int(ultimo["dia"])
     alertas: list[str] = list(res["alertas"])
     if dias_hipoxicos >= 3:
         alertas.append(
@@ -439,17 +560,21 @@ def simular_pila(escenario: EscenarioSimulacion) -> dict:
     # Veredicto final honesto basado en trayectoria física
     if dias_hipoxicos >= 5 or ultimo["humedad_pct"] > 66.0 or ultimo["oxigeno_pct"] < 8.0:
         estado_final = "fallo_anaerobico_humedad"
+        dia_listo_estimado = None
         resumen_final = (
             "Composta comprometida por exceso de humedad o falta de oxígeno. "
             "Requiere intervención con material seco estructurante y volteo."
         )
     elif peak_temp_global < 42.0 or ultimo["humedad_pct"] < 30.0:
         estado_final = "fallo_fria_seca"
+        dia_listo_estimado = None
         resumen_final = (
             "Proceso detenido o demasiado lento (pila fría/seca o falta de nitrógeno). "
             "No alcanzó etapa termófila de higienización."
         )
-    elif dias_termofilos >= 4 and peak_temp_global >= 48.0 and 18.0 <= cn_ini <= 34.0:
+    elif (dias_termofilos >= 4 and peak_temp_global >= 48.0 and 18.0 <= cn_ini <= 34.0) or (
+        dia_listo_estimado is not None and 18.0 <= cn_ini <= 36.0 and dias_hipoxicos < 4
+    ):
         estado_final = "compost_estabilizado_estimado"
         resumen_final = (
             "Evolución aeróbica y termófila adecuada en simulación. Verificar temperatura estable, "
@@ -462,12 +587,48 @@ def simular_pila(escenario: EscenarioSimulacion) -> dict:
             "o volteos y validar estabilidad física en campo."
         )
 
+    t_med_amb = round(float(np.mean(temps_amb[: min(len(temps_amb), max(1, dias_simulados))])), 1)
+    if dia_listo_estimado is not None:
+        rango_est = [max(28, dia_listo_estimado - 5), dia_listo_estimado + 7]
+        motivo_dur = (
+            f"Con C/N {cn_ini:.1f}, {res['fraccion_estructurante_pct']:.0f} % de estructurante "
+            f"y temp. media ambiental de {t_med_amb:.1f} °C, el balance KMSWC alcanza "
+            f"enfriamiento estable y degradación org. estimada en ~{dia_listo_estimado} días."
+        )
+    else:
+        rango_est = None
+        motivo_dur = (
+            "La combinación o condiciones actuales no alcanzan maduración aeróbica estable en "
+            f"{dias_simulados} días; ajusta humedad/C:N o agrega volteo/seco."
+        )
+
     vs_degradado_kg = max(0.0, vs_inicial_kg - ultimo["vs_kg"])
     agua_evaporada_kg = max(0.0, (agua_inicial_kg + agua_anadida_total_kg) - ultimo["agua_kg"])
 
+    fuentes_out = [FUENTE_KMSWC, FUENTE_LCMS, FUENTE_ROSA, FUENTE_NASA]
+    info_reg_out = None
+    if ctx_reg:
+        info_reg_out = {
+            "departamento": ctx_reg["departamento"],
+            "municipio": ctx_reg["municipio"],
+            "municipio_datos": ctx_reg["municipio_datos"],
+            "es_referencia_cercana": ctx_reg["es_referencia_cercana"],
+            "clima": ctx_reg["clima"],
+            "clasificacion": ctx_reg["clasificacion"],
+            "fuentes": ctx_reg["fuentes"],
+        }
+        fuentes_out.append(f"NASA POWER Agroclimatology · {ctx_reg['municipio']}, {ctx_reg['departamento']}")
+
     return {
         "modo": "simulacion_fisica_calibrada",
-        "fuentes": [FUENTE_KMSWC, FUENTE_LCMS, FUENTE_ROSA, FUENTE_NASA],
+        "fuentes": fuentes_out,
+        "contexto_regional": info_reg_out,
+        "estimacion_duracion": {
+            "dia_listo_estimado": dia_listo_estimado,
+            "dias_simulados": dias_simulados,
+            "rango_dias": rango_est,
+            "motivo": motivo_dur,
+        },
         "parametros_iniciales": {
             "total_kg": round(total_kg, 1),
             "cn_inicial": cn_ini,
@@ -476,6 +637,10 @@ def simular_pila(escenario: EscenarioSimulacion) -> dict:
             "aireacion": escenario.aireacion,
             "clima": escenario.clima,
             "protegida_lluvia": escenario.protegida_lluvia,
+            "departamento": info_reg_out["departamento"] if info_reg_out else None,
+            "region": info_reg_out["municipio"] if info_reg_out else None,
+            "dias_simulados": dias_simulados,
+            "dia_listo_estimado": dia_listo_estimado,
         },
         "frames": frames,
         "eventos_aplicados": eventos_aplicados,

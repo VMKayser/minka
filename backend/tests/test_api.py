@@ -290,3 +290,37 @@ def test_mezcla_rechaza_entradas_sin_solucion_posible():
     assert r.status_code == 422 and "C/N mínimo" in r.json()["detail"][0]["msg"]
     r = c.post("/api/mezcla/combinaciones", json={"disponibles": [], "capacidad_kg": 1000})
     assert r.status_code == 200 and r.json()["planes"] == []
+
+
+def test_lab_acepta_material_personalizado_y_region_bolivia():
+    pers = [
+        {
+            "clave": "custom_1",
+            "nombre": "Frutas y cáscaras (cáscara de naranja)",
+            "n_pct": 1.4,
+            "cn": 40.0,
+            "humedad_pct": 80.0,
+            "origen": "Cornell Tabla A.1",
+        }
+    ]
+    kg = {"custom_1": 500, "hojas_secas": 600, "residuo_tomate": 400}
+    bal = cliente.post("/api/mezcla/balance", json={"kg": kg, "personalizados": pers}).json()
+    assert bal["total_kg"] == 1500
+
+    sim = cliente.post(
+        "/api/lab/simular",
+        json={
+            "kg": kg,
+            "personalizados": pers,
+            "dias": 14,
+            "clima": "santa_cruz_seco",
+            "departamento": "Potosí",
+            "region": "Potosí",
+            "auto_duracion": True,
+        },
+    ).json()
+    ed = sim.get("estimacion_duracion")
+    assert ed and ed["dias_simulados"] >= 35
+    assert sim["contexto_regional"]["municipio"] == "Potosí"
+    assert sim["parametros_iniciales"]["region"] == "Potosí"
+    assert sim["frames"][0]["temp_ambiente_c"] < 14.0

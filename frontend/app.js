@@ -56,11 +56,23 @@ const ESTADO = {
   materiales: [],
   matPorClave: {},
   nombresCustom: {},
+  regionesData: null,
+  planUsoActivoIdx: 0,
   recetaDemo: null,
   ultimaMezcla: null,
   ultimoUso: null,
   lab: {
     kg: {},
+    personalizados: {},
+    stockOriginal: [],
+    comboActivaId: "opt",
+    planActivoIdx: 0,
+    etiquetaMezcla: "Minka Mezcla optimizada",
+    editadaManual: false,
+    regionDepartamento: "",
+    regionNombre: "",
+    regionEditadaManual: false,
+    simStale: false,
     balance: null,
     modo: "simulacion",
     sim: null,
@@ -68,9 +80,11 @@ const ESTADO = {
     intervenciones: [],
     diaFloat: 0,
     playing: false,
-    speed: 28,
+    stopAtZero: false,
+    climaEditadoManual: false,
+    speed: 10,
     lastTs: 0,
-    cam: { yaw: -0.62, pitch: 0.48, zoom: 1.0, cutaway: true, pointers: new Map(), pinch: null },
+    cam: { yaw: -0.62, pitch: 0.44, zoom: 1.05, cutaway: false, pointers: new Map(), pinch: null },
   },
   doctor: {
     historial: [],
@@ -94,7 +108,23 @@ function irAPestana(vista) {
   if (vista !== "lab") detenerTimelapse();
   if (vista === "territorio") iniciarTerritorio();
   if (vista === "conecta") iniciarConecta();
-  if (vista === "lab") requestAnimationFrame(() => dibujarLab());
+  if (vista === "lab") {
+    if (!ESTADO.lab.regionEditadaManual) aplicarRegionDeMezclaALab();
+    pintarOrigenMezclaEnLab();
+    pintarSelectorCombinacionesLab();
+    pintarSlidersLab();
+    actualizarBotonSyncRegionLab();
+    const deptLab = ($("#lab-departamento")?.value || "").trim() || null;
+    const regLab = ($("#lab-region")?.value || "").trim() || null;
+    const pIni = ESTADO.lab.sim?.parametros_iniciales;
+    const cambioReg = pIni && ((pIni.departamento || null) !== deptLab || ((pIni.region || "").toLowerCase() !== (regLab || "").toLowerCase() && Boolean(regLab || pIni.region)));
+    if (ESTADO.lab.simStale || cambioReg || !ESTADO.lab.sim) {
+      ESTADO.lab.simStale = false;
+      ejecutarSimulacionLab();
+    } else {
+      requestAnimationFrame(() => dibujarLab());
+    }
+  }
   if (vista === "impacto") actualizarEscenarioImpacto();
   if (!location.hash.startsWith(`#${vista}`)) history.replaceState(null, "", `#${vista}`);
 }
@@ -323,7 +353,7 @@ function pintarResultadoMezcla(contenedor, r, rangos, entrantes) {
   );
 }
 
-function pintarLoteSecuencial(lote, esUltimo, entrantes = new Set()) {
+function pintarLoteSecuencial(lote, esUltimo, entrantes = new Set(), planIdx = 0, loteIdx = 0) {
   const rs = lote.resumen;
   const max = Math.max(...Object.values(rs.kg), 1);
   const sobrantes = Object.entries(lote.sobrante_tras_lote || {})
@@ -340,7 +370,11 @@ function pintarLoteSecuencial(lote, esUltimo, entrantes = new Set()) {
       el("button", {
         type: "button",
         class: "btn-accion-chica",
-        onclick: () => enviarMezclaALab(rs.kg, `Receta ${lote.lote_num} (${fmt(rs.total_kg)} kg)`),
+        onclick: () =>
+          enviarMezclaALab(rs.kg, `Receta ${lote.lote_num} (${fmt(rs.total_kg)} kg)`, {
+            comboId: `uso-p${planIdx}-l${loteIdx}`,
+            planIdx,
+          }),
       }, "Simular 3D →")
     ),
     el(
@@ -381,7 +415,7 @@ function pintarLoteSecuencial(lote, esUltimo, entrantes = new Set()) {
   );
 }
 
-function pintarPlanElegido(contenedor, plan, entrantes) {
+function pintarPlanElegido(contenedor, plan, entrantes, planIdx = 0) {
   const sobraFinal = Object.entries(plan.sobrante_final_kg || {})
     .filter(([, v]) => v >= 0.4)
     .map(([k, v]) => `${nombreCatalogo(k)}: ${fmt(v)} kg`);
@@ -390,7 +424,7 @@ function pintarPlanElegido(contenedor, plan, entrantes) {
       "div",
       { class: "cadena-lotes" },
       el("p", { class: "ayuda", style: "margin:0" }, plan.descripcion),
-      plan.lotes.map((lote, idx) => pintarLoteSecuencial(lote, idx === plan.lotes.length - 1, entrantes))
+      plan.lotes.map((lote, lIdx) => pintarLoteSecuencial(lote, lIdx === plan.lotes.length - 1, entrantes, planIdx, lIdx))
     ),
     el(
       "div",
@@ -422,6 +456,7 @@ function pintarPlanesEnContenedor(caja, planes, diagnostico, entrantes, prefijoI
   }
   const detalle = el("div", { id: `${prefijoId}-detalle` });
   let idxActivo = 0;
+  ESTADO.planUsoActivoIdx = 0;
   const botones = planes.map((p, idx) =>
     el(
       "button",
@@ -430,8 +465,9 @@ function pintarPlanesEnContenedor(caja, planes, diagnostico, entrantes, prefijoI
         class: `plan-btn ${idx === 0 ? "activa" : ""}`,
         onclick: () => {
           idxActivo = idx;
+          ESTADO.planUsoActivoIdx = idx;
           botones.forEach((b, j) => b.classList.toggle("activa", j === idxActivo));
-          pintarPlanElegido(detalle, planes[idxActivo], entrantes);
+          pintarPlanElegido(detalle, planes[idxActivo], entrantes, idxActivo);
         },
       },
       el(
@@ -444,7 +480,7 @@ function pintarPlanesEnContenedor(caja, planes, diagnostico, entrantes, prefijoI
       el("small", {}, `${fmt(p.total_usado_kg)} kg usados · sobra ${fmt(p.total_sobrante_kg)} kg`)
     )
   );
-  pintarPlanElegido(detalle, planes[0], entrantes);
+  pintarPlanElegido(detalle, planes[0], entrantes, 0);
   caja.replaceChildren(el("div", { class: "planes-lista" }, botones), detalle);
 }
 
@@ -613,6 +649,8 @@ async function calcularPorUso(evOrOpts = {}) {
       ]),
       ...[fuentesUso].filter(Boolean)
     );
+    ESTADO.lab.editadaManual = false;
+    sincronizarLabDesdeMezcla({ usarRegionDeMezcla: !ESTADO.lab.regionEditadaManual, forzarKg: true });
     if (notificar) {
       const topPct = res.planes?.[0]?.aprovechamiento_total_pct;
       avisar(
@@ -635,28 +673,373 @@ async function calcularPorUso(evOrOpts = {}) {
   }
 }
 
-async function enviarMezclaALab(kgMap, etiqueta) {
-  ESTADO.lab.kg = {};
-  let omitidos = 0;
-  ESTADO.materiales.forEach((m) => {
-    ESTADO.lab.kg[m.clave] = Number(kgMap[m.clave] || 0);
+function nombreMaterialLab(clave) {
+  return ESTADO.matPorClave[clave]?.nombre || ESTADO.lab.personalizados[clave]?.nombre || ESTADO.nombresCustom[clave] || clave;
+}
+
+function vincularComboRegion({ selDept, inpRegion, btnMenu, menuEl, regionesData, textoVacio, alElegir, alCambiarDept, comboAttr }) {
+  const porDept = regionesData?.por_departamento || {};
+  selDept.replaceChildren(
+    el("option", { value: "" }, textoVacio),
+    ...(regionesData?.departamentos || []).map((d) => el("option", { value: d }, `${d} (${(porDept[d] || []).length} municipios)`))
+  );
+  const cerrarMenu = () => {
+    menuEl.classList.add("oculto");
+    btnMenu.setAttribute("aria-expanded", "false");
+  };
+  const poblar = () => {
+    const dSel = selDept.value;
+    const lista = dSel ? (porDept[dSel] || []) : Object.values(porDept).flat();
+    const filtro = (inpRegion.value || "").trim().toLowerCase();
+    const filtrada = filtro
+      ? lista.filter((m) => m.municipio.toLowerCase().includes(filtro) || m.departamento.toLowerCase().includes(filtro))
+      : lista;
+    menuEl.replaceChildren(
+      ...filtrada.slice(0, 60).map((m) =>
+        el(
+          "li",
+          { role: "option" },
+          el(
+            "button",
+            {
+              type: "button",
+              onclick: () => {
+                selDept.value = m.departamento;
+                inpRegion.value = m.municipio;
+                cerrarMenu();
+                alElegir?.(m);
+              },
+            },
+            dSel ? m.municipio : `${m.municipio} (${m.departamento})`
+          )
+        )
+      )
+    );
+  };
+  poblar();
+  selDept.addEventListener("change", () => {
+    inpRegion.value = "";
+    poblar();
+    alCambiarDept?.();
   });
-  Object.keys(kgMap).forEach((k) => {
-    if (!ESTADO.matPorClave[k] && Number(kgMap[k]) > 0) omitidos += 1;
+  inpRegion.addEventListener("input", () => {
+    poblar();
+    if (menuEl.children.length) {
+      menuEl.classList.remove("oculto");
+      btnMenu.setAttribute("aria-expanded", "true");
+    }
   });
-  ESTADO.lab.modo = "simulacion";
-  $("#lab-modo").value = "simulacion";
-  ESTADO.lab.intervenciones = [];
-  ESTADO.lab.diaFloat = 0;
+  btnMenu.addEventListener("click", (e) => {
+    e.stopPropagation();
+    poblar();
+    const abierto = !menuEl.classList.contains("oculto");
+    menuEl.classList.toggle("oculto", abierto);
+    btnMenu.setAttribute("aria-expanded", String(!abierto));
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(`[data-combo="${comboAttr}"]`)) cerrarMenu();
+  });
+  return { poblar, cerrarMenu };
+}
+
+function obtenerOpcionesDeMezcla() {
+  const resp = ESTADO.ultimaMezcla?.respuesta;
+  const principales = [];
+  if (resp?.optimizada?.total_kg > 0) {
+    principales.push({
+      id: "opt",
+      titulo: "Minka Mezcla",
+      detalle: `Minka Mezcla optimizada (${fmt(resp.optimizada.total_kg)} kg)`,
+      kg: resp.optimizada.kg,
+      total_kg: resp.optimizada.total_kg,
+    });
+  }
+  if (resp?.receta_fija?.cumple && resp.receta_fija.total_kg > 0) {
+    principales.push({
+      id: "fija",
+      titulo: "Receta fija",
+      detalle: `Receta fija (${fmt(resp.receta_fija.total_kg)} kg)`,
+      kg: resp.receta_fija.kg,
+      total_kg: resp.receta_fija.total_kg,
+    });
+  }
+  const combs = resp?.combinaciones || [];
+  combs.slice(1, 4).forEach((c, idx) => {
+    if (c?.resumen?.total_kg > 0) {
+      const nombreComb = String(c.nombre || c.titulo || `Alternativa ${idx + 2}`);
+      principales.push({
+        id: `comb-${idx + 1}`,
+        titulo: nombreComb.replace(/^\d+\.\s*/, ""),
+        detalle: `${nombreComb} (${fmt(c.resumen.total_kg)} kg)`,
+        kg: c.resumen.kg,
+        total_kg: c.resumen.total_kg,
+      });
+    }
+  });
+  const planes = ESTADO.ultimoUso?.planes?.length ? ESTADO.ultimoUso.planes : (resp?.planes || []);
+  const tituloPlanes = ESTADO.ultimoUso?.planes?.length
+    ? `Para ${ESTADO.ultimoUso.titulo}`
+    : "Planes de aprovechamiento";
+  return { principales, planes, tituloPlanes };
+}
+
+function actualizarMapaKgLab(kgMap) {
+  const nuevo = {};
+  Object.entries(kgMap || {}).forEach(([k, v]) => {
+    if (Number(v) > 0) nuevo[k] = Number(v);
+  });
+  ESTADO.lab.kg = nuevo;
+}
+
+function pintarOrigenMezclaEnLab() {
+  const box = $("#lab-origen-mezcla");
+  if (!box) return;
+  const orig = ESTADO.lab.stockOriginal || [];
+  if (!orig.length) {
+    box.replaceChildren(el("span", { style: "color:var(--suave)" }, "Ajusta materiales en Mezcla para traer tu inventario original."));
+    return;
+  }
+  const totalOrig = orig.reduce((s, d) => s + (Number(d.kg) || 0), 0);
+  const resumen = orig
+    .map((d) => `${d.nombre}: ${fmt(d.kg)} kg${d.entrante ? " (entrante)" : ""}`)
+    .join(" · ");
+  box.replaceChildren(
+    el("strong", {}, `Original puesto en Mezcla (${fmt(totalOrig)} kg): `),
+    resumen
+  );
+}
+
+function actualizarTituloActivoLab() {
+  const lbl = $("#lab-mezcla-activa");
+  if (!lbl) return;
+  const total = Object.values(ESTADO.lab.kg).reduce((s, v) => s + (Number(v) || 0), 0);
+  const baseSinPeso = String(ESTADO.lab.etiquetaMezcla || "Simulación").replace(/\s*\([^)]*kg\)\s*$/i, "").trim();
+  const sufManual = ESTADO.lab.editadaManual ? " · ajustada manualmente" : "";
+  lbl.textContent = `${baseSinPeso}${sufManual} (${fmt(total)} kg)`;
+}
+
+function seleccionarOpcionLab(id, opts = {}) {
+  const { principales, planes } = obtenerOpcionesDeMezcla();
+  let elegida = principales.find((o) => o.id === id);
+  let planIdxOut = ESTADO.lab.planActivoIdx;
+  if (!elegida && id.startsWith("uso-p")) {
+    const m = id.match(/^uso-p(\d+)-l(\d+)$/);
+    if (m) {
+      const pIdx = Number(m[1]);
+      const lIdx = Number(m[2]);
+      const plan = planes[pIdx];
+      const lote = plan?.lotes?.[lIdx];
+      if (lote?.resumen?.kg) {
+        planIdxOut = pIdx;
+        elegida = {
+          id,
+          detalle: `Plan ${plan.id} · ${lote.titulo} (${fmt(lote.resumen.total_kg)} kg)`,
+          kg: lote.resumen.kg,
+        };
+      }
+    }
+  }
+  if (!elegida) elegida = principales[0];
+  if (!elegida) return false;
+  ESTADO.lab.planActivoIdx = planIdxOut;
+  ESTADO.lab.comboActivaId = elegida.id;
+  ESTADO.lab.etiquetaMezcla = elegida.detalle;
+  ESTADO.lab.editadaManual = false;
+  actualizarMapaKgLab(elegida.kg);
+  if (opts.reiniciarTiempo !== false) {
+    ESTADO.lab.modo = "simulacion";
+    $("#lab-modo").value = "simulacion";
+    ESTADO.lab.intervenciones = [];
+    ESTADO.lab.diaFloat = 0;
+  }
+  pintarSelectorCombinacionesLab();
   pintarSlidersLab();
   pintarIntervencionesLab();
+  actualizarTituloActivoLab();
+  return true;
+}
+
+function pintarSelectorCombinacionesLab() {
+  const box = $("#lab-combinaciones-box");
+  if (!box) return;
+  const { principales, planes, tituloPlanes } = obtenerOpcionesDeMezcla();
+  if (!principales.length && !planes.length) {
+    box.classList.add("oculto");
+    return;
+  }
+  box.classList.remove("oculto");
+  const filas = [];
+  if (principales.length) {
+    filas.push(
+      el(
+        "div",
+        { class: "lab-combos-fila" },
+        el("span", { class: "lab-combos-lbl" }, "Mezclas:"),
+        ...principales.map((op) =>
+          el(
+            "button",
+            {
+              type: "button",
+              class: `combo-chip ${ESTADO.lab.comboActivaId === op.id && !ESTADO.lab.editadaManual ? "activa" : ""}`,
+              onclick: () => {
+                seleccionarOpcionLab(op.id);
+                ejecutarSimulacionLab();
+              },
+            },
+            `${op.titulo} · ${fmt(op.total_kg)} kg`
+          )
+        )
+      )
+    );
+  }
+  if (planes.length) {
+    const pIdx = Math.min(ESTADO.lab.planActivoIdx || 0, planes.length - 1);
+    const planSel = planes[pIdx];
+    filas.push(
+      el(
+        "div",
+        { class: "lab-combos-fila" },
+        el("span", { class: "lab-combos-lbl" }, `${tituloPlanes}:`),
+        ...(planes.length > 1
+          ? planes.map((p, idx) =>
+              el(
+                "button",
+                {
+                  type: "button",
+                  class: `combo-chip plan ${idx === pIdx ? "activa" : ""}`,
+                  onclick: () => {
+                    ESTADO.lab.planActivoIdx = idx;
+                    seleccionarOpcionLab(`uso-p${idx}-l0`);
+                    ejecutarSimulacionLab();
+                  },
+                },
+                `Plan ${p.id} (${fmt(p.aprovechamiento_total_pct, 0)} %)`
+              )
+            )
+          : []),
+        ...(planSel?.lotes || []).map((lote, lIdx) => {
+          const idL = `uso-p${pIdx}-l${lIdx}`;
+          return el(
+            "button",
+            {
+              type: "button",
+              class: `combo-chip ${ESTADO.lab.comboActivaId === idL && !ESTADO.lab.editadaManual ? "activa" : ""}`,
+              onclick: () => {
+                seleccionarOpcionLab(idL);
+                ejecutarSimulacionLab();
+              },
+            },
+            `Receta ${lote.lote_num} (${fmt(lote.resumen.total_kg)} kg)`
+          );
+        })
+      )
+    );
+  }
+  box.replaceChildren(...filas);
+  actualizarTituloActivoLab();
+}
+
+function aplicarRegionDeMezclaALab() {
+  const dept = ($("#uso-departamento")?.value || "").trim();
+  const ctxReg = ESTADO.ultimoUso?.contexto_regional;
+  const munInput = ($("#uso-region")?.value || "").trim();
+  const reg = ctxReg?.municipio && munInput ? ctxReg.municipio : munInput;
+  ESTADO.lab.regionDepartamento = dept;
+  ESTADO.lab.regionNombre = reg;
+  ESTADO.lab.regionEditadaManual = false;
+  if ($("#lab-departamento")) $("#lab-departamento").value = dept;
+  if ($("#lab-region")) $("#lab-region").value = reg;
+  if ($("#lab-clima") && !ESTADO.lab.climaEditadoManual) {
+    const esSczCap = !dept || (dept === "Santa Cruz" && (!reg || /santa cruz/i.test(reg)));
+    $("#lab-clima").value = esSczCap ? "santa_cruz_seco" : "templado_25c";
+  }
+  labRegionCtrl?.poblar();
+  actualizarBotonSyncRegionLab();
+}
+
+function actualizarBotonSyncRegionLab() {
+  const btn = $("#btn-lab-region-mezcla");
+  if (!btn) return;
+  const deptMez = ($("#uso-departamento")?.value || "").trim();
+  const regMez = ($("#uso-region")?.value || "").trim();
+  const deptLab = ($("#lab-departamento")?.value || "").trim();
+  const regLab = ($("#lab-region")?.value || "").trim();
+  const distinto = deptMez !== deptLab || regMez.toLowerCase() !== regLab.toLowerCase();
+  btn.classList.toggle("oculto", !distinto);
+}
+
+function sincronizarLabDesdeMezcla({ usarRegionDeMezcla = false, comboId = null, forzarKg = false } = {}) {
+  const disponibles = ESTADO.ultimaMezcla?.entrada?.disponibles || [];
+  const custMap = {};
+  const stockOrig = [];
+  disponibles.forEach((d) => {
+    const esCustom = Boolean(d.nombre && d.n_pct != null && d.cn != null && d.humedad_pct != null);
+    if (esCustom) {
+      const etiquetaFull = ESTADO.nombresCustom[d.clave] || d.nombre;
+      const origen = String(etiquetaFull).includes("Cornell") ? "Cornell Tabla A.1" : "ingresado";
+      custMap[d.clave] = {
+        clave: d.clave,
+        nombre: d.nombre,
+        n_pct: Number(d.n_pct),
+        cn: Number(d.cn),
+        humedad_pct: Number(d.humedad_pct),
+        origen,
+      };
+    }
+    if (Number(d.kg) > 0 || esCustom) {
+      stockOrig.push({
+        clave: d.clave,
+        nombre: ESTADO.matPorClave[d.clave]?.nombre || d.nombre || d.clave,
+        kg: Number(d.kg) || 0,
+        entrante: Boolean(d.entrante),
+      });
+    }
+  });
+  ESTADO.lab.personalizados = custMap;
+  ESTADO.lab.stockOriginal = stockOrig;
+
+  if (!ESTADO.lab.editadaManual || forzarKg) {
+    const objetivo = comboId || (ESTADO.ultimoUso?.planes?.length && comboId ? comboId : "opt");
+    seleccionarOpcionLab(objetivo, { reiniciarTiempo: false });
+  } else {
+    pintarSelectorCombinacionesLab();
+    pintarSlidersLab();
+  }
+  pintarOrigenMezclaEnLab();
+
+  if (usarRegionDeMezcla || !ESTADO.lab.regionEditadaManual) {
+    aplicarRegionDeMezclaALab();
+  }
+  if ($("#vista-lab")?.classList.contains("activa")) {
+    ESTADO.lab.simStale = false;
+  } else {
+    ESTADO.lab.simStale = true;
+  }
+}
+
+async function enviarMezclaALab(kgMap, etiqueta, opts = {}) {
+  sincronizarLabDesdeMezcla({ usarRegionDeMezcla: !ESTADO.lab.regionEditadaManual });
+  if (opts.planIdx != null) ESTADO.lab.planActivoIdx = opts.planIdx;
+  if (opts.comboId && seleccionarOpcionLab(opts.comboId)) {
+    // Cargado directo desde el catálogo de combinaciones de Mezcla
+  } else {
+    ESTADO.lab.comboActivaId = opts.comboId || "custom_envio";
+    ESTADO.lab.etiquetaMezcla = etiqueta;
+    ESTADO.lab.editadaManual = false;
+    actualizarMapaKgLab(kgMap);
+    ESTADO.lab.modo = "simulacion";
+    $("#lab-modo").value = "simulacion";
+    ESTADO.lab.intervenciones = [];
+    ESTADO.lab.diaFloat = 0;
+    pintarSelectorCombinacionesLab();
+    pintarSlidersLab();
+    pintarIntervencionesLab();
+  }
+  ESTADO.lab.simStale = false;
   irAPestana("lab");
   await ejecutarSimulacionLab();
-  if (omitidos > 0) {
-    avisar(`${etiqueta} cargada en Lab 3D (se omitieron ${omitidos} materiales personalizados sin cinética calibrada).`, true);
-  } else {
-    avisar(`${etiqueta} cargada en Lab 3D`, true);
-  }
+  reproducirTimelapseLab({ desdeInicio: true, hastaDia0: true });
+  avisar(`${etiqueta} cargada en Lab 3D`, true);
 }
 
 async function iniciarMezcla() {
@@ -670,6 +1053,7 @@ async function iniciarMezcla() {
   ESTADO.materiales = MATERIALES;
   ESTADO.matPorClave = Object.fromEntries(MATERIALES.map((m) => [m.clave, m]));
   ESTADO.recetaDemo = demo.receta;
+  ESTADO.regionesData = regionesData;
   $("#capacidad").value = demo.capacidad_kg;
   $("#filas").replaceChildren(...demo.disponibles.map(filaMaterial));
   $("#agregar").addEventListener("click", () => $("#filas").append(filaMaterial({ clave: ESTADO.materiales[0].clave, kg: 0, entrante: false })));
@@ -712,140 +1096,134 @@ async function iniciarMezcla() {
     btnMenu.setAttribute("aria-expanded", String(!abierto));
   });
 
-  // Selector Departamento + Combobox Región / Municipio de Bolivia
-  const selDept = $("#uso-departamento");
-  const inpRegion = $("#uso-region");
-  const btnRegMenu = $("#btn-region-menu");
-  const regMenu = $("#region-menu");
-  const porDept = regionesData.por_departamento || {};
-  selDept.replaceChildren(
-    el("option", { value: "" }, "Sin especificar región (rango base MMAyA)"),
-    ...(regionesData.departamentos || []).map((d) => el("option", { value: d }, `${d} (${(porDept[d] || []).length} municipios)`))
-  );
-  const cerrarRegMenu = () => {
-    regMenu.classList.add("oculto");
-    btnRegMenu.setAttribute("aria-expanded", "false");
-  };
-  const poblarRegiones = () => {
-    const dSel = selDept.value;
-    const lista = dSel ? (porDept[dSel] || []) : Object.values(porDept).flat();
-    const filtro = (inpRegion.value || "").trim().toLowerCase();
-    const filtrada = filtro
-      ? lista.filter((m) => m.municipio.toLowerCase().includes(filtro) || m.departamento.toLowerCase().includes(filtro))
-      : lista;
-    regMenu.replaceChildren(
-      ...filtrada.slice(0, 60).map((m) =>
-        el(
-          "li",
-          { role: "option" },
-          el(
-            "button",
-            {
-              type: "button",
-              onclick: () => {
-                selDept.value = m.departamento;
-                inpRegion.value = m.municipio;
-                cerrarRegMenu();
-                calcularPorUso({ avisarUsuario: true, scroll: true });
-              },
-            },
-            dSel ? m.municipio : `${m.municipio} (${m.departamento})`
-          )
-        )
-      )
-    );
-  };
-  poblarRegiones();
-  selDept.addEventListener("change", () => {
-    inpRegion.value = "";
-    poblarRegiones();
-  });
-  inpRegion.addEventListener("input", () => {
-    poblarRegiones();
-    if (regMenu.children.length) {
-      regMenu.classList.remove("oculto");
-      btnRegMenu.setAttribute("aria-expanded", "true");
-    }
-  });
-  btnRegMenu.addEventListener("click", (e) => {
-    e.stopPropagation();
-    poblarRegiones();
-    const abierto = !regMenu.classList.contains("oculto");
-    regMenu.classList.toggle("oculto", abierto);
-    btnRegMenu.setAttribute("aria-expanded", String(!abierto));
+  vincularComboRegion({
+    selDept: $("#uso-departamento"),
+    inpRegion: $("#uso-region"),
+    btnMenu: $("#btn-region-menu"),
+    menuEl: $("#region-menu"),
+    regionesData,
+    textoVacio: "Sin especificar región (rango base MMAyA)",
+    comboAttr: "region",
+    alElegir: () => calcularPorUso({ avisarUsuario: true, scroll: true }),
+    alCambiarDept: () => {
+      if (!ESTADO.lab.regionEditadaManual) sincronizarLabDesdeMezcla({ usarRegionDeMezcla: true });
+    },
   });
 
   document.addEventListener("click", (e) => {
     if (!e.target.closest('[data-combo="uso"]')) cerrarMenu();
-    if (!e.target.closest('[data-combo="region"]')) cerrarRegMenu();
   });
 
   const SIN_RECETA = "No hay una mezcla dentro de los rangos para simular. Primero ajusta tus materiales.";
   $("#btn-opt-a-lab").addEventListener("click", () => {
     const opt = ESTADO.ultimaMezcla?.respuesta?.optimizada;
-    if (opt?.kg && opt.total_kg > 0) enviarMezclaALab(opt.kg, "Mezcla optimizada");
-    else avisar(SIN_RECETA);
+    if (opt?.kg && opt.total_kg > 0) {
+      enviarMezclaALab(opt.kg, `Minka Mezcla optimizada (${fmt(opt.total_kg)} kg)`, { comboId: "opt" });
+    } else avisar(SIN_RECETA);
   });
   $("#btn-uso-a-lab").addEventListener("click", () => {
-    const loteTop = ESTADO.ultimoUso?.planes?.[0]?.lotes?.[0]?.resumen?.kg;
+    const idxP = ESTADO.planUsoActivoIdx || 0;
+    const plan = ESTADO.ultimoUso?.planes?.[idxP];
+    const loteTop = plan?.lotes?.[0]?.resumen?.kg;
     const kgEnviar = loteTop || ESTADO.ultimoUso?.receta_principal?.resumen?.kg;
-    if (kgEnviar) enviarMezclaALab(kgEnviar, ESTADO.ultimoUso.titulo);
-    else avisar(SIN_RECETA);
+    if (kgEnviar) {
+      enviarMezclaALab(kgEnviar, `${ESTADO.ultimoUso.titulo} · Plan ${plan?.id || 1}`, {
+        comboId: `uso-p${idxP}-l0`,
+        planIdx: idxP,
+      });
+    } else avisar(SIN_RECETA);
   });
 
   await calcularMezcla();
-  if (ESTADO.ultimaMezcla?.respuesta?.optimizada?.kg) {
-    ESTADO.materiales.forEach((m) => {
-      ESTADO.lab.kg[m.clave] = Number(ESTADO.ultimaMezcla.respuesta.optimizada.kg[m.clave] || 0);
-    });
-  }
 }
 
 /* ==================== 2. LAB 3D (BIO TWIN) ==================== */
 let labTimer = null;
+let labRegionCtrl = null;
+
+function crearSliderFilaLab(clave, nombre, val, total, kgOriginal, origenTexto) {
+  const pct = (100 * val) / (total || 1);
+  const pctSpan = el("span", { class: "ayuda-inline", id: `lab-pct-${clave}` }, `${fmt(pct, 1)} %`);
+  const maxSlider = Math.max(3000, Math.ceil(Math.max(val, kgOriginal || 0) * 1.2));
+  const rng = el("input", { type: "range", min: "0", max: String(maxSlider), step: "25", value: String(val) });
+  const num = el("input", { type: "number", min: "0", step: "any", value: String(val) });
+
+  const aplicarNuevo = (nuevo) => {
+    const v = Math.max(0, Math.round((Number(nuevo) || 0) * 10) / 10);
+    ESTADO.lab.kg[clave] = v;
+    ESTADO.lab.editadaManual = true;
+    if (v > Number(rng.max)) rng.max = String(Math.ceil(v * 1.2));
+    rng.value = String(v);
+    num.value = String(v);
+    actualizarPorcentajesLab();
+    actualizarTituloActivoLab();
+    $$("#lab-combinaciones-box .combo-chip:not(.plan)").forEach((b) => b.classList.remove("activa"));
+    if (labTimer) clearTimeout(labTimer);
+    labTimer = setTimeout(() => {
+      ESTADO.lab.modo = "simulacion";
+      $("#lab-modo").value = "simulacion";
+      ejecutarSimulacionLab();
+    }, 200);
+  };
+
+  const paso = () => (Number(ESTADO.lab.kg[clave] || 0) >= 200 ? 50 : 10);
+  const btnMenos = el("button", { type: "button", class: "btn-paso", title: "Disminuir kg", onclick: () => aplicarNuevo(Math.max(0, (Number(ESTADO.lab.kg[clave]) || 0) - paso())) }, "−");
+  const btnMas = el("button", { type: "button", class: "btn-paso", title: "Aumentar kg", onclick: () => aplicarNuevo((Number(ESTADO.lab.kg[clave]) || 0) + paso()) }, "+");
+
+  rng.addEventListener("input", () => aplicarNuevo(rng.value));
+  num.addEventListener("input", () => aplicarNuevo(num.value));
+
+  const subTxt =
+    kgOriginal != null
+      ? `Original en Mezcla: ${fmt(kgOriginal)} kg${origenTexto ? ` · ${origenTexto}` : ""}`
+      : origenTexto || "Material adicional del catálogo";
+
+  return el(
+    "div",
+    { class: "slider-item" },
+    el("div", { class: "slider-cab" }, el("span", {}, nombre), pctSpan),
+    el("div", { class: "slider-sub" }, subTxt),
+    el("div", { class: "slider-ctrl" }, rng, btnMenos, num, btnMas)
+  );
+}
 
 function pintarSlidersLab() {
   const wrap = $("#lab-materiales-lista");
   const total = Object.values(ESTADO.lab.kg).reduce((a, b) => a + (Number(b) || 0), 0) || 1;
-  wrap.replaceChildren(
-    ...ESTADO.materiales.map((m) => {
-      const val = Number(ESTADO.lab.kg[m.clave] || 0);
-      const pct = (100 * val) / total;
-      const pctSpan = el("span", { class: "ayuda-inline", id: `lab-pct-${m.clave}` }, `${fmt(pct, 1)} %`);
-      const rng = el("input", { type: "range", min: "0", max: String(Math.max(3000, Math.ceil(val))), step: "25", value: String(val) });
-      const num = el("input", { type: "number", min: "0", step: "any", value: String(val) });
+  const stockOrigMap = Object.fromEntries((ESTADO.lab.stockOriginal || []).map((d) => [d.clave, d]));
 
-      const actualizar = (nuevo) => {
-        const v = Math.max(0, Number(nuevo) || 0);
-        ESTADO.lab.kg[m.clave] = v;
-        if (v > Number(rng.max)) rng.max = String(Math.ceil(v));
-        rng.value = String(v);
-        num.value = String(v);
-        actualizarPorcentajesLab();
-        if (labTimer) clearTimeout(labTimer);
-        labTimer = setTimeout(() => {
-          ESTADO.lab.modo = "simulacion";
-          $("#lab-modo").value = "simulacion";
-          ejecutarSimulacionLab();
-        }, 200);
-      };
-      rng.addEventListener("input", () => actualizar(rng.value));
-      num.addEventListener("input", () => actualizar(num.value));
-      return el(
-        "div",
-        { class: "slider-item" },
-        el("div", { class: "slider-cab" }, el("span", {}, m.nombre), pctSpan),
-        el("div", { class: "slider-ctrl" }, rng, num)
-      );
+  const clavesOrdenadas = [];
+  const vistas = new Set();
+  const pushClave = (c) => {
+    if (!c || vistas.has(c)) return;
+    vistas.add(c);
+    clavesOrdenadas.push(c);
+  };
+  Object.keys(ESTADO.lab.kg)
+    .filter((c) => Number(ESTADO.lab.kg[c]) > 0)
+    .forEach(pushClave);
+  (ESTADO.lab.stockOriginal || []).forEach((d) => pushClave(d.clave));
+  Object.keys(ESTADO.lab.personalizados || {}).forEach(pushClave);
+  ESTADO.materiales.forEach((m) => pushClave(m.clave));
+
+  wrap.replaceChildren(
+    ...clavesOrdenadas.map((clave) => {
+      const val = Number(ESTADO.lab.kg[clave] || 0);
+      const orig = stockOrigMap[clave];
+      const cust = ESTADO.lab.personalizados?.[clave];
+      const nombre = nombreMaterialLab(clave);
+      const origen = cust ? (cust.origen || "personalizado") : null;
+      return crearSliderFilaLab(clave, nombre, val, total, orig ? orig.kg : null, origen);
     })
   );
 }
 
 function actualizarPorcentajesLab() {
   const total = Object.values(ESTADO.lab.kg).reduce((a, b) => a + (Number(b) || 0), 0) || 1;
-  ESTADO.materiales.forEach((m) => {
-    const s = $(`#lab-pct-${m.clave}`);
-    if (s) s.textContent = `${fmt((100 * (ESTADO.lab.kg[m.clave] || 0)) / total, 1)} %`;
+  const claves = new Set([...ESTADO.materiales.map((m) => m.clave), ...Object.keys(ESTADO.lab.kg)]);
+  claves.forEach((clave) => {
+    const s = $(`#lab-pct-${clave}`);
+    if (s) s.textContent = `${fmt((100 * (ESTADO.lab.kg[clave] || 0)) / total, 1)} %`;
   });
 }
 
@@ -885,6 +1263,11 @@ async function ejecutarSimulacionLab() {
       suma += val;
     }
   }
+  const persLista = Object.values(ESTADO.lab.personalizados || {}).filter((p) => (kgLimpio[p.clave] || 0) > 0);
+  const deptLab = ($("#lab-departamento")?.value || "").trim() || null;
+  const regLab = ($("#lab-region")?.value || "").trim() || null;
+  actualizarBotonSyncRegionLab();
+
   if (suma <= 0) {
     ESTADO.lab.sim = null;
     ESTADO.lab.balance = null;
@@ -895,17 +1278,25 @@ async function ejecutarSimulacionLab() {
 
   try {
     const [bal, sim] = await Promise.all([
-      api("/api/mezcla/balance", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kg: kgLimpio }) }),
+      api("/api/mezcla/balance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kg: kgLimpio, personalizados: persLista }),
+      }),
       api("/api/lab/simular", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           kg: kgLimpio,
+          personalizados: persLista,
           dias: 56,
+          auto_duracion: true,
           clima: $("#lab-clima").value,
           aireacion: $("#lab-aireacion").value,
           protegida_lluvia: $("#lab-protegida").checked,
           intervenciones: ESTADO.lab.intervenciones,
+          departamento: deptLab,
+          region: regLab,
         }),
       }),
     ]);
@@ -918,6 +1309,45 @@ async function ejecutarSimulacionLab() {
         el("span", { class: `estado ${bal.cumple ? "ok" : "no"}` }, bal.cumple ? "En rango" : "Alerta")
       )
     );
+    const estBox = $("#lab-tiempo-estimado");
+    if (estBox) {
+      const ed = sim.estimacion_duracion || {};
+      estBox.classList.remove("oculto");
+      if (ed.dia_listo_estimado != null) {
+        estBox.className = "lab-tiempo-box";
+        const rTxt = Array.isArray(ed.rango_dias) ? ` (ventana ${ed.rango_dias[0]}–${ed.rango_dias[1]} días)` : "";
+        estBox.replaceChildren(
+          el("strong", {}, `⏱ Compostaje listo estimado: ~${ed.dia_listo_estimado} días${rTxt}`),
+          el("span", { style: "color:var(--suave)" }, `· Simulado hasta Día ${ed.dias_simulados}. ${ed.motivo || ""}`)
+        );
+      } else {
+        estBox.className = "lab-tiempo-box alerta";
+        estBox.replaceChildren(
+          el("strong", {}, `⚠ Sin maduración estable en ${ed.dias_simulados || 56} días`),
+          el("span", {}, `· ${ed.motivo || "Revisa humedad, C/N o agrega volteos/seco."}`)
+        );
+      }
+    }
+    const infoBox = $("#lab-region-info");
+    if (infoBox) {
+      const ctx = sim.contexto_regional;
+      if (ctx) {
+        const c = ctx.clima || {};
+        infoBox.classList.remove("oculto");
+        infoBox.replaceChildren(
+          el("strong", {}, `Clima NASA POWER · ${ctx.municipio}, ${ctx.departamento}: `),
+          `T media ${fmt(c.t2m_c, 1)} °C · HR ${fmt(c.rh2m_pct, 1)} % · Lluvia ${fmt(c.precip_anual_mm, 0)} mm/año `,
+          c.url_fuente ? el("a", { href: c.url_fuente, target: "_blank", rel: "noopener" }, "Ver fuente") : null
+        );
+      } else {
+        infoBox.classList.remove("oculto");
+        infoBox.replaceChildren(
+          el("strong", {}, "Clima base NASA POWER · Santa Cruz de la Sierra: "),
+          "Serie diaria real 2025 (23,9 °C media anual · 71,2 % HR). Puedes elegir otro departamento o región arriba."
+        );
+      }
+    }
+    actualizarTituloActivoLab();
     pintarResultadoFinalLab();
     dibujarLab();
   } catch (e) {
@@ -928,6 +1358,13 @@ async function ejecutarSimulacionLab() {
 function pintarResultadoFinalLab() {
   const rf = ESTADO.lab.sim?.resultado_final;
   if (!rf) return;
+  const ed = ESTADO.lab.sim?.estimacion_duracion;
+  const titFinal = $("#lab-final-titulo");
+  if (titFinal) {
+    titFinal.textContent = ed?.dia_listo_estimado
+      ? `Resultado final (Listo ~Día ${ed.dia_listo_estimado} · fin Día ${ed.dias_simulados})`
+      : `Resultado final (Día ${ed?.dias_simulados || 56})`;
+  }
   const bueno = rf.estado_final === "compost_estabilizado_estimado";
   const badge = $("#lab-final-badge");
   badge.className = `estado ${bueno ? "ok" : "no"}`;
@@ -993,9 +1430,13 @@ function dibujarLab() {
   const modoChip = $("#lab-modo-chip");
   const notaEl = $("#lab-nota-origen");
   if (ESTADO.lab.modo === "simulacion") {
+    const reg = ESTADO.lab.sim?.contexto_regional;
+    const diasSim = ESTADO.lab.sim?.estimacion_duracion?.dias_simulados || (serie?.frames?.length ? serie.frames.length - 1 : 56);
     modoChip.className = "estado ok";
-    modoChip.textContent = "Simulación física calibrada (6 capas · 56 días)";
-    notaEl.textContent = "Motor KMSWC + balance energético/C-N + clima NASA POWER";
+    modoChip.textContent = `Simulación física calibrada (6 capas · ${diasSim} días)`;
+    notaEl.textContent = reg
+      ? `Motor KMSWC + balance C/N · Clima NASA POWER (${reg.municipio}, ${reg.departamento})`
+      : "Motor KMSWC + balance energético/C-N + clima NASA POWER (Santa Cruz)";
   } else {
     modoChip.className = "estado ok";
     modoChip.textContent = `Experimento real observado · LCMS-2024 (${ESTADO.lab.modo})`;
@@ -1003,6 +1444,7 @@ function dibujarLab() {
   }
 
   const slider = $("#lab-slider-dia");
+  const sliderLbl = $("#lab-slider-etiqueta");
   if (!serie || !serie.frames.length) {
     window.MinkaLabVisual.render3D($("#lab-3d-canvas"), null, ESTADO.lab.cam, 56, 0);
     window.MinkaLabVisual.renderChart($("#lab-chart-canvas"), null, 0);
@@ -1010,10 +1452,12 @@ function dibujarLab() {
   }
 
   const maxIdx = serie.frames.length - 1;
+  slider.min = "-6";
   slider.max = String(maxIdx);
-  const clamped = Math.max(0, Math.min(maxIdx, ESTADO.lab.diaFloat));
-  const idx = Math.round(clamped);
-  slider.value = String(idx);
+  const rawDia = Math.max(-6, Math.min(maxIdx, ESTADO.lab.diaFloat));
+  slider.value = String(rawDia);
+  const fillFrac = rawDia < 0 ? Math.max(0.02, (rawDia + 6) / 6) : 1.0;
+  const idx = Math.max(0, Math.min(maxIdx, Math.round(rawDia)));
   const f = serie.frames[idx];
 
   const faseTxt = {
@@ -1024,8 +1468,16 @@ function dibujarLab() {
     detenida_fria: "Detenida / fría",
     hipoxica_anaerobica: "Hipóxica / anaeróbica",
   };
-  $("#lab-kpi-dia").textContent = `Día ${f.dia}`;
-  $("#lab-kpi-fase").textContent = faseTxt[f.fase] || f.fase;
+  const pctCompost = Math.round(f.progreso_compost_pct ?? (maxIdx > 0 ? (idx / maxIdx) * 100 : 0));
+  if (rawDia < 0) {
+    $("#lab-kpi-dia").textContent = "Cargando";
+    $("#lab-kpi-fase").textContent = `Ingresando mezcla (${Math.round(fillFrac * 100)} %)`;
+    if (sliderLbl) sliderLbl.textContent = "Ingresando a caja...";
+  } else {
+    $("#lab-kpi-dia").textContent = `Día ${f.dia}`;
+    $("#lab-kpi-fase").textContent = faseTxt[f.fase] || f.fase;
+    if (sliderLbl) sliderLbl.textContent = `Día ${f.dia}/${maxIdx} · ${pctCompost} % composta`;
+  }
   $("#lab-kpi-temp").textContent = `${fmt(f.temp_c, 1)} °C`;
   $("#lab-kpi-amb").textContent = `Amb: ${fmt(f.temp_ambiente_c, 1)} °C`;
   $("#lab-kpi-hum-o2").textContent = `${fmt(f.humedad_pct, 1)} % · O₂ ${fmt(f.oxigeno_pct, 1)} %`;
@@ -1038,15 +1490,24 @@ function dibujarLab() {
     f,
     ESTADO.lab.cam,
     maxIdx,
-    ESTADO.lab.balance?.total_kg || 2000
+    ESTADO.lab.balance?.total_kg || 2000,
+    {
+      mixKg: ESTADO.lab.kg,
+      personalizados: ESTADO.lab.personalizados,
+      fillFrac,
+      diaListoEst: ESTADO.lab.sim?.estimacion_duracion?.dia_listo_estimado,
+      estadoFinal: ESTADO.lab.sim?.resultado_final?.estado_final,
+      intervenciones: ESTADO.lab.intervenciones,
+    }
   );
-  window.MinkaLabVisual.renderChart($("#lab-chart-canvas"), serie, clamped);
+  window.MinkaLabVisual.renderChart($("#lab-chart-canvas"), serie, Math.max(0, rawDia));
 }
 
 function detenerTimelapse() {
   ESTADO.lab.playing = false;
+  ESTADO.lab.stopAtZero = false;
   ESTADO.lab.lastTs = 0;
-  $("#btn-lab-play").textContent = "Reproducir";
+  $("#btn-lab-play").textContent = "▶ Reproducir";
 }
 
 function pasoTimelapse(ts) {
@@ -1055,9 +1516,15 @@ function pasoTimelapse(ts) {
   if (!serie || serie.frames.length <= 1) return detenerTimelapse();
   const maxIdx = serie.frames.length - 1;
   if (!ESTADO.lab.lastTs) ESTADO.lab.lastTs = ts;
-  const dt = Math.min(0.1, (ts - ESTADO.lab.lastTs) / 1000);
+  const dt = Math.min(0.08, (ts - ESTADO.lab.lastTs) / 1000);
   ESTADO.lab.lastTs = ts;
-  ESTADO.lab.diaFloat += dt * ESTADO.lab.speed;
+  const vel = ESTADO.lab.diaFloat < 0 ? 4.8 : (ESTADO.lab.speed || 10);
+  ESTADO.lab.diaFloat += dt * vel;
+  if (ESTADO.lab.stopAtZero && ESTADO.lab.diaFloat >= 0) {
+    ESTADO.lab.diaFloat = 0;
+    dibujarLab();
+    return detenerTimelapse();
+  }
   if (ESTADO.lab.diaFloat >= maxIdx) {
     ESTADO.lab.diaFloat = maxIdx;
     detenerTimelapse();
@@ -1066,8 +1533,55 @@ function pasoTimelapse(ts) {
   if (ESTADO.lab.playing) requestAnimationFrame(pasoTimelapse);
 }
 
+function reproducirTimelapseLab({ desdeInicio = false, hastaDia0 = false } = {}) {
+  const serie = serieActivaLab();
+  if (!serie || serie.frames.length <= 1) return;
+  if (desdeInicio || ESTADO.lab.diaFloat >= serie.frames.length - 1) {
+    ESTADO.lab.diaFloat = -6;
+  }
+  ESTADO.lab.stopAtZero = Boolean(hastaDia0);
+  ESTADO.lab.playing = true;
+  ESTADO.lab.lastTs = 0;
+  $("#btn-lab-play").textContent = "Pausar";
+  requestAnimationFrame(pasoTimelapse);
+}
+
 async function iniciarLab() {
-  pintarSlidersLab();
+  if (ESTADO.regionesData) {
+    labRegionCtrl = vincularComboRegion({
+      selDept: $("#lab-departamento"),
+      inpRegion: $("#lab-region"),
+      btnMenu: $("#btn-lab-region-menu"),
+      menuEl: $("#lab-region-menu"),
+      regionesData: ESTADO.regionesData,
+      textoVacio: "Santa Cruz (estación NASA POWER diaria)",
+      comboAttr: "lab-region",
+      alElegir: () => {
+        ESTADO.lab.regionEditadaManual = true;
+        actualizarBotonSyncRegionLab();
+        ejecutarSimulacionLab();
+      },
+      alCambiarDept: () => {
+        ESTADO.lab.regionEditadaManual = true;
+        actualizarBotonSyncRegionLab();
+        ejecutarSimulacionLab();
+      },
+    });
+  }
+  $("#lab-region")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      ESTADO.lab.regionEditadaManual = true;
+      $("#lab-region-menu")?.classList.add("oculto");
+      ejecutarSimulacionLab();
+    }
+  });
+  $("#btn-lab-region-mezcla")?.addEventListener("click", () => {
+    aplicarRegionDeMezclaALab();
+    ejecutarSimulacionLab();
+  });
+
+  sincronizarLabDesdeMezcla({ usarRegionDeMezcla: true, forzarKg: true });
   pintarIntervencionesLab();
 
   const [refs, cal] = await Promise.all([api("/api/lab/referencias"), api("/api/lab/calibracion")]);
@@ -1104,17 +1618,26 @@ async function iniciarLab() {
         ESTADO.lab.kg = { cascarilla_arroz: 1700, verduras: 300 };
         $("#lab-aireacion").value = "normal";
       }
+      ESTADO.lab.comboActivaId = `preset-${p}`;
+      ESTADO.lab.etiquetaMezcla = b.textContent;
+      ESTADO.lab.editadaManual = false;
       ESTADO.lab.diaFloat = 0;
+      pintarSelectorCombinacionesLab();
       pintarSlidersLab();
       ejecutarSimulacionLab();
     })
   );
 
   $("#btn-lab-demo").addEventListener("click", () => {
-    const kg = ESTADO.ultimaMezcla?.respuesta?.optimizada?.kg || { verduras: 2538, cascarilla_arroz: 1775, hojas_secas: 1000, residuo_tomate: 800 };
-    enviarMezclaALab(kg, "Mezcla óptima");
+    ESTADO.lab.editadaManual = false;
+    ESTADO.lab.regionEditadaManual = false;
+    sincronizarLabDesdeMezcla({ usarRegionDeMezcla: true, comboId: "opt", forzarKg: true });
+    ejecutarSimulacionLab();
   });
-  $("#lab-clima").addEventListener("change", ejecutarSimulacionLab);
+  $("#lab-clima").addEventListener("change", () => {
+    ESTADO.lab.climaEditadoManual = true;
+    ejecutarSimulacionLab();
+  });
   $("#lab-aireacion").addEventListener("change", ejecutarSimulacionLab);
   $("#lab-protegida").addEventListener("change", ejecutarSimulacionLab);
   $("#lab-modo").addEventListener("change", (e) => {
@@ -1141,19 +1664,11 @@ async function iniciarLab() {
   });
 
   $("#btn-lab-play").addEventListener("click", () => {
-    const serie = serieActivaLab();
-    if (!serie || serie.frames.length <= 1) return;
     if (ESTADO.lab.playing) return detenerTimelapse();
-    if (ESTADO.lab.diaFloat >= serie.frames.length - 1) ESTADO.lab.diaFloat = 0;
-    ESTADO.lab.playing = true;
-    ESTADO.lab.lastTs = 0;
-    $("#btn-lab-play").textContent = "Pausar";
-    requestAnimationFrame(pasoTimelapse);
+    reproducirTimelapseLab({ desdeInicio: ESTADO.lab.diaFloat === 0 || ESTADO.lab.diaFloat >= ((serieActivaLab()?.frames?.length || 1) - 1) });
   });
   $("#btn-lab-dia0").addEventListener("click", () => {
-    detenerTimelapse();
-    ESTADO.lab.diaFloat = 0;
-    dibujarLab();
+    reproducirTimelapseLab({ desdeInicio: true, hastaDia0: true });
   });
   $("#lab-slider-dia").addEventListener("input", (e) => {
     detenerTimelapse();
@@ -1162,7 +1677,7 @@ async function iniciarLab() {
   });
   $$(".vel-btn").forEach((b) =>
     b.addEventListener("click", () => {
-      ESTADO.lab.speed = Number(b.dataset.vel) || 28;
+      ESTADO.lab.speed = Number(b.dataset.vel) || 10;
       $$(".vel-btn").forEach((x) => x.classList.toggle("activa", x === b));
     })
   );
