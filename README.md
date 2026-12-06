@@ -111,6 +111,8 @@ La web integra siete pestañas. El núcleo: **Territorio** (mapa de los 49 botad
 
 Visión necesita PyTorch y open_clip, que pesan ~1 GB, y por eso van aparte: `pip install -r requirements-vision.txt`. Sin ellos la web funciona igual y el botón de la foto avisa que Visión no está instalada.
 
+**En un servidor** (AWS EC2 u otro Linux): `sudo bash deploy/instalar.sh` deja Minka con HTTPS, Visión incluida y los contornos de referencia en solo lectura. Pasos, requisitos y cómo actualizar en [docs/despliegue.md](docs/despliegue.md).
+
 ```bash
 # Scripts reproducibles de descarga y preparación para Lab, Doctor y Agricultura
 python scripts/descargar_recursos_compost.py

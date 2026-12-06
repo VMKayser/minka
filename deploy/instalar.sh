@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Instala Minka en un servidor Linux con HTTPS automático (Caddy + Let's Encrypt).
-# Probado con Ubuntu 24.04 y Amazon Linux 2023. Necesita Python 3.11 o más nuevo.
+# Para Ubuntu 24.04 o Amazon Linux 2023. Necesita Python 3.11 o más nuevo.
 #
 # Uso, en el servidor:
 #   git clone https://github.com/VMKayser/minka.git && cd minka
