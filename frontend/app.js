@@ -586,7 +586,8 @@ async function calcularPorUso(evOrOpts = {}) {
         el("p", { style: "margin:0 0 .25rem" }, el("b", {}, "Objetivo de pila aplicado: "), `C/N ${fmtLim(rObj.cn_min)}–${fmtLim(rObj.cn_max)} · Humedad ${fmtLim(rObj.humedad_min)}–${fmtLim(rObj.humedad_max)} %`),
         el("p", { style: "margin:0;color:var(--suave)" }, res.dosis_referencia)
       ),
-      pintarCajaRegional(res.contexto_regional),
+      // replaceChildren escribe un null como el texto "null": las piezas opcionales se filtran.
+      ...[pintarCajaRegional(res.contexto_regional)].filter(Boolean),
       planesContenedor,
       // Sin receta posible no hay paso a paso ni plan de control: el diagnóstico de arriba dice qué falta.
       ...(!res.paso_a_paso.length ? [] : [
@@ -610,7 +611,7 @@ async function calcularPorUso(evOrOpts = {}) {
         )
       ),
       ]),
-      fuentesUso
+      ...[fuentesUso].filter(Boolean)
     );
     if (notificar) {
       const topPct = res.planes?.[0]?.aprovechamiento_total_pct;
