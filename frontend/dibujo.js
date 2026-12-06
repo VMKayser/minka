@@ -595,8 +595,14 @@ function bloquePrioridades({ compacto = false } = {}) {
               el("span", {}, `${s.municipio}`),
               el(
                 "span",
-                { class: s.listo ? "chip ok" : "chip" },
-                s.tiene_equipo ? `${fmt(s.area_equipo_ha, 1)} ha ✓` : s.tiene_osm ? "OSM ✓" : `Tipo ${s.tipo}`,
+                { class: s.evaluable ? "chip ok" : s.listo ? "chip dudosa" : "chip" },
+                s.tiene_equipo
+                  ? s.evaluable
+                    ? `${fmt(s.area_equipo_ha, 1)} ha ✓`
+                    : `${fmt(s.area_equipo_ha, 2)} ha · muy chico para evaluar`
+                  : s.tiene_osm
+                    ? "OSM ✓"
+                    : `Tipo ${s.tipo}`,
               ),
             ),
           ),

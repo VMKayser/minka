@@ -82,6 +82,20 @@ def test_prioridades_excluye_dudosas_y_ordena_tipo_a_primero():
     assert [s["tipo"] for s in d["sitios"][:4]] == ["A", "A", "A", "A"]
 
 
+def test_contorno_menor_de_medio_ha_no_cuenta_como_referencia_evaluable():
+    def fila(d):
+        return next(s for s in d["sitios"] if s["sitio_id"] == SITIO.id)
+
+    assert guardar(cuadrado(50)).status_code == 200  # 0,25 ha: menos que el mínimo de la evaluación
+    chico = cliente.get("/api/territorio/equipo/prioridades").json()
+    assert fila(chico)["listo"] and fila(chico)["evaluable"] == fila(chico)["tiene_osm"]
+    assert guardar(cuadrado(100)).status_code == 200  # 1 ha
+    grande = cliente.get("/api/territorio/equipo/prioridades").json()
+    assert fila(grande)["evaluable"]
+    assert grande["total_listos"] == chico["total_listos"] + (0 if fila(chico)["tiene_osm"] else 1)
+    assert cliente.delete(f"/api/territorio/equipo/{SITIO.id}").status_code == 200
+
+
 def test_vista_swir_y_serie_espectral_con_compuesto_sintetico(tmp_path, monkeypatch):
     monkeypatch.setattr(dibujo, "S2", tmp_path)
     carpeta = tmp_path / SITIO.id
