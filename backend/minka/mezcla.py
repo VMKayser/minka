@@ -321,6 +321,16 @@ def cumple_rangos(cn: float | None, humedad: float | None, r: Rangos, tol: float
     )
 
 
+def fmt_es(valor: float, decimales: int = 0) -> str:
+    """Número como se lee en Bolivia: punto de miles y coma decimal (1.234,5)."""
+    return f"{valor:,.{decimales}f}".replace(",", "_").replace(".", ",").replace("_", ".")
+
+
+def _lim(valor: float) -> str:
+    """Límite de un rango: sin decimales si es entero (20), con uno si no (22,5)."""
+    return fmt_es(valor, 0 if float(valor).is_integer() else 1)
+
+
 _EXPLICACION = {
     "cn_min": "Falta carbono: sumar material seco rico en carbono (cascarilla, hojas, poda).",
     "cn_max": "Falta nitrógeno: sumar material rico en N (residuo de tomate, pasto).",
@@ -333,8 +343,12 @@ _EXPLICACION = {
 def _resultado(disponibles: list[Disponible], kg: np.ndarray, r: Rangos) -> Resultado:
     mezcla = [(d.material, float(x)) for d, x in zip(disponibles, kg, strict=True) if x > 1e-6]
     cn, humedad = propiedades(mezcla)
+    por_clave: dict[str, float] = {}
+    for d, x in zip(disponibles, kg, strict=True):
+        por_clave[d.material.clave] = por_clave.get(d.material.clave, 0.0) + float(x)
     return Resultado(
-        kg={d.material.clave: round(float(x), 1) for d, x in zip(disponibles, kg, strict=True)},
+        # + 0.0 evita "-0.0" en la respuesta cuando el optimizador devuelve un cero negativo
+        kg={clave: round(v, 1) + 0.0 for clave, v in por_clave.items()},
         aceptado_kg=float(sum(x for d, x in zip(disponibles, kg, strict=True) if d.entrante)),
         total_kg=float(kg.sum()),
         cn=cn,
@@ -381,7 +395,12 @@ def optimizar(
     for d, x, precio in zip(disponibles, sol.x, sol.upper.marginals, strict=True):
         if not d.entrante and abs(precio) > 1e-9 and x >= d.kg - 1e-6:
             res.limitantes.append(f"Se acabó el stock de {d.material.nombre.lower()}.")
-    if res.aceptado_kg >= sum(d.kg for d in disponibles if d.entrante) - 1e-6:
+    entrante_kg = sum(d.kg for d in disponibles if d.entrante)
+    if entrante_kg <= 1e-6:
+        res.limitantes = [
+            "Ningún material está marcado como entrante: marca el residuo que quieres aceptar hoy."
+        ]
+    elif res.aceptado_kg >= entrante_kg - 1e-6:
         res.limitantes = ["Se aceptó todo el residuo entrante."]
     return res
 
@@ -397,7 +416,9 @@ def receta_fija(
     Si la receta no cumple los rangos con los materiales del día, `cumple` es False y
     lo aceptado no cuenta como aprovechamiento correcto.
     """
-    stock = {d.material.clave: d.kg for d in disponibles}
+    stock: dict[str, float] = {}
+    for d in disponibles:
+        stock[d.material.clave] = stock.get(d.material.clave, 0.0) + d.kg
     escala = capacidad_kg / sum(proporciones.values())
     for clave, p in proporciones.items():
         escala = min(escala, stock.get(clave, 0) / p)
@@ -471,19 +492,26 @@ def resumen_mezcla(
 
     alertas: list[str] = []
     if cn is not None and cn < rangos.cn_min - 1e-6:
-        alertas.append(f"C/N bajo ({cn:.1f} < {rangos.cn_min:.0f}): exceso de nitrógeno; riesgo de amoníaco.")
+        alertas.append(
+            f"C/N bajo ({fmt_es(cn, 1)} < {_lim(rangos.cn_min)}): exceso de nitrógeno; riesgo de amoníaco."
+        )
     if cn is not None and cn > rangos.cn_max + 1e-6:
         alertas.append(
-            f"C/N alto ({cn:.1f} > {rangos.cn_max:.0f}): falta nitrógeno; descomposición más lenta."
+            f"C/N alto ({fmt_es(cn, 1)} > {_lim(rangos.cn_max)}): falta nitrógeno; descomposición más lenta."
         )
     if humedad_pct > rangos.humedad_max + 1e-6:
         alertas.append(
-            f"Exceso de humedad ({humedad_pct:.1f} % > {rangos.humedad_max:.0f} %): riesgo anaeróbico."
+            f"Exceso de humedad ({fmt_es(humedad_pct, 1)} % > {_lim(rangos.humedad_max)} %): "
+            "riesgo anaeróbico."
         )
     if humedad_pct < rangos.humedad_min - 1e-6:
-        alertas.append(f"Mezcla seca ({humedad_pct:.1f} % < {rangos.humedad_min:.0f} %): actividad lenta.")
+        alertas.append(
+            f"Mezcla seca ({fmt_es(humedad_pct, 1)} % < {_lim(rangos.humedad_min)} %): actividad lenta."
+        )
     if frac_est_pct < 15.0:
-        alertas.append(f"Bajo estructurante seco ({frac_est_pct:.1f} %): riesgo de compactación y bajo O₂.")
+        alertas.append(
+            f"Bajo estructurante seco ({fmt_es(frac_est_pct, 1)} %): riesgo de compactación y bajo O₂."
+        )
     if any(m.categoria == "estiercol" for m, _ in pares):
         alertas.append(
             "Incluye estiércol: asegurar fase termófila (≥55 °C) y control sanitario previo al uso."
@@ -612,10 +640,12 @@ def _pasos_y_control(
     kg = resumen["kg"]
     pcts = resumen["porcentajes"]
     detalle_ingredientes = ", ".join(
-        f"{cat[k].nombre}: {v:,.0f} kg ({pcts[k]:.1f}%)" for k, v in kg.items() if v > 0 and k in cat
+        f"{cat[k].nombre}: {fmt_es(v)} kg ({fmt_es(pcts[k], 1)} %)"
+        for k, v in kg.items()
+        if v > 0 and k in cat
     )
-    hum_txt = f"{resumen['humedad_pct']:.1f} %" if resumen["humedad_pct"] is not None else "—"
-    cn_txt = f"{resumen['cn']:.1f}" if resumen["cn"] is not None else "—"
+    hum_txt = f"{fmt_es(resumen['humedad_pct'], 1)} %" if resumen["humedad_pct"] is not None else "—"
+    cn_txt = fmt_es(resumen["cn"], 1) if resumen["cn"] is not None else "—"
     pasos = [
         (
             "Recepción y triaje (MMAyA, p. 20): extender el residuo entrante en playa de descarga y "
@@ -984,37 +1014,43 @@ def _es_distinta(x: np.ndarray, previas: list[np.ndarray]) -> bool:
     return True
 
 
-def _diagnosticar_infactibilidad(activos: list[Disponible], rangos: Rangos) -> list[str]:
+def _diagnosticar_infactibilidad(
+    activos: list[Disponible], rangos: Rangos, *, sobrante: bool = False
+) -> list[str]:
+    """Por qué no hay receta. Con `sobrante`, habla de lo que queda al final de un plan, no del inventario."""
     if not activos:
         return ["Agrega al menos un material mayor que cero en tu inventario."]
     cns = [d.material.cn for d in activos if d.material.n_pct > 0]
     hums = [d.material.humedad_pct for d in activos]
     msgs: list[str] = []
     if max(hums) < rangos.humedad_min:
+        sujeto = "Lo que sobra está muy seco" if sobrante else "Todos tus materiales están muy secos"
         msgs.append(
-            f"Todos tus materiales están muy secos (máx. {max(hums):.0f} % < {rangos.humedad_min:.0f} %): "
+            f"{sujeto} (máx. {fmt_es(max(hums))} % < {_lim(rangos.humedad_min)} %): "
             "agregar residuos frescos (verduras, fruta) o agua."
         )
     elif min(hums) > rangos.humedad_max:
+        sujeto = "Lo que sobra está demasiado húmedo" if sobrante else "Materiales demasiado húmedos"
         msgs.append(
-            f"Materiales demasiado húmedos (mín. {min(hums):.0f} % > {rangos.humedad_max:.0f} %): "
+            f"{sujeto} (mín. {fmt_es(min(hums))} % > {_lim(rangos.humedad_max)} %): "
             "agregar material seco estructurante (cascarilla de arroz, hojas secas, poda o aserrín)."
         )
     if cns and max(cns) < rangos.cn_min:
         msgs.append(
-            f"Falta carbono (C/N máximo disponible {max(cns):.1f} < {rangos.cn_min:.0f}): "
+            f"Falta carbono (C/N máximo disponible {fmt_es(max(cns), 1)} < {_lim(rangos.cn_min)}): "
             "agregar hojas secas, paja, poda de arbustos, cascarilla o aserrín."
         )
     elif cns and min(cns) > rangos.cn_max:
         msgs.append(
-            f"Falta nitrógeno (C/N mínimo disponible {min(cns):.1f} > {rangos.cn_max:.0f}): "
+            f"Falta nitrógeno (C/N mínimo disponible {fmt_es(min(cns), 1)} > {_lim(rangos.cn_max)}): "
             "agregar tomate, pasto verde, verduras, gallinaza o bosta de vaca/caballo."
         )
     if not msgs:
+        stocks = "lo que sobra" if sobrante else "los stocks actuales"
         msgs.append(
-            "La proporción entre agua, carbono y nitrógeno de los stocks actuales no permite caer "
-            f"simultáneamente en C/N {rangos.cn_min:.0f}–{rangos.cn_max:.0f} y humedad "
-            f"{rangos.humedad_min:.0f}–{rangos.humedad_max:.0f} %; suma estructurante seco o aporte de N."
+            f"La proporción entre agua, carbono y nitrógeno de {stocks} no permite caer "
+            f"simultáneamente en C/N {_lim(rangos.cn_min)}–{_lim(rangos.cn_max)} y humedad "
+            f"{_lim(rangos.humedad_min)}–{_lim(rangos.humedad_max)} %; suma estructurante seco o aporte de N."
         )
     return msgs
 
@@ -1144,7 +1180,7 @@ def _simular_secuencia(
         Disponible(d.material, restante[i], d.entrante) for i, d in enumerate(activos) if restante[i] >= 0.4
     ]
     nota_sobrante = (
-        _diagnosticar_infactibilidad(rem_activos, rangos)[0]
+        _diagnosticar_infactibilidad(rem_activos, rangos, sobrante=True)[0]
         if rem_activos
         else "Todo el material ingresado fue aprovechado dentro de los rangos objetivo."
     )
@@ -1350,6 +1386,7 @@ def generar_combinaciones(
     if not activos:
         return {
             "recetas": [],
+            "planes": [],
             "total_disponible_kg": 0.0,
             "capacidad_kg": float(capacidad_kg),
             "diagnostico": _diagnosticar_infactibilidad(activos, rangos),
@@ -1576,13 +1613,12 @@ def recomendar_para_uso(
 
     catalogo = {d.material.clave: d.material for d in activos}
     principal = combo["recetas"][0] if combo["recetas"] else None
-    resumen_base = (
-        principal["resumen"]
+    # Sin receta dentro de los rangos no hay pila que armar: antes se describía el inventario crudo
+    # como "fórmula optimizada". El diagnóstico dice qué material falta.
+    pasos, plan_control = (
+        _pasos_y_control(clave_uso, principal["resumen"], perfil["notas_especificas"], catalogo=catalogo)
         if principal
-        else resumen_mezcla({d.material.clave: d.kg for d in activos}, rangos_aplicados, catalogo=catalogo)
-    )
-    pasos, plan_control = _pasos_y_control(
-        clave_uso, resumen_base, perfil["notas_especificas"], catalogo=catalogo
+        else ([], [])
     )
     return {
         "uso_clave": clave_uso,
