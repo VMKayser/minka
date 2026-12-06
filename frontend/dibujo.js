@@ -20,7 +20,7 @@ const DIBUJO = {
 let EQUIPO = { type: "FeatureCollection", features: [] };
 let PRIORIDADES = null;
 const OMITIDOS = new Set();
-const CAPAS_IA = ["c-estimado", "c-umbral", "c-rf-relleno", "c-rf"];
+const CAPAS_IA = ["c-estimado", "c-umbral", "c-vanguardia", "c-rf-relleno", "c-rf"];
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
 const equipoDe = (id) => EQUIPO.features.find((f) => f.properties.sitio_id === id);
