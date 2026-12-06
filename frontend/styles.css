@@ -623,9 +623,10 @@ button.secundario-lleno {
 .kpi-mini small { font-size: .76rem; color: var(--suave); }
 .visor-3d-panel { padding: .85rem; }
 .visor-barra { display: flex; justify-content: space-between; align-items: center; gap: .6rem; flex-wrap: wrap; margin-bottom: .5rem; }
-.canvas-3d { width: 100%; height: 340px; display: block; border-radius: 10px; border: 1px solid var(--borde); cursor: grab; touch-action: none; }
+.canvas-3d { width: 100%; height: 495px; display: block; border-radius: 10px; border: 1px solid var(--borde); cursor: grab; touch-action: none; }
 .canvas-3d:active { cursor: grabbing; }
-.timelapse-barra { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-top: .7rem; }
+.timelapse-barra { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin-top: .7rem; }
+.visor-acciones { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; margin-top: .65rem; }
 .timelapse-barra input[type=range] { flex: 1 1 160px; accent-color: var(--verde); cursor: pointer; }
 .velocidades { display: flex; gap: .3rem; }
 .vel-btn {
@@ -654,7 +655,7 @@ button.secundario-lleno {
 @media (max-width: 960px) {
   .columnas, .columnas-2, .territorio, .tarjetas, .lab-grid, .grid-2-desigual, .kpis-4, .grid-2 { grid-template-columns: 1fr; }
   .mapa-contenedor { min-height: 68vh; }
-  .canvas-3d { height: 280px; }
+  .canvas-3d { height: 360px; }
   /* El panel de Conecta medía 420 px fijos y se cortaba en un celular de 390. */
   .conecta { grid-template-columns: minmax(0, 1fr); height: auto; }
 }
@@ -924,3 +925,120 @@ button.principal:hover, .boton-principal:hover { transform: translateY(-1px); bo
 .entregas .recibir { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; justify-content: flex-end; }
 .entregas .recibir label { display: flex; align-items: center; gap: .3rem; font-size: .78rem; color: var(--suave); }
 .entregas .recibir input { width: 6.5rem; }
+
+/* ==================== Panel científico BIO TWIN y 8 modos visuales ==================== */
+.lab-modos-bar {
+  display: flex; flex-wrap: wrap; gap: .32rem; margin: .1rem 0 .45rem;
+}
+.modo-lab-btn {
+  border: 1px solid var(--borde); background: var(--fondo); color: var(--texto);
+  border-radius: 999px; padding: .28rem .66rem; font-size: .77rem; font-weight: 600;
+  cursor: pointer; min-height: 30px; transition: background .15s, border-color .15s;
+}
+.modo-lab-btn:hover { border-color: var(--verde); background: #f2f6ee; }
+.modo-lab-btn.activa {
+  background: var(--verde); color: #fff; border-color: var(--verde); font-weight: 700;
+}
+.lab-overlays-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .9rem;
+  background: var(--fondo); border: 1px solid var(--borde); border-radius: 9px;
+  padding: .35rem .65rem; margin-bottom: .5rem; font-size: .78rem;
+}
+.lab-panel-cientifico {
+  display: flex; flex-direction: column; gap: .8rem; padding: .95rem 1.05rem;
+}
+.lab-ciencia-cab {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: .6rem; flex-wrap: wrap;
+}
+.lab-ciencia-cab h3 { font-size: .96rem; margin-bottom: .15rem; }
+.lab-ciencia-sub { font-size: .82rem; color: var(--suave); margin: 0; line-height: 1.4; }
+.ev-badge {
+  display: inline-block; font-size: .68rem; font-weight: 700; padding: .12rem .48rem;
+  border-radius: 999px; border: 1px solid; letter-spacing: .01em; vertical-align: middle;
+}
+.ev-calculado { background: var(--verde-claro); color: var(--verde); border-color: #b7d3bd; }
+.ev-estimado { background: #fdf3dc; color: #8c5d0b; border-color: #e6cc8e; }
+.ev-conceptual { background: #f1eef8; color: #523d82; border-color: #d2cae8; }
+.ev-no_disponible { background: #f4ece8; color: #7e3d2b; border-color: #dfb9ae; }
+
+.ev-leyenda-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .32rem .55rem;
+  padding-bottom: .5rem; border-bottom: 1px dashed var(--borde);
+}
+.ev-txt { font-size: .74rem; color: var(--suave); }
+.cientifico-resumen {
+  background: var(--fondo); border: 1px solid var(--borde); border-radius: 12px;
+  padding: .7rem .85rem; line-height: 1.45;
+}
+.ev-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .32rem; margin-top: .35rem; }
+.ev-pill {
+  background: #fff; border: 1px solid var(--borde); border-radius: 999px;
+  padding: .16rem .56rem; font-size: .74rem; color: var(--texto);
+}
+.lab-subpanel {
+  background: var(--fondo); border: 1px solid var(--borde); border-radius: 12px;
+  padding: .7rem .85rem; font-size: .81rem; line-height: 1.45;
+}
+.quim-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .65rem;
+}
+.quim-card {
+  background: #fff; border: 1px solid var(--borde); border-radius: 10px; padding: .6rem .72rem;
+}
+.quim-cab {
+  display: flex; justify-content: space-between; align-items: center; gap: .4rem; margin-bottom: .25rem;
+}
+.mol-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .55rem; margin-top: .55rem;
+}
+.mol-card {
+  background: #fff; border: 1px solid var(--borde); border-radius: 10px;
+  padding: .55rem .6rem; display: flex; flex-direction: column; align-items: center; text-align: center; gap: .28rem;
+}
+.mol-card.activa { border-color: var(--verde); box-shadow: inset 0 0 0 1px var(--verde); }
+.mol-card.inactiva { opacity: .68; }
+.mol-svg { width: 104px; height: 64px; display: block; }
+.mol-info { font-size: .74rem; color: var(--suave); line-height: 1.32; }
+.mol-tit { color: var(--cafe); font-size: .82rem; margin-bottom: .1rem; }
+.mol-estado { font-size: .71rem; font-weight: 700; color: var(--verde); display: block; }
+
+.micro-grid {
+  display: grid; grid-template-columns: minmax(200px, 240px) 1fr; gap: .85rem; align-items: center;
+}
+.micro-canvas {
+  width: 220px; height: 185px; border-radius: 14px; border: 2px solid var(--cafe);
+  background: #16211a; display: block; margin: 0 auto; box-shadow: inset 0 0 18px rgba(0,0,0,.45);
+}
+.micro-info { font-size: .81rem; line-height: 1.45; }
+.micro-leyenda {
+  margin: .35rem 0 0; padding-left: 1.05rem; display: flex; flex-direction: column;
+  gap: .22rem; font-size: .76rem; color: var(--suave);
+}
+
+.capas-tabla-wrap { display: flex; flex-direction: column; gap: .28rem; }
+.capa-fila-btn {
+  display: grid; grid-template-columns: 1.35fr repeat(3, minmax(0, 1fr)); gap: .4rem; align-items: center;
+  text-align: left; width: 100%; border: 1px solid var(--borde); border-radius: 8px;
+  background: #fff; padding: .38rem .6rem; font-size: .78rem; color: var(--texto);
+  font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.capa-fila-btn:hover { background: var(--arena); border-color: var(--tierra); }
+.capa-fila-btn.activa { background: var(--verde-claro); border-color: var(--verde); font-weight: 700; }
+
+.insp-grid { display: flex; flex-direction: column; gap: .38rem; font-size: .8rem; line-height: 1.45; }
+.doctor-bridge-box {
+  background: #fff8f3; border: 1px solid #ecc6b3; border-radius: 10px;
+  padding: .65rem .8rem; font-size: .81rem;
+}
+.lab-sim-compare {
+  background: var(--verde-claro); border: 1px solid #b7d3bd; border-radius: 10px;
+  padding: .65rem .8rem; font-size: .8rem;
+}
+.compare-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: .45rem; margin-top: .4rem;
+}
+.compare-cell { background: #fff; border-radius: 7px; padding: .35rem .5rem; border: 1px solid #d5e5d8; }
+@media (max-width: 720px) {
+  .micro-grid { grid-template-columns: 1fr; }
+  .capa-fila-btn { grid-template-columns: 1fr 1fr; }
+}

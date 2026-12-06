@@ -10,6 +10,10 @@ def test_salud_y_pagina():
     assert cliente.get("/").status_code == 200
     assert cliente.get("/static/styles.css").status_code == 200
     assert cliente.get("/static/lab3d.js").status_code == 200
+    assert cliente.get("/static/lab_ciencia.js").status_code == 200
+    mats = cliente.get("/api/materiales").json()
+    assert mats and "perfil_quimico" in mats[0]
+    assert "clase_degradacion_conceptual" in mats[0]["perfil_quimico"]
     assert cliente.get("/static/vision.js").status_code == 200
     assert cliente.get("/static/dibujo.js").status_code == 200
     assert cliente.get("/static/app.js").status_code == 200
@@ -170,6 +174,10 @@ def test_flujo_completo_formula_lab_doctor_agricultura_impacto():
     sim = cliente.post("/api/lab/simular", json={"kg": kg, "dias": 56}).json()
     assert len(sim["frames"]) == 57
     assert sim["resultado_final"]["estado_final"] == "compost_estabilizado_estimado"
+    assert sim["parametros_iniciales"]["carbono_inicial_kg"] > 0
+    assert sim["parametros_iniciales"]["nitrogeno_inicial_kg"] > 0
+    assert "factores_cineticos" in sim["frames"][5]
+    assert "agua_evaporada_acum_kg" in sim["frames"][5]
 
     # 3. BIO DOCTOR diagnostica un síntoma con humedad excesiva y calcula corrección
     doc = cliente.post(

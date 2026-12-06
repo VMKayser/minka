@@ -1,831 +1,1485 @@
-"use strict";
-
-/* Motor visual 3D de Minka Lab (BIO TWIN):
- * Renderiza una caja de vidrio 3D interactiva (rotación/zoom) donde ingresan los materiales
- * reales seleccionados (verduras, tomates, hojas secas, cascarilla, cáscaras, poda, etc.),
- * se observa su descomposición progresiva y pérdida real de volumen hasta transformarse
- * en composta oscura madura, con opción de superponer el corte térmico de 6 capas.
+/**
+ * BIO TWIN — Motor visual 3D científico (Canvas 2D con proyección en perspectiva,
+ * mallas onduladas por capa con sombreado N·L, texturas orgánicas procedurales y
+ * modos unificados físico, químico, microbiológico, térmico, hídrico y O₂).
+ *
+ * Restricciones respetadas:
+ *  - 100 % offline, sin librerías externas ni CDNs.
+ *  - No modifica dimensiones de .canvas-3d ni oculta controles previos.
+ *  - Toda proyección 3D usa la misma cámara orbital, caja de vidrio y serie diaria.
  */
+(function () {
+  "use strict";
 
-window.MinkaLabVisual = (() => {
-  const fmtNum = (n, d = 1) =>
-    n == null || !Number.isFinite(Number(n))
-      ? "—"
-      : Number(n).toLocaleString("es-BO", { maximumFractionDigits: d, minimumFractionDigits: d });
+  const ORDEN_CAPAS = ["estructurante_seco", "estiercol", "residuo_humedo", "rico_nitrogeno"];
 
-  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-  const lerp = (a, b, t) => a + (b - a) * clamp(t, 0, 1);
-  const mixRgb = (c1, c2, t) => [
-    Math.round(lerp(c1[0], c2[0], t)),
-    Math.round(lerp(c1[1], c2[1], t)),
-    Math.round(lerp(c1[2], c2[2], t)),
-  ];
-
-  // Estilos y forma orgánica real de cada ingrediente seleccionado en Mezcla/Lab
   const ESTILOS_MATERIAL = {
-    residuo_tomate: { forma: "tomate", label: "Tomate", rgb: [204, 52, 40], rgbSec: [74, 134, 54], zona: [0.35, 0.94], r: 1.0, nombreCorto: "Tomate" },
-    verduras: { forma: "verdura", label: "Verduras", rgb: [72, 146, 62], rgbSec: [128, 184, 86], zona: [0.32, 0.92], r: 1.0, nombreCorto: "Verduras" },
-    fruta: { forma: "cascara_naranja", label: "Frutas/cáscaras", rgb: [228, 122, 34], rgbSec: [246, 198, 120], zona: [0.38, 0.95], r: 0.95, nombreCorto: "Frutas/cáscaras" },
-    hojas_secas: { forma: "hoja_seca", label: "Hojas secas", rgb: [182, 118, 48], rgbSec: [134, 78, 28], zona: [0.18, 0.78], r: 0.72, nombreCorto: "Hojas secas" },
-    cascarilla_arroz: { forma: "cascarilla", label: "Cascarilla", rgb: [214, 186, 110], rgbSec: [184, 152, 82], zona: [0.02, 0.48], r: 0.45, nombreCorto: "Cascarilla" },
-    paja: { forma: "paja", label: "Paja seca", rgb: [216, 192, 122], rgbSec: [178, 154, 90], zona: [0.04, 0.52], r: 0.5, nombreCorto: "Paja" },
-    poda_arbustos: { forma: "rama", label: "Poda leñosa", rgb: [124, 84, 52], rgbSec: [92, 62, 38], zona: [0.02, 0.44], r: 0.35, nombreCorto: "Poda" },
-    poda_verde: { forma: "verdura", label: "Poda verde", rgb: [82, 142, 66], rgbSec: [108, 158, 72], zona: [0.28, 0.84], r: 0.88, nombreCorto: "Poda verde" },
-    pasto: { forma: "pasto", label: "Pasto", rgb: [88, 158, 60], rgbSec: [126, 182, 74], zona: [0.28, 0.85], r: 0.95, nombreCorto: "Pasto" },
-    aserrin: { forma: "viruta", label: "Aserrín", rgb: [204, 174, 124], rgbSec: [176, 146, 98], zona: [0.05, 0.55], r: 0.4, nombreCorto: "Aserrín" },
-    estiercol_bovino: { forma: "grumo", label: "Estiércol bov.", rgb: [112, 76, 46], rgbSec: [82, 54, 32], zona: [0.25, 0.78], r: 0.9, nombreCorto: "Estiércol bov." },
-    estiercol_equino: { forma: "grumo", label: "Estiércol eq.", rgb: [122, 84, 50], rgbSec: [88, 60, 34], zona: [0.22, 0.75], r: 0.85, nombreCorto: "Estiércol eq." },
-    gallinaza: { forma: "grumo", label: "Gallinaza", rgb: [134, 102, 64], rgbSec: [96, 72, 44], zona: [0.28, 0.8], r: 0.92, nombreCorto: "Gallinaza" },
-    tierra: { forma: "tierra", label: "Tierra/inóculo", rgb: [72, 56, 42], rgbSec: [52, 40, 30], zona: [0.7, 0.98], r: 0.15, nombreCorto: "Tierra" },
+    tomate: {
+      base: "#a83324",
+      claro: "#d9573f",
+      oscuro: "#661b12",
+      fibra: "#edc27e",
+      tipoTex: "tomate",
+      claseDeg: "rapida",
+    },
+    verduras_mercado: {
+      base: "#487537",
+      claro: "#70a357",
+      oscuro: "#28471d",
+      fibra: "#a6c782",
+      tipoTex: "verdura",
+      claseDeg: "rapida",
+    },
+    frutas_citricos: {
+      base: "#c47c27",
+      claro: "#e09f42",
+      oscuro: "#7d4a11",
+      fibra: "#f0d497",
+      tipoTex: "fruta",
+      claseDeg: "rapida",
+    },
+    pasto_cortado: {
+      base: "#4f7c34",
+      claro: "#7ca854",
+      oscuro: "#2b4a1a",
+      fibra: "#b0cc7e",
+      tipoTex: "poda",
+      claseDeg: "media",
+    },
+    flores_poda: {
+      base: "#5b823f",
+      claro: "#96b56b",
+      oscuro: "#354d22",
+      fibra: "#d67a69",
+      tipoTex: "poda",
+      claseDeg: "media",
+    },
+    papa_descarte: {
+      base: "#9e8558",
+      claro: "#c9b385",
+      oscuro: "#665231",
+      fibra: "#e3d6b8",
+      tipoTex: "verdura",
+      claseDeg: "rapida",
+    },
+    estiercol_vaca: {
+      base: "#5c4329",
+      claro: "#785c3d",
+      oscuro: "#3b2917",
+      fibra: "#ad9362",
+      tipoTex: "estiercol",
+      claseDeg: "media",
+    },
+    estiercol_cerdo: {
+      base: "#543f2c",
+      claro: "#70563f",
+      oscuro: "#332518",
+      fibra: "#9c825a",
+      tipoTex: "estiercol",
+      claseDeg: "media",
+    },
+    gallinaza: {
+      base: "#6b5435",
+      claro: "#8c7049",
+      oscuro: "#45341e",
+      fibra: "#c4b082",
+      tipoTex: "estiercol",
+      claseDeg: "rapida",
+    },
+    cascarilla_arroz: {
+      base: "#bf9e60",
+      claro: "#dec38a",
+      oscuro: "#8a6d39",
+      fibra: "#edd9a8",
+      tipoTex: "cascarilla",
+      claseDeg: "lenta",
+    },
+    hojas_secas: {
+      base: "#8a5a30",
+      claro: "#ad7847",
+      oscuro: "#59371a",
+      fibra: "#c99a69",
+      tipoTex: "hojas",
+      claseDeg: "lenta",
+    },
+    aserrin: {
+      base: "#ad8252",
+      claro: "#cc9f6e",
+      oscuro: "#78542e",
+      fibra: "#e3bf94",
+      tipoTex: "aserrin",
+      claseDeg: "lenta",
+    },
+    restos_poda: {
+      base: "#7a5e39",
+      claro: "#9e7e52",
+      oscuro: "#4f3b21",
+      fibra: "#889e64",
+      tipoTex: "hojas",
+      claseDeg: "lenta",
+    },
+    tierra_negra: {
+      base: "#403226",
+      claro: "#594839",
+      oscuro: "#241b14",
+      fibra: "#786552",
+      tipoTex: "compost",
+      claseDeg: "inerte",
+    },
   };
 
-  function resolverEstiloMaterial(clave, persMap) {
-    if (ESTILOS_MATERIAL[clave]) return ESTILOS_MATERIAL[clave];
-    const cust = persMap?.[clave];
-    const nom = String(cust?.nombre || clave || "").toLowerCase();
-    if (/naranja|citric|limon|mandarina|pomelo|fruta|mango|banano|platano|manzana/.test(nom)) {
-      return { ...ESTILOS_MATERIAL.fruta, nombreCorto: cust?.nombre || "Cáscaras" };
-    }
-    if (/cafe|borra|cacao/.test(nom)) {
-      return { forma: "grumo", rgb: [76, 52, 38], rgbSec: [48, 32, 24], zona: [0.3, 0.82], r: 0.75, nombreCorto: cust?.nombre || "Café/cacao" };
-    }
-    if (/tomate|pimenton|hort/.test(nom)) {
-      return { ...ESTILOS_MATERIAL.residuo_tomate, nombreCorto: cust?.nombre || "Tomate" };
-    }
-    if (/hoja/.test(nom)) {
-      return { ...ESTILOS_MATERIAL.hojas_secas, nombreCorto: cust?.nombre || "Hojas" };
-    }
-    if (/aserrin|viruta|madera/.test(nom)) {
-      return { ...ESTILOS_MATERIAL.aserrin, nombreCorto: cust?.nombre || "Madera" };
-    }
-    if (/pasto|cesped|verdura|flor/.test(nom)) {
-      return { ...ESTILOS_MATERIAL.verduras, nombreCorto: cust?.nombre || "Vegetal" };
-    }
-    const hum = Number(cust?.humedad_pct ?? 55);
-    return hum < 45
-      ? { forma: "hoja_seca", rgb: [176, 138, 82], rgbSec: [132, 98, 54], zona: [0.1, 0.65], r: 0.6, nombreCorto: cust?.nombre || "Seco local" }
-      : { forma: "verdura", rgb: [108, 146, 68], rgbSec: [148, 168, 78], zona: [0.35, 0.9], r: 0.88, nombreCorto: cust?.nombre || "Orgánico local" };
+  const TEXTURAS_CACHE = {};
+  const ESTADO_INTERACTIVO = { hitboxes: [], ultimoBboxCaja: null };
+
+  function clamp(v, a, b) {
+    return Math.max(a, Math.min(b, v));
   }
 
-  function resizeDpr(canvas, fallbackH) {
-    if (!canvas) return null;
-    const rect = canvas.getBoundingClientRect();
-    const w = Math.max(280, Math.round(rect.width || canvas.parentElement?.clientWidth || 640));
-    const h = Math.max(180, Math.round(rect.height || fallbackH));
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
-    }
-    const ctx = canvas.getContext("2d");
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    return { ctx, w, h };
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
   }
 
-  function tempToRgb(tempC) {
-    const t = tempC == null ? 25 : Number(tempC);
-    const stops = [
-      { t: 20, r: 92, g: 76, b: 60 },
-      { t: 35, r: 172, g: 132, b: 56 },
-      { t: 48, r: 218, g: 118, b: 36 },
-      { t: 60, r: 212, g: 70, b: 28 },
-      { t: 72, r: 178, g: 42, b: 24 },
+  function hexRgb(hex) {
+    const h = String(hex || "#5c4329").replace("#", "");
+    return [
+      parseInt(h.slice(0, 2), 16) || 90,
+      parseInt(h.slice(2, 4), 16) || 70,
+      parseInt(h.slice(4, 6), 16) || 45,
     ];
-    if (t <= stops[0].t) return [stops[0].r, stops[0].g, stops[0].b];
-    for (let i = 0; i < stops.length - 1; i++) {
-      const a = stops[i];
-      const b = stops[i + 1];
-      if (t <= b.t) {
-        return mixRgb([a.r, a.g, a.b], [b.r, b.g, b.b], (t - a.t) / (b.t - a.t));
-      }
-    }
-    const last = stops[stops.length - 1];
-    return [last.r, last.g, last.b];
   }
 
-  function shade(rgb, factor, alpha) {
-    const r = clamp(Math.round(rgb[0] * factor), 0, 255);
-    const g = clamp(Math.round(rgb[1] * factor), 0, 255);
-    const b = clamp(Math.round(rgb[2] * factor), 0, 255);
-    return alpha !== undefined ? `rgba(${r},${g},${b},${alpha})` : `rgb(${r},${g},${b})`;
+  function mezclarRgb(rgb1, rgb2, t) {
+    const k = clamp(t, 0, 1);
+    return [
+      Math.round(lerp(rgb1[0], rgb2[0], k)),
+      Math.round(lerp(rgb1[1], rgb2[1], k)),
+      Math.round(lerp(rgb1[2], rgb2[2], k)),
+    ];
   }
 
-  function projector(w, h, yaw, pitch, zoom, centerY) {
-    const cy = Math.cos(yaw), sy = Math.sin(yaw);
-    const cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const dist = 5.9 / zoom;
-    const fov = Math.min(w, h) * 0.94;
-    return (pt) => {
-      const dx = pt[0], dy = pt[1] - centerY, dz = pt[2];
-      const x1 = dx * cy - dz * sy;
-      const z1 = dx * sy + dz * cy;
-      const y2 = dy * cp - z1 * sp;
-      const z2 = dy * sp + z1 * cp;
-      const depth = z2 + dist;
-      if (depth <= 0.25) return null;
-      return { sx: w * 0.5 + (x1 / depth) * fov, sy: h * 0.56 - (y2 / depth) * fov, depth, scale: fov / depth };
+  function rgbCss(rgb, a = 1) {
+    return a >= 0.999
+      ? `rgb(${clamp(Math.round(rgb[0]), 0, 255)},${clamp(Math.round(rgb[1]), 0, 255)},${clamp(Math.round(rgb[2]), 0, 255)})`
+      : `rgba(${clamp(Math.round(rgb[0]), 0, 255)},${clamp(Math.round(rgb[1]), 0, 255)},${clamp(Math.round(rgb[2]), 0, 255)},${clamp(a, 0, 1).toFixed(3)})`;
+  }
+
+  function seededRand(seed) {
+    let s = (Math.floor(seed * 9301) + 49297) % 233280;
+    if (s <= 0) s += 233280;
+    return function () {
+      s = (s * 9301 + 49297) % 233280;
+      return s / 233280;
     };
   }
 
-  function drawArrow(ctx, p0, p1, color) {
-    if (!p0 || !p1) return;
-    ctx.strokeStyle = color;
-    ctx.fillStyle = color;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(p0.sx, p0.sy);
-    ctx.lineTo(p1.sx, p1.sy);
-    ctx.stroke();
-    const ang = Math.atan2(p1.sy - p0.sy, p1.sx - p0.sx);
-    ctx.beginPath();
-    ctx.moveTo(p1.sx, p1.sy);
-    ctx.lineTo(p1.sx - 6.5 * Math.cos(ang - 0.5), p1.sy - 6.5 * Math.sin(ang - 0.5));
-    ctx.lineTo(p1.sx - 6.5 * Math.cos(ang + 0.5), p1.sy - 6.5 * Math.sin(ang + 0.5));
-    ctx.closePath();
-    ctx.fill();
+  function inferirEstilo(clave, mat) {
+    if (ESTILOS_MATERIAL[clave]) return ESTILOS_MATERIAL[clave];
+    const c = (clave || "").toLowerCase();
+    const cat = (mat && mat.categoria) || "";
+    if (c.includes("tomat")) return ESTILOS_MATERIAL.tomate;
+    if (c.includes("citric") || c.includes("naranj") || c.includes("frut") || c.includes("platan") || c.includes("banan")) {
+      return ESTILOS_MATERIAL.frutas_citricos;
+    }
+    if (c.includes("casc") || c.includes("arroz") || c.includes("paja")) return ESTILOS_MATERIAL.cascarilla_arroz;
+    if (c.includes("hoja")) return ESTILOS_MATERIAL.hojas_secas;
+    if (c.includes("aserr") || c.includes("virut") || c.includes("madera")) return ESTILOS_MATERIAL.aserrin;
+    if (c.includes("pasto") || c.includes("cesped")) return ESTILOS_MATERIAL.pasto_cortado;
+    if (c.includes("flor") || c.includes("poda")) return ESTILOS_MATERIAL.flores_poda;
+    if (c.includes("gallin") || c.includes("estierc") || c.includes("guano") || cat === "estiercol") {
+      return ESTILOS_MATERIAL.estiercol_vaca;
+    }
+    if (cat === "estructurante_seco") return ESTILOS_MATERIAL.hojas_secas;
+    if (cat === "rico_nitrogeno") return ESTILOS_MATERIAL.pasto_cortado;
+    if (cat === "mineral") return ESTILOS_MATERIAL.tierra_negra;
+    return ESTILOS_MATERIAL.verduras_mercado;
   }
 
-  // PRNG determinista para ubicar componentes reales sin parpadeos cuadro a cuadro
-  function rand01(seed) {
-    const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
-    return x - Math.floor(x);
-  }
+  function texturaOrganica(clave, estilo, madurezBucket) {
+    // Discretizamos madurez en 5 etapas (0..4) para caché rápido sin parpadeos.
+    const cacheKey = `${clave}_${estilo.tipoTex}_${madurezBucket}`;
+    if (TEXTURAS_CACHE[cacheKey]) return TEXTURAS_CACHE[cacheKey];
+    if (typeof document === "undefined") return null;
 
-  function construirPiezasMix(mixKg, persMap, hayVolteo) {
-    const entries = Object.entries(mixKg || {}).filter(([, kg]) => Number(kg) > 0);
-    if (!entries.length) return [];
-    const total = entries.reduce((s, [, kg]) => s + Number(kg), 0);
-    const totalPiezas = 132;
-    const piezas = [];
-    let seed = 1;
+    const c = document.createElement("canvas");
+    c.width = 112;
+    c.height = 112;
+    const g = c.getContext("2d");
+    if (!g) return null;
 
-    // Primero estructurantes en la base y luego hojas/frescos encima en secuencia de armado
-    const ordenados = [...entries].sort((a, b) => {
-      const ea = resolverEstiloMaterial(a[0], persMap);
-      const eb = resolverEstiloMaterial(b[0], persMap);
-      return ea.zona[0] - eb.zona[0];
-    });
+    const prog = madurezBucket / 4;
+    const humosRgb = [48, 35, 24];
+    const oscuroHumos = [29, 21, 14];
+    const baseRgb = mezclarRgb(hexRgb(estilo.base), humosRgb, prog * 0.85);
+    const claroRgb = mezclarRgb(hexRgb(estilo.claro), [74, 55, 38], prog * 0.82);
+    const oscRgb = mezclarRgb(hexRgb(estilo.oscuro), oscuroHumos, prog * 0.88);
+    const fibRgb = mezclarRgb(hexRgb(estilo.fibra), [122, 98, 65], prog * 0.65);
 
-    const nTipos = ordenados.length;
-    ordenados.forEach(([clave, kg], tipoIdx) => {
-      const est = resolverEstiloMaterial(clave, persMap);
-      const count = Math.max(4, Math.round((Number(kg) / total) * totalPiezas));
-      const ordBase = tipoIdx / Math.max(1, nTipos);
-      const ordSpan = 1 / Math.max(1, nTipos);
+    g.fillStyle = rgbCss(baseRgb);
+    g.fillRect(0, 0, 112, 112);
 
-      for (let i = 0; i < count; i++) {
-        seed += 1;
-        const ux = (rand01(seed * 1.13) - 0.5) * 1.82; // [-0.91 .. 0.91]
-        const uz = (rand01(seed * 2.41) - 0.5) * 1.80;
-        const yMin = hayVolteo ? 0.05 : est.zona[0];
-        const yMax = hayVolteo ? 0.96 : est.zona[1];
-        const uy = lerp(yMin, yMax, rand01(seed * 3.77));
-        piezas.push({
-          clave,
-          est,
-          ux,
-          uy,
-          uz,
-          rot: rand01(seed * 5.19) * Math.PI * 2,
-          tam: 0.78 + rand01(seed * 6.31) * 0.48,
-          entryFrac: clamp(ordBase + (i / count) * ordSpan * 0.92, 0, 0.96),
-          jitter: rand01(seed * 7.83),
-        });
-      }
-    });
-    return piezas;
-  }
+    const rnd = seededRand(clave.length * 17 + madurezBucket * 31);
+    const tipo = estilo.tipoTex;
 
-  function dibujarComponenteReal(ctx, sx, sy, pxSize, rot, est, decompLocal, esFallaHumeda) {
-    const HUMUS = esFallaHumeda ? [54, 52, 46] : [58, 41, 27];
-    const TOSTADO = [110, 74, 42];
-    const tCol = decompLocal < 0.45 ? decompLocal / 0.45 : 1;
-    const tHum = clamp((decompLocal - 0.25) / 0.75, 0, 1);
-    const c1 = mixRgb(mixRgb(est.rgb, TOSTADO, tCol * 0.55), HUMUS, tHum * 0.92);
-    const c2 = mixRgb(mixRgb(est.rgbSec, TOSTADO, tCol * 0.45), HUMUS, tHum * 0.95);
-
-    ctx.save();
-    ctx.translate(sx, sy);
-    ctx.rotate(rot);
-
-    // Si ya se transformó casi por completo en composta, dibuja migas esponjosas de humus oscuro
-    if (decompLocal > 0.78 && est.r >= 0.45) {
-      const sz = Math.max(2.6, pxSize * 0.46);
-      ctx.fillStyle = shade(HUMUS, 0.92);
-      ctx.beginPath();
-      ctx.arc(0, 0, sz, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = shade(HUMUS, 1.18);
-      ctx.beginPath();
-      ctx.arc(-sz * 0.45, -sz * 0.3, sz * 0.55, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-      return;
+    // Fondo poroso de base para que ninguna textura parezca plana.
+    for (let i = 0; i < 120; i++) {
+      const x = rnd() * 112;
+      const y = rnd() * 112;
+      const r = 2 + rnd() * 5.5;
+      g.fillStyle = i % 3 === 0 ? rgbCss(oscRgb, 0.45) : rgbCss(claroRgb, 0.35);
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fill();
     }
 
-    const s = Math.max(2.8, pxSize * (1 - 0.48 * decompLocal));
-
-    if (est.forma === "tomate") {
-      // Tomate real con brillo y cáliz verde
-      ctx.fillStyle = shade(c1, 0.98);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, s * 0.62, s * 0.52, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = shade(c1, 0.68);
-      ctx.lineWidth = 0.8;
-      ctx.stroke();
-      if (decompLocal < 0.6) {
-        ctx.fillStyle = "rgba(255,255,255,0.42)";
-        ctx.beginPath();
-        ctx.ellipse(-s * 0.2, -s * 0.16, s * 0.16, s * 0.09, -0.4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = shade(c2, 1.0);
-        ctx.beginPath();
-        ctx.arc(0, -s * 0.36, s * 0.15, 0, Math.PI * 2);
-        ctx.fill();
+    if (tipo === "tomate" && prog < 0.82) {
+      // Pulpa húmeda, piel partida y semillas
+      for (let i = 0; i < 24; i++) {
+        const x = rnd() * 112;
+        const y = rnd() * 112;
+        const rx = 5 + rnd() * 8;
+        const ry = 3.5 + rnd() * 6;
+        const ang = rnd() * Math.PI;
+        g.save();
+        g.translate(x, y);
+        g.rotate(ang);
+        g.fillStyle = i % 2 === 0 ? rgbCss(claroRgb, 0.82) : rgbCss(oscRgb, 0.72);
+        g.beginPath();
+        g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        g.fill();
+        if (i % 3 === 0) {
+          g.fillStyle = rgbCss(fibRgb, 0.88);
+          g.beginPath();
+          g.arc(-2, 0, 1.1, 0, Math.PI * 2);
+          g.arc(2.2, 1.2, 1.0, 0, Math.PI * 2);
+          g.fill();
+        }
+        g.restore();
       }
-    } else if (est.forma === "cascara_naranja") {
-      // Media luna de cáscara cítrica (naranja por fuera, albedo claro por dentro)
-      ctx.fillStyle = shade(c1, 1.02);
-      ctx.beginPath();
-      ctx.arc(0, 0, s * 0.66, 0.1, Math.PI - 0.1);
-      ctx.quadraticCurveTo(0, s * 0.22, Math.cos(0.1) * s * 0.66, Math.sin(0.1) * s * 0.66);
-      ctx.fill();
-      ctx.strokeStyle = shade(c2, 0.95);
-      ctx.lineWidth = Math.max(1.1, s * 0.16);
-      ctx.beginPath();
-      ctx.arc(0, 0, s * 0.48, 0.25, Math.PI - 0.25);
-      ctx.stroke();
-    } else if (est.forma === "hoja_seca" || est.forma === "verdura") {
-      // Hoja orgánica con nervadura central
-      const al = est.forma === "hoja_seca" ? 0.86 : 0.72;
-      ctx.fillStyle = shade(c1, 1.0);
-      ctx.beginPath();
-      ctx.moveTo(-s * al, 0);
-      ctx.quadraticCurveTo(0, -s * 0.56, s * al, 0);
-      ctx.quadraticCurveTo(0, s * 0.56, -s * al, 0);
-      ctx.fill();
-      ctx.strokeStyle = shade(c2, 0.82);
-      ctx.lineWidth = 0.9;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(-s * al * 0.72, 0);
-      ctx.lineTo(s * al * 0.72, 0);
-      ctx.stroke();
-    } else if (est.forma === "cascarilla" || est.forma === "paja") {
-      // Granos dorados de cascarilla de arroz o hebras de paja
-      ctx.strokeStyle = shade(c1, 1.04);
-      ctx.lineWidth = Math.max(1.4, s * 0.24);
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(-s * 0.75, -s * 0.18);
-      ctx.lineTo(s * 0.75, s * 0.12);
-      ctx.moveTo(-s * 0.45, s * 0.28);
-      ctx.lineTo(s * 0.55, -s * 0.25);
-      ctx.stroke();
-    } else if (est.forma === "rama") {
-      // Ramita de poda leñosa con horquilla
-      ctx.strokeStyle = shade(c1, 0.94);
-      ctx.lineWidth = Math.max(1.8, s * 0.26);
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(-s * 0.9, 0);
-      ctx.lineTo(s * 0.88, s * 0.1);
-      ctx.moveTo(0, 0);
-      ctx.lineTo(s * 0.55, -s * 0.48);
-      ctx.stroke();
-    } else if (est.forma === "pasto") {
-      ctx.strokeStyle = shade(c1, 1.02);
-      ctx.lineWidth = 1.4;
-      for (let b = -1; b <= 1; b++) {
-        ctx.beginPath();
-        ctx.moveTo(b * s * 0.25, s * 0.35);
-        ctx.quadraticCurveTo(b * s * 0.4, -s * 0.1, b * s * 0.65, -s * 0.55);
-        ctx.stroke();
+    } else if (tipo === "verdura" || tipo === "fruta") {
+      // Fragmentos irregulares de hojas, tallos y cáscaras
+      for (let i = 0; i < 34; i++) {
+        const x = rnd() * 112;
+        const y = rnd() * 112;
+        const ang = rnd() * Math.PI;
+        const w = 7 + rnd() * 11;
+        const h = 3 + rnd() * 5;
+        g.save();
+        g.translate(x, y);
+        g.rotate(ang);
+        g.fillStyle = i % 4 === 0 ? rgbCss(fibRgb, 0.78) : i % 2 === 0 ? rgbCss(claroRgb, 0.75) : rgbCss(oscRgb, 0.72);
+        g.beginPath();
+        g.moveTo(-w * 0.5, 0);
+        g.quadraticCurveTo(0, -h, w * 0.5, 0);
+        g.quadraticCurveTo(0, h * 0.85, -w * 0.5, 0);
+        g.fill();
+        g.restore();
+      }
+    } else if (tipo === "cascarilla" || tipo === "aserrin") {
+      // Acumulación densa granular y fibrosa de cascarillas / virutas
+      for (let i = 0; i < 85; i++) {
+        const x = rnd() * 112;
+        const y = rnd() * 112;
+        const ang = rnd() * Math.PI;
+        g.save();
+        g.translate(x, y);
+        g.rotate(ang);
+        g.fillStyle = i % 3 === 0 ? rgbCss(fibRgb, 0.85) : i % 2 === 0 ? rgbCss(claroRgb, 0.8) : rgbCss(oscRgb, 0.75);
+        g.beginPath();
+        g.ellipse(0, 0, 4.5 + rnd() * 4.5, 1.3 + rnd() * 1.1, 0, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+      }
+    } else if (tipo === "hojas" || tipo === "poda") {
+      // Hojas dobladas/superpuestas o briznas
+      for (let i = 0; i < 36; i++) {
+        const x = rnd() * 112;
+        const y = rnd() * 112;
+        const ang = rnd() * Math.PI * 2;
+        const len = 7 + rnd() * 9;
+        g.save();
+        g.translate(x, y);
+        g.rotate(ang);
+        g.fillStyle = i % 3 === 0 ? rgbCss(claroRgb, 0.84) : rgbCss(oscRgb, 0.8);
+        g.beginPath();
+        g.moveTo(-len, 0);
+        g.quadraticCurveTo(0, -4.5, len, -1);
+        g.quadraticCurveTo(0, 4.5, -len, 0);
+        g.fill();
+        g.strokeStyle = rgbCss(fibRgb, 0.45);
+        g.lineWidth = 0.8;
+        g.beginPath();
+        g.moveTo(-len * 0.8, 0);
+        g.lineTo(len * 0.75, -0.5);
+        g.stroke();
+        g.restore();
       }
     } else {
-      // Viruta / grumo orgánico / estiércol / tierra
-      ctx.fillStyle = shade(c1, 0.95);
-      ctx.beginPath();
-      ctx.arc(0, 0, s * 0.48, 0, Math.PI * 2);
-      ctx.arc(s * 0.3, s * 0.12, s * 0.34, 0, Math.PI * 2);
+      // Estiércol fibroso o compost granulado poroso
+      for (let i = 0; i < 95; i++) {
+        const x = rnd() * 112;
+        const y = rnd() * 112;
+        const r = 1.4 + rnd() * 3.4;
+        g.fillStyle = i % 5 === 0 ? rgbCss(fibRgb, 0.6) : i % 2 === 0 ? rgbCss(oscRgb, 0.85) : rgbCss(claroRgb, 0.7);
+        g.beginPath();
+        g.arc(x, y, r, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+
+    // Poros oscuros y microagregados crecientes al avanzar la humificación
+    const numPoros = 25 + Math.round(prog * 75);
+    for (let i = 0; i < numPoros; i++) {
+      const x = rnd() * 112;
+      const y = rnd() * 112;
+      g.fillStyle = rgbCss([18, 12, 8], 0.35 + prog * 0.35);
+      g.beginPath();
+      g.arc(x, y, 0.9 + rnd() * 2.1, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    TEXTURAS_CACHE[cacheKey] = c;
+    return c;
+  }
+
+  function rotarYProyectar(x, y, z, cam, cx, cy, escala) {
+    const yaw = cam.yaw || -0.62;
+    const pitch = cam.pitch || 0.44;
+    const cyaw = Math.cos(yaw);
+    const syaw = Math.sin(yaw);
+    const cp = Math.cos(pitch);
+    const sp = Math.sin(pitch);
+
+    const x1 = x * cyaw - z * syaw;
+    const z1 = x * syaw + z * cyaw;
+    const y2 = y * cp - z1 * sp;
+    const z2 = y * sp + z1 * cp;
+
+    const fov = 5.4;
+    const d = fov / Math.max(0.85, fov - z2);
+    return {
+      x: cx + x1 * escala * d,
+      y: cy - y2 * escala * d,
+      z: z2,
+      d,
+    };
+  }
+
+  function construirCapasOrdenadas(mixKg, materialesPorClave) {
+    const entries = Object.entries(mixKg || {}).filter(([, kg]) => (Number(kg) || 0) > 0.01);
+    const total = entries.reduce((acc, [, kg]) => acc + Number(kg), 0);
+    if (total <= 0) return [];
+
+    entries.sort(([ka], [kb]) => {
+      const ma = materialesPorClave[ka] || {};
+      const mb = materialesPorClave[kb] || {};
+      const ia = ORDEN_CAPAS.indexOf(ma.categoria || "");
+      const ib = ORDEN_CAPAS.indexOf(mb.categoria || "");
+      return (ia === -1 ? 9 : ia) - (ib === -1 ? 9 : ib);
+    });
+
+    let accFrac = 0;
+    return entries.map(([clave, kg]) => {
+      const mat = materialesPorClave[clave] || {};
+      const frac = Number(kg) / total;
+      const estilo = inferirEstilo(clave, mat);
+      const capa = {
+        clave,
+        nombre: mat.nombre || clave,
+        categoria: mat.categoria || "residuo_humedo",
+        kg: Number(kg),
+        frac,
+        f0: accFrac,
+        f1: accFrac + frac,
+        estilo,
+      };
+      accFrac += frac;
+      return capa;
+    });
+  }
+
+  // Onda orgánica determinista para romper bloques planos entre estratos
+  function ondaSuperficie(u, v, seed, amplitud, homogenizado) {
+    const m = (1 - homogenizado * 0.55) * amplitud;
+    return (
+      m *
+      (0.55 * Math.sin(u * 4.4 + seed) * Math.cos(v * 3.8 - seed * 0.6) +
+        0.3 * Math.sin((u + v) * 7.6 + seed * 1.9) +
+        0.18 * Math.cos((u - v * 1.2) * 10.4 + seed * 0.4))
+    );
+  }
+
+  function colorTermicoRgb(tempC) {
+    const t = clamp(Number(tempC) || 20, 10, 72);
+    if (t < 25) return mezclarRgb([47, 111, 143], [86, 150, 98], (t - 10) / 15);
+    if (t < 38) return mezclarRgb([86, 150, 98], [217, 147, 38], (t - 25) / 13);
+    if (t < 52) return mezclarRgb([217, 147, 38], [214, 86, 36], (t - 38) / 14);
+    return mezclarRgb([214, 86, 36], [166, 35, 30], (t - 52) / 20);
+  }
+
+  function colorHumedadRgb(humPct) {
+    const h = clamp(Number(humPct) || 55, 15, 85);
+    if (h < 42) return mezclarRgb([196, 155, 84], [94, 156, 108], (h - 15) / 27);
+    if (h < 63) return mezclarRgb([94, 156, 108], [46, 130, 150], (h - 42) / 21);
+    return mezclarRgb([46, 130, 150], [32, 66, 130], (h - 63) / 22);
+  }
+
+  function colorOxigenoRgb(o2Pct) {
+    const o = clamp(Number(o2Pct) ?? 18, 0, 21);
+    if (o < 7) return mezclarRgb([92, 42, 68], [138, 105, 88], o / 7);
+    if (o < 13) return mezclarRgb([138, 105, 88], [58, 132, 168], (o - 7) / 6);
+    return mezclarRgb([58, 132, 168], [94, 178, 212], (o - 13) / 8);
+  }
+
+  function interpolarVariable6Capas(capasArr, fracY, fallback) {
+    if (!Array.isArray(capasArr) || capasArr.length === 0) return fallback;
+    const n = capasArr.length;
+    const idxFloat = clamp(fracY, 0, 1) * (n - 1);
+    const i0 = Math.floor(idxFloat);
+    const i1 = Math.min(n - 1, i0 + 1);
+    return lerp(Number(capasArr[i0]) || fallback, Number(capasArr[i1]) || fallback, idxFloat - i0);
+  }
+
+  function dibujarPoly(ctx, pts, fillStyle, strokeStyle, lineWidth) {
+    if (!pts || pts.length < 3) return;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    if (fillStyle) {
+      ctx.fillStyle = fillStyle;
       ctx.fill();
-      ctx.fillStyle = shade(c2, 1.05);
+    }
+    if (strokeStyle) {
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = lineWidth || 1;
+      ctx.stroke();
+    }
+  }
+
+  function puntoEnPoly(px, py, pts) {
+    let dentro = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const xi = pts[i].x;
+      const yi = pts[i].y;
+      const xj = pts[j].x;
+      const yj = pts[j].y;
+      const intersecta = yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-9) + xi;
+      if (intersecta) dentro = !dentro;
+    }
+    return dentro;
+  }
+
+  function renderFragmentoOrganico(ctx, x, y, r, estilo, rnd, progDeg, alpha) {
+    const t = estilo.tipoTex;
+    const humos = [44, 32, 21];
+    const cMain = mezclarRgb(hexRgb(estilo.claro), humos, progDeg * 0.85);
+    const cEdge = mezclarRgb(hexRgb(estilo.oscuro), [24, 17, 11], progDeg * 0.9);
+    const cFib = mezclarRgb(hexRgb(estilo.fibra), [120, 96, 66], progDeg * 0.65);
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate((rnd() - 0.5) * Math.PI * 1.8);
+    ctx.globalAlpha = clamp(alpha, 0, 1);
+
+    if (t === "tomate" && progDeg < 0.78) {
+      ctx.fillStyle = rgbCss(cMain);
       ctx.beginPath();
-      ctx.arc(-s * 0.22, -s * 0.15, s * 0.24, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, r * 1.15, r * 0.85, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = rgbCss(cEdge);
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+      ctx.fillStyle = rgbCss(cFib, 0.85);
+      ctx.beginPath();
+      ctx.arc(-r * 0.25, -r * 0.1, r * 0.16, 0, Math.PI * 2);
+      ctx.arc(r * 0.28, r * 0.12, r * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (t === "cascarilla" || t === "aserrin") {
+      ctx.fillStyle = rgbCss(cMain);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 1.45, r * 0.42, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = rgbCss(cEdge, 0.7);
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+    } else if (t === "hojas" || t === "poda" || t === "verdura") {
+      ctx.fillStyle = rgbCss(cMain);
+      ctx.beginPath();
+      ctx.moveTo(-r * 1.3, 0);
+      ctx.quadraticCurveTo(0, -r * 0.9, r * 1.3, -r * 0.15);
+      ctx.quadraticCurveTo(0, r * 0.85, -r * 1.3, 0);
+      ctx.fill();
+      ctx.strokeStyle = rgbCss(cFib, 0.55);
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.9, 0);
+      ctx.lineTo(r * 0.9, -r * 0.08);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = rgbCss(cMain);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = rgbCss(cEdge, 0.65);
+      ctx.beginPath();
+      ctx.arc(r * 0.25, r * 0.2, r * 0.35, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
   }
 
-  function render3D(canvas, frame, cam, totalDays, totalMassKg, opts = {}) {
-    const box = resizeDpr(canvas, 360);
-    if (!box) return;
-    const { ctx, w, h } = box;
+  function render3D(canvas, frame, cam, maxIdx, arg5, arg6, arg7) {
+    if (!canvas) return;
+    let materialesPorClave = {};
+    let mixKg = {};
+    let o = {};
+    if (typeof arg5 === "number") {
+      o = arg6 || {};
+      materialesPorClave = { ...(o.matPorClave || o.materialesPorClave || {}), ...(o.personalizados || {}) };
+      mixKg = o.mixKg || {};
+    } else if (arg5 && !arg6 && arg5.mixKg) {
+      o = arg5;
+      materialesPorClave = { ...(o.matPorClave || o.materialesPorClave || {}), ...(o.personalizados || {}) };
+      mixKg = o.mixKg || {};
+    } else {
+      o = arg7 || {};
+      materialesPorClave = { ...(arg5 || o.matPorClave || {}), ...(o.personalizados || {}) };
+      mixKg = arg6 || o.mixKg || {};
+    }
+    const modo = o.modoVisual || "realista";
+    const ctx = canvas.getContext && canvas.getContext("2d");
+    if (!ctx) return;
 
-    const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, "#e7f1ea");
-    bg.addColorStop(0.66, "#f7f4ec");
-    bg.addColorStop(1, "#e5e0d4");
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
+    const dpr = (typeof window !== "undefined" && window.devicePixelRatio) || 1;
+    const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { width: 820, height: 495 };
+    const W = Math.max(300, Math.round(rect.width || canvas.clientWidth || 820));
+    const H = Math.max(240, Math.round(rect.height || canvas.clientHeight || 495));
+    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ESTADO_INTERACTIVO.hitboxes = [];
 
-    if (!frame) {
-      ctx.fillStyle = "#5f6b64";
+    // Fondo limpio de laboratorio
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, "#eef3ec");
+    bgGrad.addColorStop(0.58, "#f7f5ee");
+    bgGrad.addColorStop(1, "#e8e3d5");
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    const layers = construirCapasOrdenadas(mixKg, materialesPorClave || {});
+    if (!layers.length) {
+      ctx.fillStyle = "#5b6658";
       ctx.font = "600 14px system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("Agrega materiales para proyectar la caja de compostaje 3D", w * 0.5, h * 0.5);
+      ctx.fillText("Ajusta kg de materiales a la izquierda para proyectar la cámara 3D", W / 2, H / 2);
       return;
     }
 
-    const mixKg = opts.mixKg || {};
-    const persMap = opts.personalizados || {};
-    const fillFrac = clamp(opts.fillFrac != null ? opts.fillFrac : 1.0, 0, 1);
-    const hayVolteo = (opts.intervenciones || []).some((iv) => iv.tipo === "volteo" && iv.dia <= (frame.dia ?? 0));
-    const diaListoEst = opts.diaListoEst;
-    const estadoFinal = opts.estadoFinal;
+    const zoom = clamp(cam.zoom || 1.05, 0.65, 1.9);
+    const escala = Math.min(W * 0.25, H * 0.39) * zoom;
+    const cx = W * 0.48;
+    const cy = H * 0.68;
 
-    const volFrac = clamp((frame.volumen_relativo_pct ?? 100) / 100, 0.36, 1.0);
-    const massScale = clamp(0.84 + 0.16 * Math.pow(Math.max(150, totalMassKg || 1500) / 2500, 0.24), 0.78, 1.04);
-    const boxL = 2.75 * massScale;
-    const boxW = 1.65 * massScale;
-    const boxH = 1.46 * massScale;
-    const hContenido = boxH * 0.83 * volFrac;
+    // Dimensiones cámara de vidrio (en unidades 3D)
+    const boxHx = 1.24;
+    const boxHz = 0.84;
+    const boxH = 1.56;
+    const mhx = boxHx * 0.94;
+    const mhz = boxHz * 0.94;
+    const mhzEfectivo = cam.cutaway ? 0.0 : mhz;
 
-    const proj = projector(w, h, cam.yaw, cam.pitch, cam.zoom, boxH * 0.48);
+    const proj = (x, y, z) => rotarYProyectar(x, y, z, cam, cx, cy, escala);
 
-    // Plataforma / mesa de suelo bajo la caja de vidrio
-    const padX = boxL * 0.66;
-    const padZ = boxW * 0.72;
-    const floorPts = [[-padX, -0.02, -padZ], [padX, -0.02, -padZ], [padX, -0.02, padZ], [-padX, -0.02, padZ]].map(proj);
-    if (floorPts.every(Boolean)) {
-      ctx.beginPath();
-      ctx.moveTo(floorPts[0].sx, floorPts[0].sy);
-      floorPts.slice(1).forEach((p) => ctx.lineTo(p.sx, p.sy));
-      ctx.closePath();
-      ctx.fillStyle = "#dcd4c4";
-      ctx.fill();
-      ctx.strokeStyle = "#b5aa94";
-      ctx.lineWidth = 1.1;
-      ctx.stroke();
-    }
-
-    const tempC = frame.temp_c ?? 25;
-    const humPct = frame.humedad_pct ?? 55;
-    const o2Pct = frame.oxigeno_pct ?? 18;
-    const dayFrac = totalDays > 0 ? clamp((frame.dia ?? 0) / totalDays, 0, 1) : 0;
-    const bioFrac = frame.progreso_compost_pct != null ? clamp(frame.progreso_compost_pct / 100, 0, 1) : dayFrac * 0.9;
-    const esFallaHum = humPct > 68 || frame.fase === "hipoxica_anaerobica";
-    const esCompostListo = bioFrac >= 0.94 && estadoFinal === "compost_estabilizado_estimado";
-
-    // Lixiviado oscuro abajo si hay exceso de agua
-    if (esFallaHum) {
-      const pLix = [[-boxL * 0.48, 0.01, -boxW * 0.48], [boxL * 0.48, 0.01, -boxW * 0.48], [boxL * 0.48, 0.01, boxW * 0.48], [-boxL * 0.48, 0.01, boxW * 0.48]].map(proj);
-      if (pLix.every(Boolean)) {
-        ctx.beginPath();
-        ctx.moveTo(pLix[0].sx, pLix[0].sy);
-        pLix.slice(1).forEach((p) => ctx.lineTo(p.sx, p.sy));
-        ctx.closePath();
-        ctx.fillStyle = "rgba(110, 68, 28, 0.48)";
-        ctx.fill();
-      }
-    }
-
-    // Caras de la caja de vidrio clasificadas dinámicamente en traseras y frontales respecto a la cámara
-    const hx = boxL * 0.5;
-    const hz = boxW * 0.5;
-    const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
-    const rotZ = (nx, nz) => nx * sy + nz * cy;
-
-    const paredes = [
-      { id: "N", nzCam: rotZ(0, -1), pts: [[-hx, 0, -hz], [hx, 0, -hz], [hx, boxH, -hz], [-hx, boxH, -hz]] },
-      { id: "S", nzCam: rotZ(0, 1), pts: [[hx, 0, hz], [-hx, 0, hz], [-hx, boxH, hz], [hx, boxH, hz]] },
-      { id: "E", nzCam: rotZ(1, 0), pts: [[hx, 0, -hz], [hx, 0, hz], [hx, boxH, hz], [hx, boxH, -hz]] },
-      { id: "O", nzCam: rotZ(-1, 0), pts: [[-hx, 0, hz], [-hx, 0, -hz], [-hx, boxH, -hz], [-hx, boxH, hz]] },
+    // Sombra de piso / mesa de laboratorio
+    const mesaPts = [
+      proj(-boxHx * 1.48, -0.02, -boxHz * 1.45),
+      proj(boxHx * 1.48, -0.02, -boxHz * 1.45),
+      proj(boxHx * 1.48, -0.02, boxHz * 1.45),
+      proj(-boxHx * 1.48, -0.02, boxHz * 1.45),
     ];
-    // Con rotZ positivo apuntando hacia +z cámara (fondo detrás de la caja en nuestro proyector)
-    const traseras = paredes.filter((w0) => w0.nzCam >= 0);
-    const delanteras = paredes.filter((w0) => w0.nzCam < 0);
+    dibujarPoly(ctx, mesaPts, "rgba(182, 173, 152, 0.34)", "rgba(155, 145, 124, 0.35)", 1);
 
-    const dibujarCaraVidrio = (pts, esFrontal) => {
-      const pr = pts.map(proj);
-      if (pr.some((p) => !p)) return;
-      ctx.beginPath();
-      ctx.moveTo(pr[0].sx, pr[0].sy);
-      pr.slice(1).forEach((p) => ctx.lineTo(p.sx, p.sy));
-      ctx.closePath();
-      ctx.fillStyle = esFrontal ? "rgba(196, 232, 234, 0.13)" : "rgba(176, 214, 218, 0.22)";
-      ctx.fill();
-      ctx.strokeStyle = esFrontal ? "rgba(112, 164, 170, 0.85)" : "rgba(128, 174, 178, 0.55)";
-      ctx.lineWidth = esFrontal ? 1.5 : 1.0;
-      ctx.stroke();
+    // Base oscura del contenedor de vidrio
+    const basePts = [
+      proj(-boxHx, 0, -boxHz),
+      proj(boxHx, 0, -boxHz),
+      proj(boxHx, 0, boxHz),
+      proj(-boxHx, 0, boxHz),
+    ];
+    dibujarPoly(ctx, basePts, "#4a4337", "#2c2821", 1.5);
 
-      // Reflejo diagonal cristalino en vidrio delantero
-      if (esFrontal) {
-        ctx.save();
-        ctx.clip();
-        ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
-        const xA = lerp(pr[0].sx, pr[1].sx, 0.14);
-        const xB = lerp(pr[0].sx, pr[1].sx, 0.26);
-        ctx.beginPath();
-        ctx.moveTo(xA, pr[3].sy);
-        ctx.lineTo(xB, pr[3].sy);
-        ctx.lineTo(lerp(pr[3].sx, pr[2].sx, 0.56), pr[0].sy);
-        ctx.lineTo(lerp(pr[3].sx, pr[2].sx, 0.44), pr[0].sy);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
+    // Determinar fase temporal: llenado (diaFloat < 0) o compostaje (diaFloat >= 0)
+    const estadoInst = o.estadoInst || null;
+    const diaFloat = Number(o.diaFloat ?? (estadoInst ? estadoInst.dia : frame ? frame.dia : 0));
+    const esCarga = Boolean(o.esCarga || (estadoInst && estadoInst.esCarga) || diaFloat < 0);
+    const fillMode = o.fillMode || "capas";
+    const fillFrac = esCarga ? clamp(o.fillFrac ?? (diaFloat + 10) / 10, 0, 1) : 1.0;
+
+    // Variables científicas reales de KMSWC
+    const fObj = (estadoInst && estadoInst.frame) || frame || {};
+    const tempNucleo = Number(fObj.temp_c ?? 22);
+    const tempAmb = Number(fObj.temp_ambiente_c ?? fObj.temp_amb_c ?? 20);
+    const humNucleo = Number(fObj.humedad_pct ?? 58);
+    const o2Nucleo = Number(fObj.oxigeno_pct ?? fObj.o2_pct ?? 18);
+    const volPct = esCarga ? 100 : clamp(Number(fObj.volumen_relativo_pct ?? fObj.volumen_pct ?? 100), 34, 100);
+    const vsIni = Number(o.paramIni?.vs_inicial_kg || estadoInst?.paramIni?.vs_inicial_kg || o.vsInicialKg || 500);
+    const vsAct = Number(fObj.vs_kg ?? vsIni);
+    const progVS = esCarga ? 0 : clamp((vsIni - vsAct) / Math.max(1, vsIni * 0.58), 0, 1);
+    const maxCapas = Array.isArray(fObj.capas_temp_c) ? fObj.capas_temp_c : [tempNucleo];
+    const humCapas = Array.isArray(fObj.capas_humedad_pct) ? fObj.capas_humedad_pct : [humNucleo];
+    const o2Capas = Array.isArray(fObj.capas_o2_pct)
+      ? fObj.capas_o2_pct
+      : Array.isArray(fObj.capas_oxigeno_pct)
+      ? fObj.capas_oxigeno_pct
+      : [o2Nucleo];
+    const fk = fObj.factores_cineticos || estadoInst?.factores || o.factores || {};
+
+    // Cálculo de espesor individual (permite colapso diferencial por tipo bioquímico)
+    const hBaseInicial = boxH * 0.84;
+    let accPeso = 0;
+    const pesosLayers = layers.map((ly) => {
+      const factorClase =
+        ly.estilo.claseDeg === "rapida" ? 1.38 : ly.estilo.claseDeg === "lenta" ? 0.62 : 1.0;
+      const degCapa = clamp(progVS * factorClase, 0, 0.94);
+      const encogCapa = 1 - degCapa * (1 - volPct / 100) * 1.15;
+      const peso = Math.max(0.03, ly.frac * clamp(encogCapa, 0.36, 1.05));
+      accPeso += peso;
+      return { degCapa, peso };
+    });
+
+    const escalaAlturaTotal = esCarga ? 1 : clamp(volPct / 100, 0.36, 1.0);
+    const alturaTotalDia = hBaseInicial * escalaAlturaTotal;
+
+    let hAcum = 0;
+    const geometriaCapas = [];
+    for (let i = 0; i < layers.length; i++) {
+      const ly = layers[i];
+      const normEsp = (pesosLayers[i].peso / Math.max(0.01, accPeso)) * alturaTotalDia;
+      let yFracFill = 1;
+      if (esCarga) {
+        if (fillMode === "todos") {
+          yFracFill = clamp((fillFrac - i * 0.05) / 0.8, 0, 1);
+        } else {
+          const span = Math.max(0.05, ly.f1 - ly.f0);
+          yFracFill = clamp((fillFrac - ly.f0) / span, 0, 1);
+        }
       }
+      const espVis = normEsp * yFracFill;
+      geometriaCapas.push({
+        ...ly,
+        idx: i,
+        degCapa: pesosLayers[i].degCapa,
+        y0: hAcum,
+        y1: hAcum + espVis,
+        yFracFill,
+      });
+      hAcum += espVis;
+    }
+
+    const hPilaActual = Math.max(0.04, hAcum);
+
+    // Función altura de la superficie orgánica k (0 = piso, layers.length = techo de pila)
+    function hCampo(kIdx, nx, nz) {
+      if (kIdx <= 0) return 0;
+      const g = geometriaCapas[Math.min(kIdx - 1, geometriaCapas.length - 1)];
+      if (!g) return 0;
+      const yNom = g.y1;
+      const amp = kIdx === geometriaCapas.length ? 0.068 : 0.042;
+      // En cutaway no distorsionamos excesivamente el borde para mantener lectura limpia
+      const dom = Math.sin(nx * 1.3) * Math.cos(nz * 1.1) * 0.025 * (kIdx / geometriaCapas.length);
+      return Math.max(0.01, yNom + dom + ondaSuperficie(nx, nz, kIdx * 2.13, amp, progVS));
+    }
+
+    // Dibujar paredes traseras de la caja de vidrio primero (detrás de la pila)
+    const dirCam = {
+      x: Math.sin(cam.yaw || -0.62),
+      z: -Math.cos(cam.yaw || -0.62),
+    };
+    const dibujarVidrioCara = (pts, esFrontal) => {
+      dibujarPoly(
+        ctx,
+        pts,
+        esFrontal ? "rgba(218, 232, 224, 0.08)" : "rgba(205, 222, 215, 0.16)",
+        "rgba(88, 108, 98, 0.42)",
+        1.15
+      );
     };
 
-    // 1) Base madera ranurada de la compostera
-    const baseSup = [[-hx, 0.04, -hz], [hx, 0.04, -hz], [hx, 0.04, hz], [-hx, 0.04, hz]].map(proj);
-    if (baseSup.every(Boolean)) {
-      ctx.beginPath();
-      ctx.moveTo(baseSup[0].sx, baseSup[0].sy);
-      baseSup.slice(1).forEach((p) => ctx.lineTo(p.sx, p.sy));
-      ctx.closePath();
-      ctx.fillStyle = "#876742";
-      ctx.fill();
-      ctx.strokeStyle = "#5c4428";
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
+    const carasVidrio = [
+      {
+        n: [0, 0, -1],
+        pts: [proj(-boxHx, 0, -boxHz), proj(boxHx, 0, -boxHz), proj(boxHx, boxH, -boxHz), proj(-boxHx, boxH, -boxHz)],
+      },
+      {
+        n: [0, 0, 1],
+        pts: [proj(-boxHx, 0, boxHz), proj(boxHx, 0, boxHz), proj(boxHx, boxH, boxHz), proj(-boxHx, boxH, boxHz)],
+      },
+      {
+        n: [-1, 0, 0],
+        pts: [proj(-boxHx, 0, -boxHz), proj(-boxHx, 0, boxHz), proj(-boxHx, boxH, boxHz), proj(-boxHx, boxH, -boxHz)],
+      },
+      {
+        n: [1, 0, 0],
+        pts: [proj(boxHx, 0, -boxHz), proj(boxHx, 0, boxHz), proj(boxHx, boxH, boxHz), proj(boxHx, boxH, -boxHz)],
+      },
+    ];
+    carasVidrio.sort((a, b) => {
+      const da = a.n[0] * dirCam.x + a.n[2] * dirCam.z;
+      const db = b.n[0] * dirCam.x + b.n[2] * dirCam.z;
+      return db - da;
+    });
+    for (let i = 0; i < 2; i++) dibujarVidrioCara(carasVidrio[i].pts, false);
+
+    // Luz direccional fija en escena
+    const luz = [-0.46, 0.84, 0.29];
+    const resaltarClave = o.resaltarActivo ? o.resaltarClave : null;
+
+    // Color o patrón orgánico por estrato según modo
+    function estiloSuperficieCapa(cap, fracY, lumNL, modoAct, humLocal) {
+      const humMod = clamp((humLocal - 55) * 0.008, -0.1, 0.22);
+      const madBucket = Math.min(4, Math.floor(cap.degCapa * 4.5));
+      const texCanvas = texturaOrganica(cap.clave, cap.estilo, madBucket);
+
+      const esAtenuada = Boolean(resaltarClave && resaltarClave !== cap.clave);
+      const osc = clamp(lumNL - humMod, 0.38, 1.18);
+
+      if (texCanvas && ctx.createPattern) {
+        const pat = ctx.createPattern(texCanvas, "repeat");
+        return { pat, osc, esAtenuada };
+      }
+      const rgb = mezclarRgb(hexRgb(cap.estilo.base), [42, 30, 20], cap.degCapa * 0.85);
+      return { fallbackCss: rgbCss(rgb.map((v) => v * osc)), osc, esAtenuada };
     }
 
-    // 2) Vidrios traseros primero
-    traseras.forEach((p) => dibujarCaraVidrio(p.pts, false));
-
-    // 3) Contenido interno: cama de humus creciente + corte térmico opcional + componentes reales
-    const layerTemps = Array.isArray(frame.capas_temp_c) && frame.capas_temp_c.length === 6
-      ? frame.capas_temp_c
-      : [tempC - 3, tempC, tempC + 2, tempC + 2, tempC, tempC - 2];
-
-    const humusNivel = fillFrac >= 0.99 ? hContenido * clamp(0.18 + bioFrac * 0.82, 0.18, 1.0) : hContenido * fillFrac * 0.25;
-    if (humusNivel > 0.04) {
-      const mhx = hx * 0.94, mhz = hz * 0.94;
-      const colHumus = mixRgb([138, 108, 72], esFallaHum ? [58, 56, 48] : [60, 42, 27], clamp(bioFrac * 1.15, 0.05, 1));
-      const carasBloque = [];
-      const addBloqueCara = (pts, factor, alpha) => {
-        const pr = pts.map(proj);
-        if (pr.some((p) => !p)) return;
-        carasBloque.push({ pr, d: pr.reduce((s, p) => s + p.depth, 0) / pr.length, f: shade(colHumus, factor, alpha) });
-      };
-      const yTop = Math.max(0.06, humusNivel);
-      addBloqueCara([[-mhx, 0.04, -mhz], [mhx, 0.04, -mhz], [mhx, yTop, -mhz], [-mhx, yTop, -mhz]], 0.78, 0.45 + 0.42 * bioFrac);
-      addBloqueCara([[-mhx, 0.04, mhz], [mhx, 0.04, mhz], [mhx, yTop, mhz], [-mhx, yTop, mhz]], 0.88, 0.45 + 0.42 * bioFrac);
-      addBloqueCara([[-mhx, 0.04, -mhz], [-mhx, 0.04, mhz], [-mhx, yTop, mhz], [-mhx, yTop, -mhz]], 0.72, 0.45 + 0.42 * bioFrac);
-      addBloqueCara([[mhx, 0.04, -mhz], [mhx, 0.04, mhz], [mhx, yTop, mhz], [mhx, yTop, -mhz]], 0.82, 0.45 + 0.42 * bioFrac);
-      addBloqueCara([[-mhx, yTop, -mhz], [mhx, yTop, -mhz], [mhx, yTop, mhz], [-mhx, yTop, mhz]], 1.0, 0.55 + 0.40 * bioFrac);
-      carasBloque.sort((a, b) => b.d - a.d);
-      carasBloque.forEach((c0) => {
-        ctx.beginPath();
-        ctx.moveTo(c0.pr[0].sx, c0.pr[0].sy);
-        c0.pr.slice(1).forEach((p) => ctx.lineTo(p.sx, p.sy));
-        ctx.closePath();
-        ctx.fillStyle = c0.f;
-        ctx.fill();
-      });
+    function obtenerColorOverlayModo(modoAct, fracY) {
+      const tVal = interpolarVariable6Capas(maxCapas, fracY, tempNucleo);
+      const hVal = interpolarVariable6Capas(humCapas, fracY, humNucleo);
+      const oVal = interpolarVariable6Capas(o2Capas, fracY, o2Nucleo);
+      if (modoAct === "temperatura") return colorTermicoRgb(tVal);
+      if (modoAct === "humedad") return colorHumedadRgb(hVal);
+      if (modoAct === "oxigenacion") return colorOxigenoRgb(oVal);
+      if (modoAct === "microbiologico") {
+        if (tVal >= 45) return [214, 108, 42];
+        if (tVal >= 22) return [72, 148, 86];
+        return [82, 126, 152];
+      }
+      if (modoAct === "fisico") {
+        const pFactor = Number(fk.factor_porosidad ?? 0.9);
+        return pFactor < 0.7 ? [102, 110, 128] : [78, 138, 114];
+      }
+      return null;
     }
 
-    // Corte térmico superpuesto en 6 franjas si el usuario activa "Corte térmico 6 capas"
-    if (cam.cutaway && hContenido > 0.08) {
-      const mhx = hx * 0.92;
-      for (let lay = 0; lay < 6; lay++) {
-        const y0 = 0.05 + (hContenido * lay) / 6;
-        const y1 = 0.05 + (hContenido * (lay + 1)) / 6;
-        const pLay = [[-mhx, y0, 0], [mhx, y0, 0], [mhx, y1, 0], [-mhx, y1, 0]].map(proj);
-        if (pLay.every(Boolean)) {
-          ctx.beginPath();
-          ctx.moveTo(pLay[0].sx, pLay[0].sy);
-          pLay.slice(1).forEach((p) => ctx.lineTo(p.sx, p.sy));
-          ctx.closePath();
-          ctx.fillStyle = shade(tempToRgb(layerTemps[lay]), 1.0, 0.72);
-          ctx.fill();
-          ctx.strokeStyle = "rgba(255,255,255,0.35)";
-          ctx.lineWidth = 0.8;
-          ctx.stroke();
+    // Subdividir paredes laterales visibles de cada estrato orgánico para mostrar borde ondulado real
+    const paredesDef = [
+      { id: "back", n: [0, 0, -1], segs: 6, ptFn: (u) => [lerp(-mhx, mhx, u), -mhz], nl: 0.72 },
+      { id: "front", n: [0, 0, 1], segs: 6, ptFn: (u) => [lerp(-mhx, mhx, u), mhzEfectivo], nl: 0.96 },
+      { id: "left", n: [-1, 0, 0], segs: 5, ptFn: (u) => [-mhx, lerp(-mhz, mhzEfectivo, u)], nl: 0.82 },
+      { id: "right", n: [1, 0, 0], segs: 5, ptFn: (u) => [mhx, lerp(-mhz, mhzEfectivo, u)], nl: 1.04 },
+    ];
+
+    // Ordenar caras por profundidad respecto a la cámara (painter's algorithm)
+    paredesDef.sort((a, b) => {
+      const ca = a.ptFn(0.5);
+      const cb = b.ptFn(0.5);
+      const pa = proj(ca[0], hPilaActual * 0.5, ca[1]);
+      const pb = proj(cb[0], hPilaActual * 0.5, cb[1]);
+      return pa.z - pb.z;
+    });
+
+    const ovIntegral = o.overlaysIntegral || {};
+    const opTerm = clamp(Number(o.opacidadTermica ?? 0.58), 0.15, 0.95);
+    const overlayOpacity =
+      modo === "temperatura"
+        ? opTerm
+        : modo === "humedad" || modo === "oxigenacion"
+        ? 0.64
+        : modo === "microbiologico"
+        ? 0.44
+        : modo === "integral" && ovIntegral.termica
+        ? opTerm * 0.75
+        : 0;
+
+    // 1) Dibujar paredes orgánicas onduladas de los estratos
+    for (let pi = 0; pi < paredesDef.length; pi++) {
+      const pared = paredesDef[pi];
+      if (cam.cutaway && pared.id === "front") {
+        // El corte térmico frontal se dibuja con máximo detalle sobre z=0
+      }
+      for (let gi = 0; gi < geometriaCapas.length; gi++) {
+        const cap = geometriaCapas[gi];
+        if (cap.y1 - cap.y0 < 0.006) continue;
+
+        const polyPts = [];
+        for (let s = 0; s <= pared.segs; s++) {
+          const u = s / pared.segs;
+          const [wx, wz] = pared.ptFn(u);
+          const nx = wx / mhx;
+          const nz = wz / mhz;
+          polyPts.push(proj(wx, hCampo(gi, nx, nz), wz));
         }
-      }
-    }
-
-    // 4) Componentes orgánicos reales dentro de la caja (Z-ordenados)
-    const piezas = construirPiezasMix(mixKg, persMap, hayVolteo);
-    const drawList = [];
-    for (const p of piezas) {
-      if (fillFrac < 0.999 && p.entryFrac > fillFrac) continue;
-      let yWorld = 0.07 + p.uy * Math.max(0.18, hContenido - 0.08);
-      if (fillFrac < 0.999) {
-        const rel = clamp((fillFrac - p.entryFrac) / 0.14, 0, 1);
-        const yDrop = boxH + 0.55;
-        // Caída acelerada suave hasta aterrizar en su capa
-        const ease = 1 - Math.pow(1 - rel, 2);
-        yWorld = lerp(yDrop, yWorld, ease);
-      }
-      const xWorld = p.ux * hx * 0.88;
-      const zWorld = p.uz * hz * 0.86;
-      const pr = proj([xWorld, yWorld, zWorld]);
-      if (!pr) continue;
-      const decompLocal = clamp(bioFrac * (0.45 + 0.72 * p.est.r) + (p.jitter - 0.5) * 0.1, 0, 1);
-      drawList.push({
-        pr,
-        p,
-        decompLocal,
-        pxSize: clamp(pr.scale * 0.078 * p.tam, 5.5, 19),
-      });
-    }
-    drawList.sort((a, b) => b.pr.depth - a.pr.depth);
-    for (const item of drawList) {
-      dibujarComponenteReal(
-        ctx,
-        item.pr.sx,
-        item.pr.sy,
-        item.pxSize,
-        item.p.rot,
-        item.p.est,
-        item.decompLocal,
-        esFallaHum
-      );
-    }
-
-    // Pequeño brote simbólico en la superficie cuando el compost maduró exitosamente
-    if (esCompostListo && fillFrac >= 0.99) {
-      const pBaseB = proj([0, hContenido + 0.02, 0]);
-      const pTipB = proj([0, hContenido + 0.24, 0]);
-      if (pBaseB && pTipB) {
-        ctx.strokeStyle = "#2d6a3e";
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.moveTo(pBaseB.sx, pBaseB.sy);
-        ctx.lineTo(pTipB.sx, pTipB.sy);
-        ctx.stroke();
-        ctx.fillStyle = "#488f54";
-        ctx.beginPath();
-        ctx.ellipse(pTipB.sx - 7, pTipB.sy - 2, 7, 3.8, -0.45, 0, Math.PI * 2);
-        ctx.ellipse(pTipB.sx + 7, pTipB.sy - 4, 7, 3.8, 0.45, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    // Resplandor térmico suave y vapor cuando está en etapa termófila
-    if (tempC >= 42 && fillFrac >= 0.95) {
-      const pCore = proj([0, hContenido * 0.52, 0]);
-      if (pCore) {
-        const rg = ctx.createRadialGradient(pCore.sx, pCore.sy, 4, pCore.sx, pCore.sy, 72 * cam.zoom);
-        const intenGlow = clamp((tempC - 40) / 28, 0.1, 0.45);
-        rg.addColorStop(0, `rgba(220, 92, 32, ${intenGlow.toFixed(2)})`);
-        rg.addColorStop(1, "rgba(220, 92, 32, 0)");
-        ctx.fillStyle = rg;
-        ctx.fillRect(0, 0, w, h);
-      }
-      const countV = Math.round(5 + clamp((tempC - 42) / 22, 0, 1) * 7);
-      const faseV = (frame.dia ?? 0) * 0.55;
-      for (let i = 0; i < countV; i++) {
-        const ux = ((i / countV) - 0.5) * hx * 1.4;
-        const lift = (i * 0.37 + faseV) % 1;
-        const ptV = proj([ux, Math.max(hContenido, boxH * 0.82) + lift * 0.56, Math.sin(i * 2.1 + faseV * 3) * 0.18]);
-        if (ptV) {
-          ctx.beginPath();
-          ctx.arc(ptV.sx, ptV.sy, 4 + lift * 6, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(255,255,255,${((1 - lift) * 0.38).toFixed(2)})`;
-          ctx.fill();
+        for (let s = pared.segs; s >= 0; s--) {
+          const u = s / pared.segs;
+          const [wx, wz] = pared.ptFn(u);
+          const nx = wx / mhx;
+          const nz = wz / mhz;
+          polyPts.push(proj(wx, hCampo(gi + 1, nx, nz), wz));
         }
-      }
-    }
 
-    // 5) Vidrios delanteros + gotitas de condensación + esquineros del biorreactor
-    delanteras.forEach((p) => dibujarCaraVidrio(p.pts, true));
+        const fracMidY = clamp(((cap.y0 + cap.y1) * 0.5) / hPilaActual, 0, 1);
+        const humLoc = interpolarVariable6Capas(humCapas, fracMidY, humNucleo);
+        const st = estiloSuperficieCapa(cap, fracMidY, pared.nl, modo, humLoc);
 
-    if (tempC >= 36 && humPct >= 44 && fillFrac >= 0.95) {
-      const fWall = delanteras[0]?.pts;
-      if (fWall) {
-        for (let g = 0; g < 16; g++) {
-          const fx = 0.1 + rand01(g * 4.1 + 3) * 0.8;
-          const fy = 0.15 + rand01(g * 5.7 + 9) * 0.65;
-          const px3 = [
-            lerp(lerp(fWall[0][0], fWall[1][0], fx), lerp(fWall[3][0], fWall[2][0], fx), fy),
-            lerp(fWall[0][1], fWall[3][1], fy),
-            lerp(lerp(fWall[0][2], fWall[1][2], fx), lerp(fWall[3][2], fWall[2][2], fx), fy),
-          ];
-          const pg = proj(px3);
-          if (pg) {
-            ctx.fillStyle = "rgba(255,255,255,0.48)";
-            ctx.beginPath();
-            ctx.arc(pg.sx, pg.sy, 1.8, 0, Math.PI * 2);
-            ctx.fill();
+        ctx.save();
+        if (st.esAtenuada) ctx.globalAlpha = 0.42;
+        dibujarPoly(ctx, polyPts, st.pat || st.fallbackCss, null, 0);
+
+        // Sombreado direccional sobre la cara
+        if (st.osc < 0.96) {
+          dibujarPoly(ctx, polyPts, `rgba(22, 18, 12, ${(1 - st.osc) * 0.48})`, null, 0);
+        }
+
+        // Borde orgánico irregular sin líneas duras artificiales (o resaltado si seleccionado)
+        if (resaltarClave === cap.clave) {
+          dibujarPoly(ctx, polyPts, "rgba(217, 147, 38, 0.22)", "#d99326", 2.0);
+        }
+
+        // Superposición científica por 6 bandas verticales si el modo lo requiere
+        if (overlayOpacity > 0) {
+          const subBands = pared.id === "front" && cam.cutaway ? 6 : 3;
+          for (let b = 0; b < subBands; b++) {
+            const fb0 = b / subBands;
+            const fb1 = (b + 1) / subBands;
+            const fracSub = lerp(cap.y0, cap.y1, (fb0 + fb1) * 0.5) / hPilaActual;
+            const modoTint = modo === "integral" ? "temperatura" : modo;
+            const rgbOv = obtenerColorOverlayModo(modoTint, fracSub);
+            if (!rgbOv) continue;
+            // Franja aproximada en polígono
+            const subPoly = [];
+            for (let s = 0; s <= pared.segs; s++) {
+              const u = s / pared.segs;
+              const [wx, wz] = pared.ptFn(u);
+              const nx = wx / mhx;
+              const nz = wz / mhz;
+              const yb = lerp(hCampo(gi, nx, nz), hCampo(gi + 1, nx, nz), fb0);
+              subPoly.push(proj(wx, yb, wz));
+            }
+            for (let s = pared.segs; s >= 0; s--) {
+              const u = s / pared.segs;
+              const [wx, wz] = pared.ptFn(u);
+              const nx = wx / mhx;
+              const nz = wz / mhz;
+              const yt = lerp(hCampo(gi, nx, nz), hCampo(gi + 1, nx, nz), fb1);
+              subPoly.push(proj(wx, yt, wz));
+            }
+            dibujarPoly(ctx, subPoly, rgbCss(rgbOv, overlayOpacity), null, 0);
+          }
+        }
+        ctx.restore();
+
+        // Guardar hitbox de estrato
+        ESTADO_INTERACTIVO.hitboxes.push({
+          tipo: "material",
+          clave: cap.clave,
+          nombre: cap.nombre,
+          capaIdx: clamp(Math.floor(fracMidY * maxCapas.length), 0, maxCapas.length - 1),
+          zonaLabel: fracMidY > 0.68 ? "Zona superior" : fracMidY > 0.32 ? "Núcleo medio" : "Zona inferior",
+          fracY: fracMidY,
+          poly: polyPts,
+        });
+
+        // Fragmentos orgánicos reales pegados contra las caras laterales/frontales
+        if (pared.id === "front" || pared.id === "right" || pared.id === "left") {
+          const rndWall = seededRand(gi * 101 + pi * 17 + 7);
+          const numChunks = Math.max(4, Math.round(cap.frac * 22));
+          for (let k = 0; k < numChunks; k++) {
+            const u = 0.08 + rndWall() * 0.84;
+            const [wx, wz] = pared.ptFn(u);
+            const nx = wx / mhx;
+            const nz = wz / mhz;
+            const yBot = hCampo(gi, nx, nz);
+            const yTop = hCampo(gi + 1, nx, nz);
+            const yMid = lerp(yBot, yTop, 0.14 + rndWall() * 0.74);
+            const pChunk = proj(wx, yMid, wz);
+            renderFragmentoOrganico(
+              ctx,
+              pChunk.x,
+              pChunk.y,
+              (2.8 + rndWall() * 3.4) * pChunk.d,
+              cap.estilo,
+              rndWall,
+              cap.degCapa,
+              st.esAtenuada ? 0.35 : 0.88 - overlayOpacity * 0.45
+            );
           }
         }
       }
     }
 
-    // Esquineros y marco superior de la caja de vidrio
-    const esquinasBase = [[-hx, 0, -hz], [hx, 0, -hz], [hx, 0, hz], [-hx, 0, hz]];
-    const esquinasTop = [[-hx, boxH, -hz], [hx, boxH, -hz], [hx, boxH, hz], [-hx, boxH, hz]];
-    ctx.strokeStyle = "#3c4b43";
-    ctx.lineWidth = 2.1;
-    for (let k = 0; k < 4; k++) {
-      const pb = proj(esquinasBase[k]);
-      const pt = proj(esquinasTop[k]);
-      const ptNext = proj(esquinasTop[(k + 1) % 4]);
-      if (pb && pt) {
-        ctx.beginPath(); ctx.moveTo(pb.sx, pb.sy); ctx.lineTo(pt.sx, pt.sy); ctx.stroke();
+    // 2) Malla topográfica orgánica superior 6x4 con sombreado real N·L
+    const lastGeo = geometriaCapas[geometriaCapas.length - 1];
+    if (lastGeo && hPilaActual > 0.02) {
+      const GX = 6;
+      const GZ = 4;
+      const topCapIdx = geometriaCapas.length;
+      const quadsTop = [];
+      for (let ix = 0; ix < GX; ix++) {
+        for (let iz = 0; iz < GZ; iz++) {
+          const ux0 = -1 + (2 * ix) / GX;
+          const ux1 = -1 + (2 * (ix + 1)) / GX;
+          const vz0 = lerp(-1, cam.cutaway ? 0 : 1, iz / GZ);
+          const vz1 = lerp(-1, cam.cutaway ? 0 : 1, (iz + 1) / GZ);
+
+          const p00 = [ux0 * mhx, hCampo(topCapIdx, ux0, vz0), vz0 * mhz];
+          const p10 = [ux1 * mhx, hCampo(topCapIdx, ux1, vz0), vz0 * mhz];
+          const p11 = [ux1 * mhx, hCampo(topCapIdx, ux1, vz1), vz1 * mhz];
+          const p01 = [ux0 * mhx, hCampo(topCapIdx, ux0, vz1), vz1 * mhz];
+
+          // Normal de la celda (p10 - p00) x (p01 - p00)
+          const ax = p10[0] - p00[0];
+          const ay = p10[1] - p00[1];
+          const az = p10[2] - p00[2];
+          const bx = p01[0] - p00[0];
+          const by = p01[1] - p00[1];
+          const bz = p01[2] - p00[2];
+          let nVec = [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
+          if (nVec[1] < 0) nVec = [-nVec[0], -nVec[1], -nVec[2]];
+          const len = Math.hypot(nVec[0], nVec[1], nVec[2]) || 1;
+          const nl = clamp((nVec[0] * luz[0] + nVec[1] * luz[1] + nVec[2] * luz[2]) / len, 0.35, 1.0);
+
+          const scrPts = [
+            proj(p00[0], p00[1], p00[2]),
+            proj(p10[0], p10[1], p10[2]),
+            proj(p11[0], p11[1], p11[2]),
+            proj(p01[0], p01[1], p01[2]),
+          ];
+          const zAvg = (scrPts[0].z + scrPts[1].z + scrPts[2].z + scrPts[3].z) * 0.25;
+          quadsTop.push({ scrPts, nl, zAvg, cxWorld: (p00[0] + p11[0]) * 0.5, czWorld: (p00[2] + p11[2]) * 0.5, cyWorld: (p00[1] + p11[1]) * 0.5 });
+        }
       }
-      if (pt && ptNext) {
-        ctx.beginPath(); ctx.moveTo(pt.sx, pt.sy); ctx.lineTo(ptNext.sx, ptNext.sy); ctx.stroke();
+      quadsTop.sort((a, b) => a.zAvg - b.zAvg);
+
+      const stTop = estiloSuperficieCapa(lastGeo, 0.92, 0.95, modo, interpolarVariable6Capas(humCapas, 0.95, humNucleo));
+      const ovTop = overlayOpacity > 0 ? obtenerColorOverlayModo(modo === "integral" ? "temperatura" : modo, 0.92) : null;
+
+      for (const q of quadsTop) {
+        ctx.save();
+        if (stTop.esAtenuada) ctx.globalAlpha = 0.45;
+        dibujarPoly(ctx, q.scrPts, stTop.pat || stTop.fallbackCss, null, 0);
+        const shade = clamp(1 - q.nl, 0, 0.45);
+        if (shade > 0.03) {
+          dibujarPoly(ctx, q.scrPts, `rgba(26, 20, 12, ${shade * 0.55})`, null, 0);
+        }
+        if (ovTop) {
+          dibujarPoly(ctx, q.scrPts, rgbCss(ovTop, overlayOpacity * 0.8), null, 0);
+        }
+        ctx.restore();
+        ESTADO_INTERACTIVO.hitboxes.push({
+          tipo: "material",
+          clave: lastGeo.clave,
+          nombre: lastGeo.nombre,
+          capaIdx: maxCapas.length - 1,
+          zonaLabel: "Zona superior",
+          fracY: 0.92,
+          poly: q.scrPts,
+        });
+      }
+
+      // Fragmentos sueltos de corona superior para dar volumen irregular real
+      const rndTop = seededRand(907 + Math.round(progVS * 10));
+      for (let f = 0; f < 26; f++) {
+        const ux = -0.88 + rndTop() * 1.76;
+        const vz = lerp(-0.88, cam.cutaway ? -0.1 : 0.88, rndTop());
+        const wy = hCampo(topCapIdx, ux, vz) + 0.015;
+        const pt = proj(ux * mhx, wy, vz * mhz);
+        renderFragmentoOrganico(
+          ctx,
+          pt.x,
+          pt.y,
+          (3.4 + rndTop() * 3.8) * pt.d,
+          lastGeo.estilo,
+          rndTop,
+          lastGeo.degCapa,
+          0.9 - overlayOpacity * 0.4
+        );
       }
     }
 
-    // Flechas de aireación entrando a la caja
-    const o2Color = o2Pct >= 10 ? "rgba(47, 107, 69, 0.9)" : "rgba(180, 84, 26, 0.9)";
-    const o2Count = o2Pct >= 10 ? 3 : 1;
-    for (let i = 0; i < o2Count; i++) {
-      const ux = (i - (o2Count - 1) / 2) * boxL * 0.28;
-      drawArrow(ctx, proj([ux, 0.08, hz + 0.34]), proj([ux, 0.14, hz - 0.04]), o2Color);
+    // 3) Si el modo es térmico / humedad / oxigenación o corte 6 capas, marcar bandas 1-6 en el corte / frente
+    if (cam.cutaway || modo === "temperatura" || modo === "humedad" || modo === "oxigenacion") {
+      const zPlane = cam.cutaway ? 0.01 : mhz + 0.01;
+      for (let cIdx = 0; cIdx < maxCapas.length; cIdx++) {
+        const f0 = cIdx / maxCapas.length;
+        const f1 = (cIdx + 1) / maxCapas.length;
+        const yb = f0 * hPilaActual;
+        const yt = f1 * hPilaActual;
+        const bandPoly = [
+          proj(-mhx, yb, zPlane),
+          proj(mhx, yb, zPlane),
+          proj(mhx, yt, zPlane),
+          proj(-mhx, yt, zPlane),
+        ];
+        const esCapaSel = Number(o.capaSeleccionada) === cIdx;
+        if (esCapaSel) {
+          dibujarPoly(ctx, bandPoly, "rgba(255,255,255,0.14)", "#ffffff", 1.8);
+        } else {
+          dibujarPoly(ctx, bandPoly, null, "rgba(255,255,255,0.22)", 0.8);
+        }
+        ESTADO_INTERACTIVO.hitboxes.push({
+          tipo: "capa",
+          clave: null,
+          capaIdx: cIdx,
+          zonaLabel: cIdx === 0 ? "Capa 1 (base)" : cIdx === 5 ? "Capa 6 (exterior)" : `Capa ${cIdx + 1}`,
+          fracY: (f0 + f1) * 0.5,
+          poly: bandPoly,
+        });
+      }
     }
 
-    // Sonda térmica en núcleo
-    const pBase = proj([0.08, Math.max(0.2, hContenido * 0.48), 0]);
-    const pTop = proj([0.08, boxH + 0.32, 0]);
-    if (pBase && pTop) {
-      ctx.strokeStyle = "#1f2a24";
-      ctx.lineWidth = 2.6;
+    // 4) Partículas cayendo durante llenado (diaFloat < 0)
+    if (esCarga && fillFrac < 0.99) {
+      const rndFall = seededRand(Math.round(fillFrac * 200) + 19);
+      for (const g of geometriaCapas) {
+        if (g.yFracFill > 0.02 && g.yFracFill < 0.98) {
+          for (let p = 0; p < 14; p++) {
+            const wx = (rndFall() - 0.5) * mhx * 1.65;
+            const wz = (rndFall() - 0.5) * mhz * 1.45;
+            const wy = lerp(boxH + 0.52, Math.max(g.y1, 0.15), rndFall());
+            const pt = proj(wx, wy, wz);
+            renderFragmentoOrganico(ctx, pt.x, pt.y, (3.5 + rndFall() * 3.5) * pt.d, g.estilo, rndFall, 0, 0.95);
+          }
+        }
+      }
+    }
+
+    // 5) Superposiciones científicas por modo (Vectores Físicos, Químicos, Microbiológicos, O₂)
+    if (!esCarga) {
+      // A) Modo Oxigenación o Integral+O2: flujo conceptual de O2 azul (nunca verde/rojo, no CFD)
+      if (modo === "oxigenacion" || (modo === "integral" && ovIntegral.oxigeno)) {
+        const penetracion = clamp(o2Nucleo / 18, 0.25, 1.0);
+        const flechas = [
+          { from: [-boxHx * 1.15, hPilaActual * 0.28, 0.2], to: [-mhx * (1 - 0.45 * penetracion), hPilaActual * 0.34, 0.1] },
+          { from: [-boxHx * 1.15, hPilaActual * 0.68, -0.2], to: [-mhx * (1 - 0.62 * penetracion), hPilaActual * 0.72, -0.1] },
+          { from: [boxHx * 1.15, hPilaActual * 0.32, 0.2], to: [mhx * (1 - 0.45 * penetracion), hPilaActual * 0.38, 0.1] },
+          { from: [boxHx * 1.15, hPilaActual * 0.72, -0.15], to: [mhx * (1 - 0.65 * penetracion), hPilaActual * 0.74, -0.1] },
+          { from: [0, boxH * 0.98, 0], to: [0, hPilaActual * 0.82, 0] },
+        ];
+        ctx.save();
+        ctx.strokeStyle = o2Nucleo < 8 ? "#b03a2e" : "#256d9c";
+        ctx.fillStyle = o2Nucleo < 8 ? "#b03a2e" : "#256d9c";
+        ctx.lineWidth = 2.0;
+        for (const fl of flechas) {
+          const pA = proj(fl.from[0], fl.from[1], fl.from[2]);
+          const pB = proj(fl.to[0], fl.to[1], fl.to[2]);
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(pA.x, pA.y);
+          ctx.lineTo(pB.x, pB.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          const ang = Math.atan2(pB.y - pA.y, pB.x - pA.x);
+          ctx.beginPath();
+          ctx.moveTo(pB.x, pB.y);
+          ctx.lineTo(pB.x - 7 * Math.cos(ang - 0.45), pB.y - 7 * Math.sin(ang - 0.45));
+          ctx.lineTo(pB.x - 7 * Math.cos(ang + 0.45), pB.y - 7 * Math.sin(ang + 0.45));
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.font = "600 10.5px system-ui, sans-serif";
+        ctx.fillStyle = o2Nucleo < 8 ? "#8f271d" : "#1c547a";
+        const tagPt = proj(0, hPilaActual + 0.22, 0);
+        ctx.fillText(
+          o2Nucleo < 8 ? "O₂ núcleo bajo (hipoxia — no CFD)" : `O₂ ${o2Nucleo.toFixed(1)}% (difusión ilustrativa, no CFD)`,
+          tagPt.x,
+          tagPt.y
+        );
+        ctx.restore();
+      }
+
+      // B) Modo Físico: línea punteada altura inicial + flechas compactación + vapor térmico
+      if (modo === "fisico") {
+        const yIni = hBaseInicial;
+        const rim = [
+          proj(-mhx, yIni, -mhz),
+          proj(mhx, yIni, -mhz),
+          proj(mhx, yIni, mhz),
+          proj(-mhx, yIni, mhz),
+        ];
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = "#596354";
+        ctx.lineWidth = 1.4;
+        dibujarPoly(ctx, rim, null, "#596354", 1.3);
+        ctx.setLineDash([]);
+        // Flechas de asentamiento / reducción de volumen
+        if (yIni - hPilaActual > 0.08) {
+          ctx.strokeStyle = "#2d5a3c";
+          ctx.fillStyle = "#2d5a3c";
+          for (const xs of [-0.65, 0.65]) {
+            const pT = proj(xs, yIni, 0);
+            const pB = proj(xs, hPilaActual + 0.04, 0);
+            ctx.beginPath();
+            ctx.moveTo(pT.x, pT.y);
+            ctx.lineTo(pB.x, pB.y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(pB.x, pB.y);
+            ctx.lineTo(pB.x - 4, pB.y - 6);
+            ctx.lineTo(pB.x + 4, pB.y - 6);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+
+      // C) Vapor térmico real / convección ascendente cuando T > Amb + 6 °C o en físico/realista
+      if (tempNucleo > tempAmb + 6 && (modo === "realista" || modo === "fisico" || modo === "quimico" || modo === "integral")) {
+        const intensidad = clamp((tempNucleo - tempAmb - 6) / 36, 0.18, 0.9);
+        const faseT = (Date.now ? (Date.now() % 4000) / 4000 : 0.25);
+        ctx.save();
+        for (let i = 0; i < 6; i++) {
+          const sx = (i - 2.5) * 0.34;
+          const sz = (i % 2 === 0 ? 0.2 : -0.2);
+          const off = (faseT + i * 0.17) % 1;
+          const pSt = proj(sx, hPilaActual + 0.06 + off * 0.42, sz);
+          ctx.strokeStyle = `rgba(225, 232, 224, ${(1 - off) * intensidad * 0.72})`;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(pSt.x, pSt.y);
+          ctx.quadraticCurveTo(pSt.x + Math.sin(off * 6 + i) * 7, pSt.y - 12, pSt.x + Math.cos(off * 5) * 5, pSt.y - 24);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // D) Modo Químico o Integral+Química: etiquetas de flujo de compuestos (O2 in, CO2/H2O out, N)
+      if (modo === "quimico" || (modo === "integral" && ovIntegral.quimica)) {
+        const rateDia = Number(fObj.tasa_degradacion_kg_dia ?? 0);
+        const pGas = proj(-0.35, hPilaActual + 0.26, 0.15);
+        const pO2 = proj(-boxHx * 0.96, hPilaActual * 0.56, 0.35);
+        const pNit = proj(0.55, hPilaActual + 0.24, -0.1);
+        const dibujarEtiquetaQ = (pt, txt, bg, fg) => {
+          ctx.save();
+          ctx.font = "700 10.5px system-ui, sans-serif";
+          const tw = ctx.measureText(txt).width + 12;
+          ctx.fillStyle = bg;
+          ctx.strokeStyle = fg;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(pt.x - tw / 2, pt.y - 10, tw, 19, 6);
+          else ctx.rect(pt.x - tw / 2, pt.y - 10, tw, 19);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = fg;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(txt, pt.x, pt.y);
+          ctx.restore();
+        };
+        if (rateDia > 0.1 || o2Nucleo >= 10) {
+          dibujarEtiquetaQ(pGas, "CO₂ ↑ + H₂O(v)↑ [Conceptual]", "rgba(255,250,242,0.92)", "#7d4a11");
+          dibujarEtiquetaQ(pO2, `O₂ ↓ (${o2Nucleo.toFixed(1)}%)`, "rgba(235,246,255,0.94)", "#1c547a");
+        }
+        const alertaCn = Boolean(fObj.alerta_cn);
+        const faseMadura = tempNucleo < 40 && diaFloat > 14 && o2Nucleo >= 10;
+        const txtN = alertaCn
+          ? "Riesgo NH₃ ↑ [Conceptual]"
+          : faseMadura
+          ? "NH₄⁺ → NO₃⁻ [Conceptual]"
+          : "NH₄⁺ / Proteólisis [Conceptual]";
+        dibujarEtiquetaQ(pNit, txtN, "rgba(244,249,243,0.94)", alertaCn ? "#a62b21" : "#2d5a3c");
+      }
+
+      // E) Modo Microbiológico: retícula de lupa sobre la zona seleccionada
+      if (modo === "microbiologico") {
+        const zFrac = clamp(Number(o.zonaMicro?.fracY ?? 0.55), 0.1, 0.92);
+        const ptZ = proj(0, hPilaActual * zFrac, mhzEfectivo * 0.9);
+        ctx.save();
+        ctx.strokeStyle = "#f2c14e";
+        ctx.fillStyle = "rgba(242, 193, 78, 0.16)";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(ptZ.x, ptZ.y, 17, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.font = "700 10.5px system-ui, sans-serif";
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#1b281c";
+        ctx.lineWidth = 2.8;
+        const lblM = o.zonaMicro?.label || "Zona observada (µm conceptual)";
+        ctx.strokeText(lblM, ptZ.x + 22, ptZ.y + 3);
+        ctx.fillText(lblM, ptZ.x + 22, ptZ.y + 3);
+        ctx.restore();
+      }
+    }
+
+    // 6) Caras frontales de la caja de vidrio (por delante del compost)
+    for (let i = 2; i < 4; i++) dibujarVidrioCara(carasVidrio[i].pts, true);
+
+    // Aristas crisp del cristal
+    const esq = [
+      proj(-boxHx, 0, -boxHz),
+      proj(boxHx, 0, -boxHz),
+      proj(boxHx, 0, boxHz),
+      proj(-boxHx, 0, boxHz),
+      proj(-boxHx, boxH, -boxHz),
+      proj(boxHx, boxH, -boxHz),
+      proj(boxHx, boxH, boxHz),
+      proj(-boxHx, boxH, boxHz),
+    ];
+    ctx.save();
+    ctx.strokeStyle = "rgba(62, 78, 69, 0.72)";
+    ctx.lineWidth = 1.45;
+    for (const [a, b] of [
+      [0, 1], [1, 2], [2, 3], [3, 0],
+      [4, 5], [5, 6], [6, 7], [7, 4],
+      [0, 4], [1, 5], [2, 6], [3, 7],
+    ]) {
       ctx.beginPath();
-      ctx.moveTo(pBase.sx, pBase.sy);
-      ctx.lineTo(pTop.sx, pTop.sy);
+      ctx.moveTo(esq[a].x, esq[a].y);
+      ctx.lineTo(esq[b].x, esq[b].y);
       ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(pTop.sx, pTop.sy, 5.5, 0, Math.PI * 2);
-      ctx.fillStyle = shade(tempToRgb(tempC), 1.0);
-      ctx.fill();
-      ctx.stroke();
-
-      const lbl = fillFrac < 0.99
-        ? `Ingresando mezcla · ${Math.round(fillFrac * 100)} %`
-        : `${fmtNum(tempC, 1)} °C · ${fmtNum(humPct, 0)} % H · ${Math.round(bioFrac * 100)} % composta`;
-      ctx.font = "700 11.5px system-ui, sans-serif";
-      const tw = ctx.measureText(lbl).width + 14;
-      const bx = clamp(pTop.sx + 10, 8, w - tw - 8);
-      const by = clamp(pTop.sy - 13, 8, h - 36);
-      ctx.fillStyle = "rgba(31, 42, 36, 0.9)";
-      ctx.beginPath();
-      ctx.roundRect(bx, by, tw, 24, 6);
-      ctx.fill();
-      ctx.fillStyle = "#fff";
-      ctx.textAlign = "left";
-      ctx.textBaseline = "middle";
-      ctx.fillText(lbl, bx + 7, by + 12);
     }
+    ctx.restore();
 
-    // Badge de ¡Composta lista! cuando completa maduración
-    if (esCompostListo && fillFrac >= 0.99) {
-      const tag = `¡Composta lista! (Día ${diaListoEst || frame.dia})`;
-      ctx.font = "700 12px system-ui, sans-serif";
-      const tw = ctx.measureText(tag).width + 18;
-      ctx.fillStyle = "#2d6a3e";
-      ctx.beginPath();
-      ctx.roundRect(12, 12, tw, 26, 999);
-      ctx.fill();
-      ctx.fillStyle = "#fff";
-      ctx.textAlign = "left";
-      ctx.textBaseline = "middle";
-      ctx.fillText(tag, 21, 25);
+    // Regla discreta de altura inicial vs actual en la esquina derecha de la caja
+    const r0 = proj(boxHx + 0.12, 0, boxHz * 0.4);
+    const rIni = proj(boxHx + 0.12, hBaseInicial, boxHz * 0.4);
+    const rAct = proj(boxHx + 0.12, hPilaActual, boxHz * 0.4);
+    ctx.save();
+    ctx.strokeStyle = "rgba(65, 76, 63, 0.55)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(r0.x, r0.y);
+    ctx.lineTo(rIni.x, rIni.y);
+    ctx.stroke();
+    ctx.fillStyle = "#5c6859";
+    ctx.font = "600 10px system-ui, sans-serif";
+    ctx.fillText(`Ini 100%`, rIni.x + 5, rIni.y + 3);
+    if (!esCarga && volPct < 98) {
+      ctx.fillStyle = "#2d5a3c";
+      ctx.fillRect(rAct.x - 4, rAct.y - 1, 8, 2);
+      ctx.fillText(`${Math.round(volPct)}%`, rAct.x + 6, rAct.y + 3);
     }
+    ctx.restore();
 
-    // Leyenda dinámica de componentes activos en la mezcla + O2 abajo
-    ctx.font = "600 11px system-ui, sans-serif";
+    // Sonda térmica y etiqueta superior anclada al centro del núcleo
+    const pSondaBase = proj(0, hPilaActual * 0.45, 0);
+    const pSondaTop = proj(0, Math.max(boxH + 0.18, hPilaActual + 0.34), 0);
+    ctx.save();
+    ctx.strokeStyle = "#1f2e24";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(pSondaBase.x, pSondaBase.y);
+    ctx.lineTo(pSondaTop.x, pSondaTop.y);
+    ctx.stroke();
+    ctx.fillStyle = "#1f2e24";
+    ctx.beginPath();
+    ctx.arc(pSondaBase.x, pSondaBase.y, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    const pillTxt = esCarga
+      ? `Cargando caja · ${Math.round(fillFrac * 100)}%`
+      : `${tempNucleo.toFixed(1)} °C · ${humNucleo.toFixed(0)}% H · O₂ ${o2Nucleo.toFixed(1)}%`;
+    ctx.font = "700 11.5px system-ui, sans-serif";
+    const pw = ctx.measureText(pillTxt).width + 16;
+    const px = clamp(pSondaTop.x - pw / 2, 10, W - pw - 10);
+    const py = clamp(pSondaTop.y - 22, 8, H - 30);
+    ctx.fillStyle = "#1f2e24";
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(px, py, pw, 22, 6);
+    else ctx.rect(px, py, pw, 22);
+    ctx.fill();
+    ctx.fillStyle = "#f7f5ee";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    const ley = Object.entries(mixKg)
-      .filter(([, kg]) => Number(kg) > 0)
-      .sort((a, b) => Number(b[1]) - Number(a[1]))
-      .slice(0, 4)
-      .map(([k]) => {
-        const est = resolverEstiloMaterial(k, persMap);
-        return { t: est.nombreCorto, c: shade(est.rgb, 1.0) };
-      });
-    ley.push({ t: `Humus ${Math.round(bioFrac * 100)}%`, c: "rgb(58,41,27)" });
-    ley.push({ t: `O₂ ${fmtNum(o2Pct, 0)}%`, c: o2Color });
-    let lx = 12;
-    const ly = h - 14;
-    for (const it of ley) {
-      const nextW = ctx.measureText(it.t).width + 22;
-      if (lx + nextW > w - 8) break;
-      ctx.fillStyle = it.c;
+    ctx.fillText(pillTxt, px + 8, py + 11.5);
+    ctx.restore();
+
+    // Escala de colores científica en esquina cuando el modo es térmico/humedad/O2
+    if (modo === "temperatura" || modo === "humedad" || modo === "oxigenacion") {
+      const lx = 14;
+      const ly = 14;
+      const lw = 152;
+      const lh = 40;
+      ctx.save();
+      ctx.fillStyle = "rgba(252, 250, 245, 0.9)";
+      ctx.strokeStyle = "rgba(180, 174, 158, 0.7)";
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.arc(lx + 4, ly, 4.5, 0, Math.PI * 2);
+      if (ctx.roundRect) ctx.roundRect(lx, ly, lw, lh, 7);
+      else ctx.rect(lx, ly, lw, lh);
       ctx.fill();
-      ctx.fillStyle = "#1f2a24";
-      ctx.fillText(it.t, lx + 12, ly);
-      lx += nextW;
+      ctx.stroke();
+
+      const tituloEsc =
+        modo === "temperatura" ? "Temperatura (°C)" : modo === "humedad" ? "Humedad (%)" : "Oxígeno O₂ (%)";
+      ctx.fillStyle = "#2b372c";
+      ctx.font = "700 10px system-ui, sans-serif";
+      ctx.fillText(tituloEsc, lx + 8, ly + 13);
+
+      const gBar = ctx.createLinearGradient(lx + 8, 0, lx + lw - 8, 0);
+      if (modo === "temperatura") {
+        gBar.addColorStop(0, "#2f6f8f");
+        gBar.addColorStop(0.35, "#70a357");
+        gBar.addColorStop(0.65, "#d99326");
+        gBar.addColorStop(1, "#a6231e");
+      } else if (modo === "humedad") {
+        gBar.addColorStop(0, "#c49b54");
+        gBar.addColorStop(0.5, "#5e9c6c");
+        gBar.addColorStop(1, "#204282");
+      } else {
+        gBar.addColorStop(0, "#5c2a44");
+        gBar.addColorStop(0.45, "#8a6958");
+        gBar.addColorStop(1, "#5eb2d4");
+      }
+      ctx.fillStyle = gBar;
+      ctx.fillRect(lx + 8, ly + 18, lw - 16, 7);
+      ctx.fillStyle = "#525e50";
+      ctx.font = "600 9.5px system-ui, sans-serif";
+      ctx.fillText(modo === "temperatura" ? "15" : modo === "humedad" ? "20" : "0%", lx + 8, ly + 35);
+      ctx.textAlign = "right";
+      ctx.fillText(modo === "temperatura" ? "70 °C" : modo === "humedad" ? "85 %" : "21%", lx + lw - 8, ly + 35);
+      ctx.restore();
     }
+
+    // Leyenda compacta inferior de materiales reales presentes en la caja
+    ctx.save();
+    let curX = 14;
+    const baseY = H - 15;
+    ctx.font = "600 10.5px system-ui, sans-serif";
+    for (const cap of layers) {
+      const swatchColor = cap.estilo.base;
+      const lbl = `${cap.nombre.split("(")[0].trim()} ${Math.round(cap.frac * 100)}%`;
+      const tw = ctx.measureText(lbl).width + 20;
+      if (curX + tw > W - 12) break;
+      ctx.fillStyle = swatchColor;
+      ctx.beginPath();
+      ctx.arc(curX + 5, baseY, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = resaltarClave === cap.clave ? "#9a5d07" : "#3a4538";
+      ctx.fillText(lbl, curX + 13, baseY + 3.5);
+      curX += tw + 4;
+    }
+    ctx.restore();
   }
 
-  function renderChart(canvas, series, curDayIdx) {
-    const box = resizeDpr(canvas, 210);
-    if (!box) return;
-    const { ctx, w, h } = box;
-    ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, w, h);
+  function hitTest(px, py) {
+    const hbs = ESTADO_INTERACTIVO.hitboxes;
+    for (let i = hbs.length - 1; i >= 0; i--) {
+      const hb = hbs[i];
+      if (hb.poly && puntoEnPoly(px, py, hb.poly)) {
+        return hb;
+      }
+    }
+    return null;
+  }
 
-    if (!series || !series.dias?.length) {
-      ctx.fillStyle = "#5f6b64";
-      ctx.font = "600 13px system-ui, sans-serif";
+  function renderChart(canvas, serie, activeDia) {
+    if (!canvas) return;
+    const ctx = canvas.getContext && canvas.getContext("2d");
+    if (!ctx) return;
+
+    const dpr = (typeof window !== "undefined" && window.devicePixelRatio) || 1;
+    const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { width: 540, height: 210 };
+    const W = Math.max(260, Math.round(rect.width || canvas.clientWidth || 540));
+    const H = Math.max(160, Math.round(rect.height || canvas.clientHeight || 210));
+    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    if (!Array.isArray(serie) || serie.length < 2) {
+      ctx.fillStyle = "#626d5f";
+      ctx.font = "600 12px system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("Sin trayectoria activa", w * 0.5, h * 0.5);
+      ctx.fillText("Sin trayectoria activa", W / 2, H / 2);
       return;
     }
 
-    const padL = 42, padR = 18, padT = 22, padB = 26;
-    const pw = Math.max(80, w - padL - padR);
-    const ph = Math.max(60, h - padT - padB);
-    const n = series.dias.length;
-    const maxY = 85;
-    const xAt = (i) => padL + (n > 1 ? (i / (n - 1)) * pw : pw * 0.5);
-    const yAt = (v) => padT + ph - (clamp(v, 0, maxY) / maxY) * ph;
+    const pad = { l: 38, r: 16, t: 14, b: 28 };
+    const gw = W - pad.l - pad.r;
+    const gh = H - pad.t - pad.b;
+    const maxDia = Math.max(1, Number(serie[serie.length - 1].dia) || 56);
+    const toX = (d) => pad.l + (clamp(d, 0, maxDia) / maxDia) * gw;
+    const toY = (v) => pad.t + gh - (clamp(v, 0, 85) / 85) * gh;
 
-    // Franja termófila (45-65 °C)
-    ctx.fillStyle = "rgba(230, 240, 232, 0.7)";
-    ctx.fillRect(padL, yAt(65), pw, yAt(45) - yAt(65));
+    canvas._minkaChartMeta = { padL: pad.l, gw, maxDia };
 
-    ctx.strokeStyle = "#e2ded3";
+    // Franja termófila 45–65 °C
+    const y65 = toY(65);
+    const y45 = toY(45);
+    ctx.fillStyle = "rgba(45, 90, 60, 0.09)";
+    ctx.fillRect(pad.l, y65, gw, y45 - y65);
+
+    ctx.strokeStyle = "#e3dfd1";
     ctx.lineWidth = 1;
-    ctx.font = "500 11px system-ui, sans-serif";
-    ctx.fillStyle = "#5f6b64";
-    ctx.textAlign = "right";
-    ctx.textBaseline = "middle";
-    for (let t = 0; t <= 80; t += 20) {
-      const y = yAt(t);
+    ctx.font = "500 10px system-ui, sans-serif";
+    ctx.fillStyle = "#626d5f";
+    for (const v of [0, 20, 40, 60, 80]) {
+      const yy = toY(v);
       ctx.beginPath();
-      ctx.moveTo(padL, y);
-      ctx.lineTo(w - padR, y);
+      ctx.moveTo(pad.l, yy);
+      ctx.lineTo(W - pad.r, yy);
       ctx.stroke();
-      ctx.fillText(`${t}°`, padL - 6, y);
+      ctx.textAlign = "right";
+      ctx.fillText(`${v}`, pad.l - 6, yy + 3);
     }
 
+    const numTicks = 6;
     ctx.textAlign = "center";
-    ctx.textBaseline = "top";
-    const step = Math.max(1, Math.floor(n / 7));
-    for (let i = 0; i < n; i += step) {
-      ctx.fillText(`d${series.dias[i]}`, xAt(i), padT + ph + 5);
+    for (let i = 0; i <= numTicks; i++) {
+      const dd = Math.round((maxDia * i) / numTicks);
+      ctx.fillText(`d${dd}`, toX(dd), H - 8);
     }
 
-    const drawLine = (arr, color, dash = [], scale100 = false) => {
-      if (!Array.isArray(arr) || !arr.length) return;
+    const trazar = (getter, color, dash, lw) => {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lw || 2;
+      if (dash) ctx.setLineDash(dash);
       ctx.beginPath();
-      let started = false;
-      for (let i = 0; i < Math.min(n, arr.length); i++) {
-        const val = arr[i];
-        if (val == null || !Number.isFinite(Number(val))) continue;
-        const y = scale100 ? padT + ph - (clamp(Number(val), 0, 100) / 100) * ph : yAt(Number(val));
-        const x = xAt(i);
-        if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
-      }
-      if (started) {
-        ctx.setLineDash(dash);
-        ctx.strokeStyle = color;
-        ctx.lineWidth = dash.length ? 1.6 : 2.5;
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
+      serie.forEach((f, idx) => {
+        const x = toX(Number(f.dia) || idx);
+        const y = toY(getter(f));
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.restore();
     };
 
-    drawLine(series.amb, "#5f6b64", [4, 4], false);
-    drawLine(series.humedades, "#8a5a2b", [3, 3], true);
-    drawLine(series.temperaturas, "#2d6a3e", [], false);
+    trazar((f) => Number(f.temp_ambiente_c ?? f.temp_amb_c ?? 20), "#a8a393", [3, 3], 1.3);
+    trazar((f) => Number(f.humedad_pct ?? 55), "#3b7a8c", [5, 3], 1.8);
+    trazar((f) => Number(f.oxigeno_pct ?? f.o2_pct ?? 18) * 3.5, "#2b6c94", [2, 3], 1.5);
+    trazar((f) => Number(f.temp_c ?? 20), "#2d5a3c", null, 2.3);
 
-    // Cursor del día
-    const idx = clamp(Math.round(curDayIdx), 0, n - 1);
-    const cx = xAt(idx);
-    ctx.strokeStyle = "#b4541a";
-    ctx.lineWidth = 1.5;
+    const xCur = toX(Number(activeDia) || 0);
+    ctx.strokeStyle = "#d99326";
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(cx, padT);
-    ctx.lineTo(cx, padT + ph);
+    ctx.moveTo(xCur, pad.t);
+    ctx.lineTo(xCur, H - pad.b);
     ctx.stroke();
-
-    const curT = series.temperaturas[idx];
-    if (curT != null) {
-      ctx.beginPath();
-      ctx.arc(cx, yAt(curT), 5, 0, Math.PI * 2);
-      ctx.fillStyle = "#2d6a3e";
-      ctx.fill();
-      ctx.strokeStyle = "#fff";
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-    }
-
-    // Leyenda superior
-    ctx.font = "600 11px system-ui, sans-serif";
-    ctx.textAlign = "right";
-    ctx.textBaseline = "top";
-    ctx.fillStyle = "#2d6a3e";
-    ctx.fillText("— Temp (°C)", w - padR - 140, 4);
-    ctx.fillStyle = "#8a5a2b";
-    ctx.fillText("-- Humedad (%)", w - padR - 55, 4);
-    ctx.fillStyle = "#5f6b64";
-    ctx.fillText("-- Amb", w - padR, 4);
   }
 
-  return { render3D, renderChart };
+  function chartDayAtX(canvas, px) {
+    const m = canvas && canvas._minkaChartMeta;
+    if (!m || !m.gw) return 0;
+    return clamp(((px - m.padL) / m.gw) * m.maxDia, 0, m.maxDia);
+  }
+
+  window.MinkaLabVisual = {
+    render3D,
+    renderChart,
+    chartDayAtX,
+    construirCapasOrdenadas,
+    hitTest,
+  };
 })();

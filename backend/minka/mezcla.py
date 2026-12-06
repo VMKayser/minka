@@ -723,6 +723,74 @@ def escenario_demo() -> tuple[list[Disponible], float, dict[str, float]]:
     return disponibles, 7000, receta
 
 
+def perfil_bioquimico_material(mat: Material) -> dict:
+    """Describe función física y grupos bioquímicos cualitativos (sin inventar cinéticas individuales)."""
+    nom = (mat.nombre or "").lower()
+    if mat.categoria == "cobertura_mineral":
+        return {
+            "funcion": "Cobertura mineral e inóculo microbiano superficial (MMAyA pp. 21, 35, 37).",
+            "compuestos_dominantes": ["minerales_arcilla", "humus_residual"],
+            "clase_degradacion_conceptual": "mineral_inerte",
+            "nota": "Aporta peso térmico y microorganismos nativos; dosis alta compacta y enfría la pila.",
+        }
+    if mat.clave in ("cascarilla_arroz", "poda_arbustos", "aserrin", "carton", "paja"):
+        comp = (
+            ["celulosa", "hemicelulosa", "lignina", "silice"]
+            if mat.clave == "cascarilla_arroz"
+            else ["celulosa", "hemicelulosa", "lignina"]
+        )
+        return {
+            "funcion": "Estructurante carbonado: aporta porosidad para el ingreso de O₂ y absorbe humedad.",
+            "compuestos_dominantes": comp,
+            "clase_degradacion_conceptual": "lignocelulosa_lenta",
+            "nota": (
+                "La lignocelulosa (celulosa, hemicelulosa y lignina) suele degradarse más lento "
+                "que los azúcares simples; sostiene la estructura porosa durante el proceso."
+            ),
+        }
+    if mat.clave == "hojas_secas":
+        return {
+            "funcion": "Carbono estructurante intermedio para equilibrar humedad y C/N.",
+            "compuestos_dominantes": ["celulosa", "hemicelulosa", "cuticulas", "lignina_moderada"],
+            "clase_degradacion_conceptual": "celulosa_intermedia",
+            "nota": (
+                "Hojas secas con C/N intermedio (Cornell ~54); su lignocelulosa se fragmenta gradualmente."
+            ),
+        }
+    if mat.categoria == "estiercol":
+        return {
+            "funcion": "Fuente nitrogenada y aporte de microbiota activa (requiere higienización ≥55 °C).",
+            "compuestos_dominantes": ["proteinas", "compuestos_nitrogenados", "carbohidratos", "fibra"],
+            "clase_degradacion_conceptual": "nitrogenado_activo",
+            "nota": "Compuestos nitrogenados participan en mineralización/amonificación (MMAyA pp. 19, 22).",
+        }
+    if "fruta" in nom or "naranja" in nom or mat.clave == "fruta":
+        return {
+            "funcion": (
+                "Residuo húmedo rico en carbohidratos simples; aportar estructurante para evitar acidez."
+            ),
+            "compuestos_dominantes": ["azucares_simples", "carbohidratos", "pectinas", "agua_libre"],
+            "clase_degradacion_conceptual": "azucares_y_pectinas_rapido",
+            "nota": "Azúcares y carbohidratos solubles asimilables rápidamente en etapa inicial aeróbica.",
+        }
+    if mat.categoria == "rico_nitrogeno":
+        return {
+            "funcion": "Aporte rico en nitrógeno orgánico y agua celular para sostener síntesis microbiana.",
+            "compuestos_dominantes": ["proteinas", "azucares_simples", "carbohidratos", "agua_celular"],
+            "clase_degradacion_conceptual": "facil_degradacion_rico_n",
+            "nota": (
+                "Proteínas y carbohidratos solubles de rápida colonización inicial; en exceso (C/N < 20) "
+                "aumentan riesgo de volatilización de NH₃ (MMAyA p. 19)."
+            ),
+        }
+    return {
+        "funcion": "Residuo orgánico húmedo rico en carbohidratos fácilmente fermentables.",
+        "compuestos_dominantes": ["azucares_simples", "carbohidratos", "celulosa_blanda", "lipidos_menores"],
+        "clase_degradacion_conceptual": "tejidos_blandos_rapido",
+        "nota": "Tejidos vegetales tiernos con alta humedad libre; pierden estructura rápido al inicio.",
+    }
+
+
 def resumen_mezcla(
     kg_por_material: dict[str, float],
     rangos: Rangos = Rangos(),

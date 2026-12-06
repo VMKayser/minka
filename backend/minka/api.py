@@ -38,6 +38,7 @@ from minka.mezcla import (
     escenario_demo,
     generar_combinaciones,
     optimizar_segura,
+    perfil_bioquimico_material,
     receta_fija,
     recomendar_combinacion,
     recomendar_para_uso,
@@ -180,7 +181,7 @@ def salud() -> dict:
 
 @app.get("/api/materiales")
 def materiales() -> list[dict]:
-    return [asdict(m) for m in MATERIALES.values()]
+    return [{**asdict(m), "perfil_quimico": perfil_bioquimico_material(m)} for m in MATERIALES.values()]
 
 
 @app.get("/api/mezcla/demo")
