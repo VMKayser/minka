@@ -5,6 +5,15 @@
 (() => {
   const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  /* Los mapas ocupan la ventana menos el encabezado real (con un valor fijo, la página se pasaba
+   * 16 px de la ventana y al tocar un botadero se desplazaba y cortaba el encabezado). */
+  const cabecera = document.querySelector("header.barra");
+  if (cabecera) {
+    const fijarAlto = () => document.documentElement.style.setProperty("--alto-cabecera", `${cabecera.offsetHeight}px`);
+    fijarAlto();
+    new ResizeObserver(fijarAlto).observe(cabecera);
+  }
+
   /* Pestañas: indicador que se desliza hasta la activa */
   const nav = document.querySelector(".pestanas");
   if (nav) {
