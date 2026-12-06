@@ -107,7 +107,7 @@
     (e) => {
       if (e.target.id !== "form-conecta") return;
       const caja = document.getElementById("c-resultado");
-      if (!caja) return;
+      if (!caja || !(Number(document.getElementById("c-kg")?.value) > 0)) return;
       const espera = document.createElement("div");
       espera.className = "tatu-busca";
       espera.innerHTML = '<div class="pista"><img src="/static/tatu-camina.svg" alt=""></div><span>Tatú está buscando planta…</span>';

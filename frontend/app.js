@@ -1706,6 +1706,7 @@ async function buscarPlanta() {
     pintarResultadoC(r);
     pintarMapaC(r);
   } catch (e) {
+    $("#c-resultado .tatu-busca")?.remove();
     avisar(e.message);
   }
 }
@@ -1853,19 +1854,64 @@ function pintarMapaC(r) {
 
 async function confirmarEntregas(r, boton) {
   boton.disabled = true;
-  for (const o of r.plan) {
-    await api("/api/conecta/entregas", {
-      ...JSON_POST,
-      body: JSON.stringify({ origen: r.lote.origen, material: r.lote.material, kg: o.acepta_kg, planta_id: o.planta_id, planta: o.nombre, distancia_km: o.distancia_km }),
-    });
+  try {
+    for (const o of r.plan) {
+      await api("/api/conecta/entregas", {
+        ...JSON_POST,
+        body: JSON.stringify({
+          origen: r.lote.origen,
+          material: r.lote.material,
+          kg: o.acepta_kg,
+          planta_id: o.planta_id,
+          planta: o.nombre,
+          distancia_km: o.distancia_km,
+          mezcla_kg: o.mezcla_kg,
+        }),
+      });
+    }
+    boton.textContent = r.plan.length > 1 ? "Entregas registradas ✓" : "Entrega registrada ✓";
+    await recargarReportes();
+  } catch (e) {
+    boton.disabled = false;
+    avisar(e.message);
   }
-  boton.textContent = "Entregas registradas ✓";
   pintarEntregas();
 }
 
-async function recibir(e) {
-  await api(`/api/conecta/entregas/${e.id}/recibir`, { ...JSON_POST, body: JSON.stringify({ kg_recibidos: e.kg }) });
-  pintarEntregas();
+// Tras confirmar, la capacidad y el material comprometidos ya no están libres: se muestran actualizados.
+async function recargarReportes() {
+  PLANTAS = (await api("/api/conecta/plantas")).plantas;
+  $("#c-reportes-lista").replaceChildren(...PLANTAS.map(tarjetaReporte));
+  estadoReporte();
+}
+
+// La planta confirma con lo que pesó al recibir (como máximo lo enviado).
+async function recibir(e, campo) {
+  const kg = Number(campo?.value);
+  if (!(kg >= 0) || kg > e.kg) return avisar(`Escribe los kg que pesó la planta, entre 0 y ${fmt(e.kg)}.`);
+  try {
+    await api(`/api/conecta/entregas/${e.id}/recibir`, { ...JSON_POST, body: JSON.stringify({ kg_recibidos: kg }) });
+    pintarEntregas();
+  } catch (err) {
+    avisar(err.message);
+  }
+}
+
+function filaEntrega(e) {
+  const detalle = el("div", {}, el("b", {}, `${fmt(e.kg)} kg de ${nombreMaterial(e.material).toLowerCase()}`), el("small", {}, `${e.origen} → ${e.planta}`));
+  if (e.estado === "recibida") return el("li", {}, detalle, el("span", { class: "estado ok" }, `Recibida · ${fmt(e.kg_recibidos)} kg pesados`));
+  const campo = el("input", { type: "number", min: "0", max: String(e.kg), step: "any", value: String(e.kg), "aria-label": "Kg pesados al recibir" });
+  return el(
+    "li",
+    {},
+    detalle,
+    el(
+      "div",
+      { class: "recibir" },
+      el("label", {}, el("span", {}, "kg pesados"), campo),
+      el("button", { class: "secundario", type: "button", onclick: () => recibir(e, campo) }, "Confirmar recepción"),
+    ),
+  );
 }
 
 async function pintarEntregas() {
@@ -1877,24 +1923,8 @@ async function pintarEntregas() {
   caja.replaceChildren(
     el("h3", {}, "Registro de entregas"),
     el("div", { class: "kpis dos" }, kpi(`${fmt(recibidos)} kg`, "recibidos y confirmados por la planta"), kpi(`${fmt(enCamino)} kg`, "en camino, sin confirmar")),
-    el("p", { class: "fuente" }, "Solo cuenta como desviado lo que la planta confirma. Esto alimenta el certificado del generador y Minka Impacto."),
-    el(
-      "ul",
-      { class: "entregas" },
-      lista
-        .slice()
-        .reverse()
-        .map((e) =>
-          el(
-            "li",
-            {},
-            el("div", {}, el("b", {}, `${fmt(e.kg)} kg de ${nombreMaterial(e.material).toLowerCase()}`), el("small", {}, `${e.origen} → ${e.planta}`)),
-            e.estado === "recibida"
-              ? el("span", { class: "estado ok" }, "Recibida")
-              : el("button", { class: "secundario", type: "button", onclick: () => recibir(e) }, "Marcar recibida"),
-          ),
-        ),
-    ),
+    el("p", { class: "fuente" }, "Solo cuenta como desviado lo que la planta confirma con su pesaje al recibir."),
+    el("ul", { class: "entregas" }, lista.slice().reverse().map(filaEntrega)),
   );
 }
 
