@@ -86,6 +86,15 @@ const ESTADO = {
     speed: 10,
     lastTs: 0,
     cam: { yaw: -0.62, pitch: 0.44, zoom: 1.05, cutaway: false, pointers: new Map(), pinch: null },
+    modoVisual: "realista",
+    verMolecular: false,
+    opacidadTermica: 0.58,
+    overlaysIntegral: { termica: true, oxigeno: true, humedad: false, quimica: true },
+    capaSeleccionada: null,
+    materialInspec: null,
+    resaltarInspec: false,
+    zonaMicro: { label: "Núcleo medio", fracY: 0.55 },
+    simPreDoctor: null,
   },
   doctor: {
     historial: [],
@@ -623,7 +632,8 @@ async function calcularPorUso(evOrOpts = {}) {
         el("p", { style: "margin:0 0 .25rem" }, el("b", {}, "Objetivo de pila aplicado: "), `C/N ${fmtLim(rObj.cn_min)}–${fmtLim(rObj.cn_max)} · Humedad ${fmtLim(rObj.humedad_min)}–${fmtLim(rObj.humedad_max)} %`),
         el("p", { style: "margin:0;color:var(--suave)" }, res.dosis_referencia)
       ),
-      pintarCajaRegional(res.contexto_regional),
+      // replaceChildren escribe un null como el texto "null": las piezas opcionales se filtran.
+      ...[pintarCajaRegional(res.contexto_regional)].filter(Boolean),
       planesContenedor,
       // Sin receta posible no hay paso a paso ni plan de control: el diagnóstico de arriba dice qué falta.
       ...(!res.paso_a_paso.length ? [] : [
@@ -647,7 +657,7 @@ async function calcularPorUso(evOrOpts = {}) {
         )
       ),
       ]),
-      fuentesUso
+      ...[fuentesUso].filter(Boolean)
     );
     ESTADO.lab.editadaManual = false;
     sincronizarLabDesdeMezcla({ usarRegionDeMezcla: !ESTADO.lab.regionEditadaManual, forzarKg: true });
@@ -1425,6 +1435,98 @@ function serieActivaLab() {
   };
 }
 
+function actualizarControlesModoLab() {
+  const modo = ESTADO.lab.modoVisual || "realista";
+  $$("#lab-modos-bar .modo-lab-btn").forEach((b) => {
+    const act = b.dataset.modo === modo;
+    b.classList.toggle("activa", act);
+    b.setAttribute("aria-selected", act ? "true" : "false");
+  });
+  const barOv = $("#lab-overlays-bar");
+  const wrapOp = $("#lab-opacidad-wrap");
+  const wrapInt = $("#lab-integral-toggles");
+  if (!barOv) return;
+  const mostrarOp = modo === "temperatura" || modo === "integral";
+  const mostrarInt = modo === "integral";
+  barOv.classList.toggle("oculto", !mostrarOp && !mostrarInt);
+  if (wrapOp) wrapOp.classList.toggle("oculto", !mostrarOp);
+  if (wrapInt) wrapInt.classList.toggle("oculto", !mostrarInt);
+}
+
+function pintarBarraModosLab() {
+  const cont = $("#lab-modos-bar");
+  if (!cont || !window.MinkaLabCiencia?.MODOS_VISUALES) return;
+  cont.replaceChildren(
+    ...window.MinkaLabCiencia.MODOS_VISUALES.map((m) => {
+      const btn = el(
+        "button",
+        {
+          type: "button",
+          class: `modo-lab-btn${ESTADO.lab.modoVisual === m.id ? " activa" : ""}`,
+          "data-modo": m.id,
+          role: "tab",
+          title: m.hint || m.nombre,
+        },
+        m.nombre
+      );
+      btn.addEventListener("click", () => {
+        ESTADO.lab.modoVisual = m.id;
+        actualizarControlesModoLab();
+        dibujarLab();
+      });
+      return btn;
+    })
+  );
+  actualizarControlesModoLab();
+}
+
+function modoLabParaDiagnostico(diag) {
+  const id = (diag?.diagnostico_id || "").toLowerCase();
+  const txt = `${diag?.hipotesis || ""} ${diag?.accion || ""}`.toLowerCase();
+  if (id.includes("hum") || txt.includes("encharc") || txt.includes("humedad")) return "humedad";
+  if (id.includes("oxig") || id.includes("anaer") || id.includes("olor")) return "oxigenacion";
+  if (id.includes("fria") || id.includes("temp") || txt.includes("fría")) return "temperatura";
+  if (id.includes("cn") || txt.includes("amoniaco") || txt.includes("nitrógeno")) return "quimico";
+  return "temperatura";
+}
+
+async function irALabDesdeDoctor({ aplicarIntervencion = false } = {}) {
+  const diag = ESTADO.doctor.ultimoDiag;
+  if (!diag) return;
+  const modoObj = modoLabParaDiagnostico(diag);
+  ESTADO.lab.modoVisual = modoObj;
+  ESTADO.lab.modo = "simulacion";
+  if ($("#lab-modo")) $("#lab-modo").value = "simulacion";
+  actualizarControlesModoLab();
+
+  if (aplicarIntervencion && diag.intervencion_lab) {
+    const prevRf = ESTADO.lab.sim?.resultado_final;
+    if (prevRf && !ESTADO.lab.simPreDoctor) {
+      ESTADO.lab.simPreDoctor = {
+        etiqueta: "Antes de intervención",
+        temp_maxima_c: prevRf.temp_maxima_c,
+        dias_termofilos: prevRf.dias_termofilos,
+        masa_final_kg: prevRf.masa_final_kg,
+        estado_final: prevRf.estado_final,
+      };
+    }
+    const iv = diag.intervencion_lab;
+    ESTADO.lab.intervenciones.push(iv);
+    pintarIntervencionesLab();
+    irAPestana("lab");
+    await ejecutarSimulacionLab();
+    ESTADO.lab.diaFloat = Number(iv.dia) || 0;
+    dibujarLab();
+    avisar(`Intervención aplicada en Día ${iv.dia} en Lab 3D (modo ${modoObj})`, true);
+  } else {
+    irAPestana("lab");
+    if (diag.parametros?.dia_proceso != null && ESTADO.lab.sim?.frames?.length) {
+      ESTADO.lab.diaFloat = Math.min(ESTADO.lab.sim.frames.length - 1, Math.max(0, Number(diag.parametros.dia_proceso)));
+    }
+    dibujarLab();
+  }
+}
+
 function dibujarLab() {
   const serie = serieActivaLab();
   const modoChip = $("#lab-modo-chip");
@@ -1487,6 +1589,10 @@ function dibujarLab() {
   $("#lab-kpi-masa").textContent = `${fmt(f.masa_humeda_kg, 0)} kg`;
   $("#lab-kpi-vs").textContent = `VS: ${fmt(f.vs_kg, 0)} kg`;
 
+  const estadoInst = window.MinkaLabCiencia?.adaptarEstadoInstantaneo
+    ? window.MinkaLabCiencia.adaptarEstadoInstantaneo(ESTADO.lab.sim, serie, rawDia, ESTADO.lab.kg)
+    : null;
+
   window.MinkaLabVisual.render3D(
     $("#lab-3d-canvas"),
     f,
@@ -1499,12 +1605,106 @@ function dibujarLab() {
       matPorClave: ESTADO.matPorClave,
       fillFrac,
       fillMode: ESTADO.lab.fillMode,
+      diaFloat: rawDia,
+      esCarga: rawDia < 0,
+      estadoInst,
+      paramIni: ESTADO.lab.sim?.parametros_iniciales,
+      modoVisual: ESTADO.lab.modoVisual,
+      opacidadTermica: ESTADO.lab.opacidadTermica,
+      overlaysIntegral: ESTADO.lab.overlaysIntegral,
+      capaSeleccionada: ESTADO.lab.capaSeleccionada,
+      resaltarClave: ESTADO.lab.materialInspec,
+      resaltarActivo: ESTADO.lab.resaltarInspec,
+      zonaMicro: ESTADO.lab.zonaMicro,
       diaListoEst: ESTADO.lab.sim?.estimacion_duracion?.dia_listo_estimado,
       estadoFinal: ESTADO.lab.sim?.resultado_final?.estado_final,
       intervenciones: ESTADO.lab.intervenciones,
     }
   );
   window.MinkaLabVisual.renderChart($("#lab-chart-canvas"), serie, Math.max(0, rawDia));
+
+  const panelCien = $("#lab-panel-cientifico");
+  if (panelCien && window.MinkaLabCiencia?.renderPanelCientifico && estadoInst) {
+    const panelSig = [
+      rawDia < 0 ? `L${Math.round(fillFrac * 20)}` : `D${idx}`,
+      ESTADO.lab.modoVisual,
+      ESTADO.lab.verMolecular ? 1 : 0,
+      ESTADO.lab.materialInspec || "",
+      ESTADO.lab.resaltarInspec ? 1 : 0,
+      ESTADO.lab.capaSeleccionada ?? "",
+      ESTADO.lab.zonaMicro?.label || "",
+      ESTADO.lab.sim?.resultado_final?.temp_maxima_c || 0,
+      ESTADO.doctor.ultimoDiag?.diagnostico_id || "",
+      ESTADO.lab.simPreDoctor ? 1 : 0,
+      ESTADO.lab.intervenciones.length,
+    ].join("|");
+    if (panelCien._lastSig === panelSig) return;
+    panelCien._lastSig = panelSig;
+
+    window.MinkaLabCiencia.renderPanelCientifico({
+      contenedor: panelCien,
+      estadoInst,
+      modoVisual: ESTADO.lab.modoVisual,
+      verMolecular: ESTADO.lab.verMolecular,
+      onToggleMolecular: () => {
+        ESTADO.lab.verMolecular = !ESTADO.lab.verMolecular;
+        dibujarLab();
+      },
+      mixKg: ESTADO.lab.kg,
+      matPorClave: ESTADO.matPorClave,
+      persMap: ESTADO.lab.personalizados,
+      materialInspecClave: ESTADO.lab.materialInspec,
+      onSelectMaterial: (clave) => {
+        ESTADO.lab.materialInspec = clave;
+        ESTADO.lab.resaltarInspec = Boolean(clave);
+        dibujarLab();
+      },
+      resaltarMaterial: ESTADO.lab.resaltarInspec,
+      onToggleResaltar: () => {
+        ESTADO.lab.resaltarInspec = !ESTADO.lab.resaltarInspec;
+        dibujarLab();
+      },
+      capaSel: ESTADO.lab.capaSeleccionada,
+      onSelectCapa: (idx) => {
+        ESTADO.lab.capaSeleccionada = idx;
+        ESTADO.lab.zonaMicro = { label: `Capa ${idx + 1}`, fracY: (idx + 0.5) / 6 };
+        dibujarLab();
+      },
+      zonaMicro: ESTADO.lab.zonaMicro,
+      diagDoctor: ESTADO.doctor.ultimoDiag,
+      onSimularDoctorFix: () => irALabDesdeDoctor({ aplicarIntervencion: true }),
+    });
+
+    const pre = ESTADO.lab.simPreDoctor;
+    const act = ESTADO.lab.sim?.resultado_final;
+    if (pre && act) {
+      const btnCerrar = el("button", { type: "button", class: "btn-secundario-chico" }, "Cerrar comparación");
+      btnCerrar.addEventListener("click", () => {
+        ESTADO.lab.simPreDoctor = null;
+        dibujarLab();
+      });
+      panelCien.appendChild(
+        el(
+          "div",
+          { class: "lab-sim-compare" },
+          el(
+            "div",
+            { style: "display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap" },
+            el("strong", {}, "Comparación de simulación Doctor (antes vs después · lotes reales sin mutar)"),
+            btnCerrar
+          ),
+          el(
+            "div",
+            { class: "compare-grid" },
+            el("div", { class: "compare-cell" }, el("small", {}, "Temp. máx"), el("div", {}, el("b", {}, `${fmt(pre.temp_maxima_c, 1)}° → ${fmt(act.temp_maxima_c, 1)} °C`))),
+            el("div", { class: "compare-cell" }, el("small", {}, "Días ≥45 °C"), el("div", {}, el("b", {}, `${pre.dias_termofilos} → ${act.dias_termofilos} d`))),
+            el("div", { class: "compare-cell" }, el("small", {}, "Compost final est."), el("div", {}, el("b", {}, `${fmt(pre.masa_final_kg, 0)} → ${fmt(act.masa_final_kg, 0)} kg`))),
+            el("div", { class: "compare-cell" }, el("small", {}, "Estado final"), el("div", {}, el("b", {}, act.estado_final)))
+          )
+        )
+      );
+    }
+  }
 }
 
 function detenerTimelapse() {
@@ -1595,6 +1795,7 @@ async function iniciarLab() {
   });
 
   sincronizarLabDesdeMezcla({ usarRegionDeMezcla: true, forzarKg: true });
+  pintarBarraModosLab();
   pintarIntervencionesLab();
 
   const [refs, cal] = await Promise.all([api("/api/lab/referencias"), api("/api/lab/calibracion")]);
@@ -1634,6 +1835,7 @@ async function iniciarLab() {
       ESTADO.lab.comboActivaId = `preset-${p}`;
       ESTADO.lab.etiquetaMezcla = b.textContent;
       ESTADO.lab.editadaManual = false;
+      ESTADO.lab.simPreDoctor = null;
       ESTADO.lab.diaFloat = 0;
       pintarSelectorCombinacionesLab();
       pintarSlidersLab();
@@ -1672,8 +1874,27 @@ async function iniciarLab() {
   });
   $("#btn-iv-limpiar").addEventListener("click", () => {
     ESTADO.lab.intervenciones = [];
+    ESTADO.lab.simPreDoctor = null;
     pintarIntervencionesLab();
     ejecutarSimulacionLab();
+  });
+
+  $("#lab-termica-opacidad")?.addEventListener("input", (e) => {
+    ESTADO.lab.opacidadTermica = Number(e.target.value) || 0.58;
+    const valLbl = $("#lab-termica-opacidad-val");
+    if (valLbl) valLbl.textContent = `${Math.round(ESTADO.lab.opacidadTermica * 100)} %`;
+    dibujarLab();
+  });
+  [
+    ["#ov-int-termica", "termica"],
+    ["#ov-int-oxigeno", "oxigeno"],
+    ["#ov-int-humedad", "humedad"],
+    ["#ov-int-quimica", "quimica"],
+  ].forEach(([sel, key]) => {
+    $(sel)?.addEventListener("change", (e) => {
+      ESTADO.lab.overlaysIntegral[key] = Boolean(e.target.checked);
+      dibujarLab();
+    });
   });
 
   $("#btn-lab-por-capas").addEventListener("click", () => {
@@ -1711,10 +1932,12 @@ async function iniciarLab() {
     dibujarLab();
   });
 
-  // Rotación y zoom sobre canvas 3D
+  // Rotación, zoom y clic de inspección sobre canvas 3D
   const c3d = $("#lab-3d-canvas");
+  let ptrDownPos = null;
   c3d.addEventListener("pointerdown", (e) => {
     c3d.setPointerCapture(e.pointerId);
+    ptrDownPos = { x: e.clientX, y: e.clientY };
     ESTADO.lab.cam.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   });
   c3d.addEventListener("pointermove", (e) => {
@@ -1727,9 +1950,29 @@ async function iniciarLab() {
       dibujarLab();
     }
   });
-  const finPtr = (e) => ESTADO.lab.cam.pointers.delete(e.pointerId);
+  const finPtr = (e) => {
+    const wasTap = ptrDownPos && Math.hypot(e.clientX - ptrDownPos.x, e.clientY - ptrDownPos.y) < 5;
+    ptrDownPos = null;
+    ESTADO.lab.cam.pointers.delete(e.pointerId);
+    if (wasTap && window.MinkaLabVisual?.hitTest) {
+      const rect = c3d.getBoundingClientRect();
+      const hit = window.MinkaLabVisual.hitTest(e.clientX - rect.left, e.clientY - rect.top);
+      if (hit) {
+        if (hit.clave) {
+          ESTADO.lab.materialInspec = hit.clave;
+          ESTADO.lab.resaltarInspec = true;
+        }
+        if (hit.capaIdx != null) ESTADO.lab.capaSeleccionada = hit.capaIdx;
+        if (hit.fracY != null) ESTADO.lab.zonaMicro = { label: hit.zonaLabel || "Zona", fracY: hit.fracY };
+        dibujarLab();
+      }
+    }
+  };
   c3d.addEventListener("pointerup", finPtr);
-  c3d.addEventListener("pointercancel", finPtr);
+  c3d.addEventListener("pointercancel", (e) => {
+    ptrDownPos = null;
+    ESTADO.lab.cam.pointers.delete(e.pointerId);
+  });
   c3d.addEventListener("wheel", (e) => {
     e.preventDefault();
     ESTADO.lab.cam.zoom = Math.max(0.55, Math.min(2.3, ESTADO.lab.cam.zoom * (e.deltaY < 0 ? 1.08 : 0.92)));
@@ -1740,9 +1983,11 @@ async function iniciarLab() {
     const serie = serieActivaLab();
     if (!serie || serie.frames.length <= 1) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const rel = Math.max(0, Math.min(1, (e.clientX - rect.left - 42) / Math.max(1, rect.width - 60)));
+    const diaClick = window.MinkaLabVisual?.chartDayAtX
+      ? window.MinkaLabVisual.chartDayAtX(e.currentTarget, e.clientX - rect.left)
+      : Math.round(Math.max(0, Math.min(1, (e.clientX - rect.left - 38) / Math.max(1, rect.width - 54))) * (serie.frames.length - 1));
     detenerTimelapse();
-    ESTADO.lab.diaFloat = Math.round(rel * (serie.frames.length - 1));
+    ESTADO.lab.diaFloat = Math.round(diaClick);
     dibujarLab();
   });
 
@@ -1895,6 +2140,8 @@ async function iniciarDoctor() {
 
       const btnFix = $("#btn-doc-simular-fix");
       btnFix.classList.toggle("oculto", !res.intervencion_lab);
+      const btnVerLab = $("#btn-doc-ver-lab");
+      if (btnVerLab) btnVerLab.classList.toggle("oculto", res.estado !== "orientacion");
 
       ESTADO.doctor.historial.unshift({
         fecha: new Date().toLocaleString("es-BO"),
@@ -1911,17 +2158,8 @@ async function iniciarDoctor() {
     }
   });
 
-  $("#btn-doc-simular-fix").addEventListener("click", async () => {
-    const iv = ESTADO.doctor.ultimoDiag?.intervencion_lab;
-    if (!iv) return;
-    ESTADO.lab.intervenciones.push(iv);
-    pintarIntervencionesLab();
-    irAPestana("lab");
-    await ejecutarSimulacionLab();
-    ESTADO.lab.diaFloat = iv.dia;
-    dibujarLab();
-    avisar(`Intervención aplicada en Día ${iv.dia} en Lab 3D`, true);
-  });
+  $("#btn-doc-ver-lab")?.addEventListener("click", () => irALabDesdeDoctor({ aplicarIntervencion: false }));
+  $("#btn-doc-simular-fix").addEventListener("click", () => irALabDesdeDoctor({ aplicarIntervencion: true }));
 }
 
 function pintarHistorialDoctor() {

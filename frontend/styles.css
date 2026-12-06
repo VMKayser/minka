@@ -1,5 +1,5 @@
 /* Identidad "Tierra cruceña": compost, terracota, verde monte y rosa toborochi. Mascota: Tatú. */
-@font-face { font-family: "Baloo 2"; src: url("/static/fuentes/baloo2-latin.woff2") format("woff2"); font-weight: 500 800; font-display: swap; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("/static/fuentes/jakarta-latin.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
 @font-face { font-family: "Nunito"; src: url("/static/fuentes/nunito-latin.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }
 
 :root {
@@ -22,13 +22,18 @@
   --maiz: #e9b949;
   --radio: 16px;
   --sombra: 0 1px 0 rgba(58, 38, 24, .05), 0 10px 24px -18px rgba(58, 38, 24, .45);
-  --fuente-titulo: "Baloo 2", "Nunito", system-ui, sans-serif;
+  --fuente-titulo: "Plus Jakarta Sans", "Nunito", system-ui, sans-serif;
+  /* Movimiento: entra rápido y frena suave, sin rebotes de juguete. */
+  --ease-salida: cubic-bezier(.2, .8, .2, 1);
+  --ease-suave: cubic-bezier(.4, 0, .2, 1);
   font-family: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--texto);
   background: var(--fondo);
 }
 
 * { box-sizing: border-box; }
+/* Los botones y campos no heredan la fuente: sin esto usaban la del sistema. */
+button, input, select, textarea { font-family: inherit; }
 body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
 h1, h2, h3 { margin: 0; }
 h2 { font-size: 1.05rem; margin-bottom: .4rem; }
@@ -48,7 +53,6 @@ h2 { font-size: 1.05rem; margin-bottom: .4rem; }
   display: inline-flex; align-items: center; gap: .38rem;
 }
 .pestanas button .ico { width: 1rem; height: 1rem; flex: none; }
-}
 .pestanas button.activa { background: #fff; color: var(--verde); font-weight: 600; }
 
 main { flex: 1; display: flex; }
@@ -209,7 +213,8 @@ button.secundario {
 .combo-menu button:hover { background: var(--verde-claro); color: var(--verde); font-weight: 600; }
 
 /* Territorio */
-.territorio { display: grid; grid-template-columns: 380px 1fr; width: 100%; height: calc(100vh - 62px); }
+/* --alto-cabecera lo mide animacion.js: el encabezado cambia de alto si las pestañas pasan a dos líneas. */
+.territorio { display: grid; grid-template-columns: 380px 1fr; width: 100%; height: calc(100vh - var(--alto-cabecera, 78px)); }
 .panel-t { background: var(--panel); border-right: 1px solid var(--borde); overflow-y: auto; padding: 1.1rem 1.1rem 2rem; }
 .panel-t h2 { font-size: 1.2rem; }
 .panel-t .ayuda { font-size: .84rem; }
@@ -355,7 +360,7 @@ button.boton-principal { width: 100%; border: none; cursor: pointer; font: inher
 .maplibregl-popup.tip .maplibregl-popup-content { padding: .35rem .6rem; font-size: .8rem; border-radius: 8px; }
 
 /* Conecta + Visión */
-.conecta { display: grid; grid-template-columns: 420px 1fr; width: 100%; height: calc(100vh - 68px); }
+.conecta { display: grid; grid-template-columns: 420px 1fr; width: 100%; height: calc(100vh - var(--alto-cabecera, 78px)); }
 .panel-c .campo { margin: .9rem 0 .35rem; display: block; font-size: .86rem; color: var(--texto); font-weight: 600; }
 .panel-c select { width: 100%; margin-top: .35rem; font-weight: 400; padding: .55rem .6rem; }
 fieldset.campo { border: none; padding: 0; }
@@ -521,6 +526,8 @@ svg.grafico-esp text.mes { font-size: 9px; text-anchor: middle; fill: var(--suav
 .margen-top { margin-top: .8rem; }
 .columnas-2 { display: grid; grid-template-columns: minmax(340px, 1fr) 1fr; gap: 1.2rem; padding: 1.2rem; width: 100%; align-items: start; }
 .pila-izq, .pila-der { display: flex; flex-direction: column; gap: 1rem; }
+/* Sin esto, el ancho mínimo de las tablas y planes de Mezcla ensanchaba la página en celular (407 px en 390). */
+.resultados { min-width: 0; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
 .grid-2-desigual { display: grid; grid-template-columns: 1.15fr 1fr; gap: 1rem; }
 .grid-3-chico { display: grid; grid-template-columns: 4.5rem 1fr 5.5rem; gap: .5rem; margin-bottom: .5rem; }
@@ -649,6 +656,8 @@ button.secundario-lleno {
   .columnas, .columnas-2, .territorio, .tarjetas, .lab-grid, .grid-2-desigual, .kpis-4, .grid-2 { grid-template-columns: 1fr; }
   .mapa-contenedor { min-height: 68vh; }
   .canvas-3d { height: 360px; }
+  /* El panel de Conecta medía 420 px fijos y se cortaba en un celular de 390. */
+  .conecta { grid-template-columns: minmax(0, 1fr); height: auto; }
 }
 .aviso-ok { background: var(--verde-claro); color: var(--verde); border: 1px solid #c7dccb; border-radius: 10px; padding: .6rem .8rem; font-size: .82rem; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 
@@ -662,7 +671,9 @@ button.secundario-lleno {
 
 /* ==================== Identidad Tierra cruceña ==================== */
 h1, h2, h3, h4, .cifra, .kpi b, .kpi-mini strong, .mejora b { font-family: var(--fuente-titulo); }
-h2 { color: var(--cafe); font-weight: 700; letter-spacing: -.005em; }
+/* Plus Jakarta Sans trae un espacio entre palabras angosto: se abre un poco en títulos y botones. */
+h1, h2, h3, h4, .pestanas button, button.principal, .boton-principal { word-spacing: .08em; }
+h2 { color: var(--cafe); font-weight: 700; letter-spacing: -.01em; }
 h3 { color: var(--cafe); }
 
 /* Barra superior: tierra de compost con las 6 capas de la pila como franja */
@@ -681,26 +692,28 @@ h3 { color: var(--cafe); }
   width: 62px; height: 46px; padding: 4px 6px; border-radius: 14px; background: var(--crema);
   box-shadow: inset 0 -3px 0 rgba(58, 38, 24, .18); display: block;
 }
-.marca h1 { font-size: 1.75rem; font-weight: 800; line-height: .95; letter-spacing: .01em; color: var(--crema); }
+.marca h1 { font-size: 1.6rem; font-weight: 800; line-height: 1; letter-spacing: -.025em; color: var(--crema); }
 .marca p { font-size: .8rem; opacity: .9; color: #f1dfc6; }
 .pestanas button {
-  font-family: var(--fuente-titulo); font-weight: 600; font-size: .98rem; color: var(--crema);
+  font-family: var(--fuente-titulo); font-weight: 700; font-size: .92rem; letter-spacing: -.005em; color: var(--crema);
   border: 1.5px solid rgba(250, 244, 234, .28); padding: .32rem .95rem; min-height: 40px;
 }
 .pestanas button:hover { background: rgba(250, 244, 234, .1); }
-.pestanas button.activa { background: var(--crema); color: var(--cafe); border-color: var(--crema); font-weight: 800; box-shadow: inset 0 -3px 0 var(--maiz); }
+.pestanas button.activa { background: var(--crema); color: var(--cafe); border-color: var(--crema); box-shadow: inset 0 -3px 0 var(--maiz); }
 
 /* Tarjetas y paneles cálidos */
 .panel, .tarjeta, .kpi-mini { border-radius: var(--radio); box-shadow: var(--sombra); border-color: var(--borde); }
 .tarjeta.destacada { border: 2px solid var(--verde); }
 .kpi { background: var(--arena); border-radius: 12px; }
-.cifra { font-weight: 800; line-height: 1.05; }
+.cifra { font-weight: 800; line-height: 1.05; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+/* El ajuste de letras es para la cifra grande: el texto chico que la acompaña va normal. */
+.cifra > * { letter-spacing: normal; }
 .mejora { border-radius: var(--radio); }
 
 /* Botones: el principal se "aprieta" como un sello */
 button.principal, .boton-principal, button.boton-principal {
   background: var(--verde); color: #fff; border: none; border-radius: 12px;
-  font-family: var(--fuente-titulo); font-weight: 700; font-size: 1.05rem; letter-spacing: .01em;
+  font-family: var(--fuente-titulo); font-weight: 700; font-size: 1rem; letter-spacing: -.005em;
   box-shadow: 0 3px 0 var(--verde-oscuro); transition: transform .06s ease, box-shadow .06s ease;
 }
 button.principal:active, .boton-principal:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--verde-oscuro); }
@@ -749,13 +762,13 @@ body { background-color: var(--fondo); background-image: url("/static/curvas.svg
   animation: bv-salir .6s cubic-bezier(.7, 0, .3, 1) 2.45s forwards;
 }
 .bv-paisaje { position: absolute; left: 0; bottom: 0; width: 100%; height: 62vh; }
-.bv-toborochi { transform-box: fill-box; transform-origin: 50% 100%; animation: bv-crecer .9s cubic-bezier(.3, 1.5, .5, 1) .15s both; }
+.bv-toborochi { transform-box: fill-box; transform-origin: 50% 100%; animation: bv-crecer .9s var(--ease-salida) .15s both; }
 .bv-texto { position: absolute; left: 0; right: 0; top: 18vh; text-align: center; color: var(--cafe); }
 .bv-texto h1 {
   font-family: var(--fuente-titulo); font-weight: 800; font-size: clamp(3.5rem, 11vw, 8.5rem); line-height: .9;
-  letter-spacing: -.01em; animation: bv-subir .7s cubic-bezier(.2, 1.4, .4, 1) .1s both;
+  letter-spacing: -.045em; animation: bv-subir .7s var(--ease-salida) .1s both;
 }
-.bv-texto p { margin: .4rem 0 0; font-size: clamp(1.1rem, 2.4vw, 1.7rem); font-weight: 700; color: var(--tierra); animation: bv-subir .7s cubic-bezier(.2, 1.4, .4, 1) .35s both; }
+.bv-texto p { margin: .4rem 0 0; font-size: clamp(1.1rem, 2.4vw, 1.7rem); font-weight: 700; color: var(--tierra); animation: bv-subir .7s var(--ease-salida) .35s both; }
 .bv-tatu { position: absolute; bottom: calc(62vh * .158); width: clamp(140px, 17vw, 240px); left: -20vw; animation: bv-caminar 2.2s cubic-bezier(.3, .1, .3, 1) .2s forwards; }
 @keyframes bv-salir { to { transform: translateY(-100%); visibility: hidden; } }
 @keyframes bv-crecer { from { transform: scale(0); } }
@@ -764,58 +777,59 @@ body { background-color: var(--fondo); background-image: url("/static/curvas.svg
 
 /* Logo: Tatú salta al pasar el mouse */
 .logo-tatu { transition: transform .2s; }
-.marca:hover .logo-tatu { animation: saltito .55s cubic-bezier(.3, 1.6, .5, 1); }
-@keyframes saltito { 30% { transform: translateY(-6px) rotate(-6deg); } 60% { transform: translateY(0) rotate(3deg); } }
+.marca:hover .logo-tatu { animation: saltito .5s var(--ease-suave); }
+@keyframes saltito { 35% { transform: translateY(-4px); } 70% { transform: translateY(0); } }
 
 /* Pestañas con ícono e indicador que se desliza */
 .pestanas.con-indicador { position: relative; isolation: isolate; }
 .pestanas .indicador {
   position: absolute; left: 0; top: 0; height: 100%; width: 0; z-index: -1; opacity: 0; border-radius: 999px;
   background: var(--crema); box-shadow: inset 0 -3px 0 var(--maiz);
-  transition: transform .45s cubic-bezier(.3, 1.35, .5, 1), width .45s cubic-bezier(.3, 1.35, .5, 1), opacity .2s;
+  transition: transform .38s var(--ease-salida), width .38s var(--ease-salida), opacity .2s;
 }
 .pestanas button { display: inline-flex; align-items: center; gap: .38rem; transition: color .25s, border-color .25s, background-color .25s; }
 .pestanas.con-indicador button.activa { background: transparent; box-shadow: none; }
 .pestanas .ico { width: 18px; height: 18px; flex: none; }
-.pestanas button.activa .ico { animation: ico-pop .5s cubic-bezier(.3, 1.8, .5, 1); }
-@keyframes ico-pop { 40% { transform: scale(1.35) rotate(-8deg); } }
+.pestanas button.activa .ico { animation: ico-pop .35s var(--ease-salida); }
+@keyframes ico-pop { 45% { transform: scale(1.12); } }
 
 /* Entradas: al abrir una pestaña, las tarjetas aparecen escalonadas */
 .vista.activa .panel, .vista.activa .tarjeta, .vista.activa .kpi-mini, .vista.activa .kpi,
 .vista.activa .tatu-dice, .vista.activa .mejora:not(.oculto), .vista.activa .paso {
-  animation: aparecer .55s cubic-bezier(.2, .9, .25, 1.1) both;
+  animation: aparecer .42s var(--ease-salida) both;
 }
-.vista.activa .kpi:nth-child(2), .vista.activa .kpi-mini:nth-child(2), .vista.activa .tarjeta:nth-child(2), .vista.activa .panel:nth-child(2) { animation-delay: .07s; }
-.vista.activa .kpi:nth-child(3), .vista.activa .kpi-mini:nth-child(3), .vista.activa .tarjeta:nth-child(3), .vista.activa .panel:nth-child(3) { animation-delay: .14s; }
-.vista.activa .kpi-mini:nth-child(4), .vista.activa .panel:nth-child(4) { animation-delay: .21s; }
+.vista.activa .kpi:nth-child(2), .vista.activa .kpi-mini:nth-child(2), .vista.activa .tarjeta:nth-child(2), .vista.activa .panel:nth-child(2) { animation-delay: .05s; }
+.vista.activa .kpi:nth-child(3), .vista.activa .kpi-mini:nth-child(3), .vista.activa .tarjeta:nth-child(3), .vista.activa .panel:nth-child(3) { animation-delay: .1s; }
+.vista.activa .kpi-mini:nth-child(4), .vista.activa .panel:nth-child(4) { animation-delay: .15s; }
 .vista.activa .paso:nth-child(2) { animation-delay: .1s; }
 .vista.activa .paso:nth-child(3) { animation-delay: .2s; }
-@keyframes aparecer { from { opacity: 0; transform: translateY(14px) scale(.985); } }
-#sitios li { animation: aparecer .45s cubic-bezier(.2, .9, .25, 1.1) both; }
+@keyframes aparecer { from { opacity: 0; transform: translateY(8px); } }
+#sitios li { animation: aparecer .38s var(--ease-salida) both; }
 #sitios li:nth-child(2) { animation-delay: .04s; } #sitios li:nth-child(3) { animation-delay: .08s; }
 #sitios li:nth-child(4) { animation-delay: .12s; } #sitios li:nth-child(5) { animation-delay: .16s; }
 #sitios li:nth-child(6) { animation-delay: .2s; } #sitios li:nth-child(n+7) { animation-delay: .24s; }
 
 /* Barras que crecen y medidores que se llenan */
-.composicion .bar { animation: crecer .8s cubic-bezier(.2, .9, .3, 1) both; transform-origin: left; }
+.composicion .bar { animation: crecer .7s var(--ease-salida) both; transform-origin: left; }
 @keyframes crecer { from { transform: scaleX(0); } }
 
-/* Tatú habla con un pequeño rebote */
-.tatu-dice img { animation: saludo 3.6s ease-in-out 1s infinite; transform-origin: 50% 100%; }
-@keyframes saludo { 0%, 86%, 100% { transform: translateY(0); } 90% { transform: translateY(-7px) rotate(-4deg); } 94% { transform: translateY(0) rotate(2deg); } }
+/* Tatú saluda una sola vez al abrir la pestaña (antes saltaba cada 3,6 s sin parar) */
+.tatu-dice img { transform-origin: 50% 100%; }
+.vista.activa .tatu-dice img { animation: saludo .7s var(--ease-suave) .45s 1 both; }
+@keyframes saludo { 40% { transform: translateY(-5px); } 75% { transform: translateY(0); } }
 
 /* Botones con vida */
 button.principal, .boton-principal { transition: transform .12s ease, box-shadow .12s ease, filter .2s; }
-button.principal:hover, .boton-principal:hover { transform: translateY(-2px); box-shadow: 0 5px 0 var(--verde-oscuro); filter: brightness(1.06); }
-.chip-btn, .opciones-material button, .rapidos button, .filtros button { transition: transform .15s cubic-bezier(.3, 1.6, .5, 1), background-color .2s, border-color .2s; }
-.chip-btn:hover, .opciones-material button:hover, .rapidos button:hover, .filtros button:hover { transform: translateY(-2px); }
+button.principal:hover, .boton-principal:hover { transform: translateY(-1px); box-shadow: 0 4px 0 var(--verde-oscuro); filter: brightness(1.04); }
+.chip-btn, .opciones-material button, .rapidos button, .filtros button { transition: transform .15s var(--ease-salida), background-color .2s, border-color .2s; }
+.chip-btn:hover, .opciones-material button:hover, .rapidos button:hover, .filtros button:hover { transform: translateY(-1px); }
 .panel, .tarjeta { transition: box-shadow .25s, transform .25s; }
 .tarjeta:hover { box-shadow: 0 1px 0 rgba(58, 38, 24, .05), 0 16px 30px -18px rgba(58, 38, 24, .5); }
 
 /* Conecta: Tatú camina mientras busca planta */
 .tatu-busca { display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: 1rem 0; color: var(--suave); font-weight: 700; }
 .tatu-busca .pista { position: relative; width: 100%; height: 64px; overflow: hidden; border-bottom: 4px dashed var(--borde); }
-.tatu-busca img { position: absolute; bottom: -2px; width: 88px; animation: busca 1.8s ease-in-out infinite alternate; }
+.tatu-busca img { position: absolute; bottom: -2px; width: 88px; animation: busca 1.8s var(--ease-suave) infinite alternate; }
 @keyframes busca { from { left: 0; } to { left: calc(100% - 88px); } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -870,17 +884,17 @@ button.principal:hover, .boton-principal:hover { transform: translateY(-2px); bo
 .tatu-escena { position: relative; }
 .tatu-boton {
   flex: none; border: 0; background: none; padding: 0; cursor: pointer; border-radius: 14px; min-height: 0;
-  transition: transform .18s cubic-bezier(.3, 1.6, .5, 1);
+  transition: transform .18s var(--ease-salida);
 }
-.tatu-boton:hover { transform: translateY(-3px) rotate(-3deg); }
-.tatu-boton:active { transform: scale(.94); }
+.tatu-boton:hover { transform: translateY(-2px); }
+.tatu-boton:active { transform: scale(.97); }
 .tatu-dice .tatu-boton img { display: block; margin: 0; }
 .tatu-escena[data-tatu="territorio"] .tatu-boton img { width: 96px; }
 .tatu-escena[data-tatu="conecta"] .tatu-boton img { width: 124px; }
 .tatu-escena[data-tatu="mezcla"] .tatu-boton img { width: 116px; }
-.tatu-escena.reacciona p { animation: globo .5s cubic-bezier(.3, 1.6, .5, 1); }
-.tatu-escena.reacciona .tatu-boton img { animation: saltito .55s cubic-bezier(.3, 1.6, .5, 1); }
-@keyframes globo { from { transform: scale(.88); opacity: .3; } }
+.tatu-escena.reacciona p { animation: globo .32s var(--ease-salida); }
+.tatu-escena.reacciona .tatu-boton img { animation: saltito .5s var(--ease-suave); }
+@keyframes globo { from { transform: translateY(4px); opacity: .4; } }
 .confeti { position: absolute; left: 56px; top: 24px; width: 0; height: 0; pointer-events: none; z-index: 3; }
 .confeti i { position: absolute; width: 9px; height: 6px; border-radius: 3px 0; animation: confeti 1.3s cubic-bezier(.15, .7, .35, 1) forwards; }
 @keyframes confeti {
@@ -891,9 +905,9 @@ button.principal:hover, .boton-principal:hover { transform: translateY(-2px); bo
 /* Mezcla: la pila por capas */
 .pila-mezcla { display: flex; gap: 1.4rem; align-items: center; flex-wrap: wrap; margin-top: .6rem; }
 .pila-mezcla svg { width: min(100%, 340px); height: auto; flex: none; overflow: visible; }
-.pila-capa { animation: capa-cae .65s cubic-bezier(.3, 1.35, .5, 1) both; }
-@keyframes capa-cae { from { transform: translateY(-70px); opacity: 0; } }
-.pila-brote { transform-box: fill-box; transform-origin: 50% 100%; animation: brote-sale .6s cubic-bezier(.3, 1.6, .5, 1) .7s both; }
+.pila-capa { animation: capa-cae .55s var(--ease-salida) both; }
+@keyframes capa-cae { from { transform: translateY(-40px); opacity: 0; } }
+.pila-brote { transform-box: fill-box; transform-origin: 50% 100%; animation: brote-sale .5s var(--ease-salida) .6s both; }
 @keyframes brote-sale { from { transform: scale(0); } }
 .pila-leyenda { list-style: none; padding: 0; margin: 0; display: grid; gap: .45rem; flex: 1; min-width: 190px; }
 .pila-leyenda li { display: flex; align-items: center; gap: .55rem; font-size: .92rem; }
@@ -911,3 +925,120 @@ button.principal:hover, .boton-principal:hover { transform: translateY(-2px); bo
 .entregas .recibir { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; justify-content: flex-end; }
 .entregas .recibir label { display: flex; align-items: center; gap: .3rem; font-size: .78rem; color: var(--suave); }
 .entregas .recibir input { width: 6.5rem; }
+
+/* ==================== Panel científico BIO TWIN y 8 modos visuales ==================== */
+.lab-modos-bar {
+  display: flex; flex-wrap: wrap; gap: .32rem; margin: .1rem 0 .45rem;
+}
+.modo-lab-btn {
+  border: 1px solid var(--borde); background: var(--fondo); color: var(--texto);
+  border-radius: 999px; padding: .28rem .66rem; font-size: .77rem; font-weight: 600;
+  cursor: pointer; min-height: 30px; transition: background .15s, border-color .15s;
+}
+.modo-lab-btn:hover { border-color: var(--verde); background: #f2f6ee; }
+.modo-lab-btn.activa {
+  background: var(--verde); color: #fff; border-color: var(--verde); font-weight: 700;
+}
+.lab-overlays-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .9rem;
+  background: var(--fondo); border: 1px solid var(--borde); border-radius: 9px;
+  padding: .35rem .65rem; margin-bottom: .5rem; font-size: .78rem;
+}
+.lab-panel-cientifico {
+  display: flex; flex-direction: column; gap: .8rem; padding: .95rem 1.05rem;
+}
+.lab-ciencia-cab {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: .6rem; flex-wrap: wrap;
+}
+.lab-ciencia-cab h3 { font-size: .96rem; margin-bottom: .15rem; }
+.lab-ciencia-sub { font-size: .82rem; color: var(--suave); margin: 0; line-height: 1.4; }
+.ev-badge {
+  display: inline-block; font-size: .68rem; font-weight: 700; padding: .12rem .48rem;
+  border-radius: 999px; border: 1px solid; letter-spacing: .01em; vertical-align: middle;
+}
+.ev-calculado { background: var(--verde-claro); color: var(--verde); border-color: #b7d3bd; }
+.ev-estimado { background: #fdf3dc; color: #8c5d0b; border-color: #e6cc8e; }
+.ev-conceptual { background: #f1eef8; color: #523d82; border-color: #d2cae8; }
+.ev-no_disponible { background: #f4ece8; color: #7e3d2b; border-color: #dfb9ae; }
+
+.ev-leyenda-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .32rem .55rem;
+  padding-bottom: .5rem; border-bottom: 1px dashed var(--borde);
+}
+.ev-txt { font-size: .74rem; color: var(--suave); }
+.cientifico-resumen {
+  background: var(--fondo); border: 1px solid var(--borde); border-radius: 12px;
+  padding: .7rem .85rem; line-height: 1.45;
+}
+.ev-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .32rem; margin-top: .35rem; }
+.ev-pill {
+  background: #fff; border: 1px solid var(--borde); border-radius: 999px;
+  padding: .16rem .56rem; font-size: .74rem; color: var(--texto);
+}
+.lab-subpanel {
+  background: var(--fondo); border: 1px solid var(--borde); border-radius: 12px;
+  padding: .7rem .85rem; font-size: .81rem; line-height: 1.45;
+}
+.quim-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .65rem;
+}
+.quim-card {
+  background: #fff; border: 1px solid var(--borde); border-radius: 10px; padding: .6rem .72rem;
+}
+.quim-cab {
+  display: flex; justify-content: space-between; align-items: center; gap: .4rem; margin-bottom: .25rem;
+}
+.mol-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .55rem; margin-top: .55rem;
+}
+.mol-card {
+  background: #fff; border: 1px solid var(--borde); border-radius: 10px;
+  padding: .55rem .6rem; display: flex; flex-direction: column; align-items: center; text-align: center; gap: .28rem;
+}
+.mol-card.activa { border-color: var(--verde); box-shadow: inset 0 0 0 1px var(--verde); }
+.mol-card.inactiva { opacity: .68; }
+.mol-svg { width: 104px; height: 64px; display: block; }
+.mol-info { font-size: .74rem; color: var(--suave); line-height: 1.32; }
+.mol-tit { color: var(--cafe); font-size: .82rem; margin-bottom: .1rem; }
+.mol-estado { font-size: .71rem; font-weight: 700; color: var(--verde); display: block; }
+
+.micro-grid {
+  display: grid; grid-template-columns: minmax(200px, 240px) 1fr; gap: .85rem; align-items: center;
+}
+.micro-canvas {
+  width: 220px; height: 185px; border-radius: 14px; border: 2px solid var(--cafe);
+  background: #16211a; display: block; margin: 0 auto; box-shadow: inset 0 0 18px rgba(0,0,0,.45);
+}
+.micro-info { font-size: .81rem; line-height: 1.45; }
+.micro-leyenda {
+  margin: .35rem 0 0; padding-left: 1.05rem; display: flex; flex-direction: column;
+  gap: .22rem; font-size: .76rem; color: var(--suave);
+}
+
+.capas-tabla-wrap { display: flex; flex-direction: column; gap: .28rem; }
+.capa-fila-btn {
+  display: grid; grid-template-columns: 1.35fr repeat(3, minmax(0, 1fr)); gap: .4rem; align-items: center;
+  text-align: left; width: 100%; border: 1px solid var(--borde); border-radius: 8px;
+  background: #fff; padding: .38rem .6rem; font-size: .78rem; color: var(--texto);
+  font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.capa-fila-btn:hover { background: var(--arena); border-color: var(--tierra); }
+.capa-fila-btn.activa { background: var(--verde-claro); border-color: var(--verde); font-weight: 700; }
+
+.insp-grid { display: flex; flex-direction: column; gap: .38rem; font-size: .8rem; line-height: 1.45; }
+.doctor-bridge-box {
+  background: #fff8f3; border: 1px solid #ecc6b3; border-radius: 10px;
+  padding: .65rem .8rem; font-size: .81rem;
+}
+.lab-sim-compare {
+  background: var(--verde-claro); border: 1px solid #b7d3bd; border-radius: 10px;
+  padding: .65rem .8rem; font-size: .8rem;
+}
+.compare-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: .45rem; margin-top: .4rem;
+}
+.compare-cell { background: #fff; border-radius: 7px; padding: .35rem .5rem; border: 1px solid #d5e5d8; }
+@media (max-width: 720px) {
+  .micro-grid { grid-template-columns: 1fr; }
+  .capa-fila-btn { grid-template-columns: 1fr 1fr; }
+}

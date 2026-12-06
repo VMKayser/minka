@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css">
   <link rel="stylesheet" href="/static/styles.css">
   <link rel="icon" href="/static/tatu.svg" type="image/svg+xml">
-  <link rel="preload" href="/static/fuentes/baloo2-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fuentes/jakarta-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/static/fuentes/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
@@ -388,10 +388,24 @@
 
           <div class="panel visor-3d-panel">
             <div class="visor-barra">
-              <span class="ayuda-inline">Arrastra para rotar la caja de vidrio · Rueda para zoom · Observa cómo se transforman los residuos en composta</span>
+              <span class="ayuda-inline">Arrastra para rotar la caja de vidrio · Rueda para zoom · Haz clic en materiales o capas para inspeccionar</span>
               <div class="acciones-fila">
                 <label class="check-inline"><input type="checkbox" id="lab-corte"><span>Corte térmico 6 capas</span></label>
                 <button type="button" id="btn-3d-centrar" class="btn-secundario-chico">Centrar</button>
+              </div>
+            </div>
+            <div id="lab-modos-bar" class="lab-modos-bar" role="tablist" aria-label="Modos visuales científicos"></div>
+            <div id="lab-overlays-bar" class="lab-overlays-bar oculto">
+              <label id="lab-opacidad-wrap" class="swir-op oculto">
+                <span>Opacidad mapa</span>
+                <input id="lab-termica-opacidad" type="range" min="0.2" max="0.9" step="0.05" value="0.58">
+                <span id="lab-termica-opacidad-val">58 %</span>
+              </label>
+              <div id="lab-integral-toggles" class="acciones-fila oculto">
+                <label class="check-inline"><input type="checkbox" id="ov-int-termica" checked><span>Mapa térmico</span></label>
+                <label class="check-inline"><input type="checkbox" id="ov-int-oxigeno" checked><span>Flujo O₂</span></label>
+                <label class="check-inline"><input type="checkbox" id="ov-int-humedad"><span>Humedad</span></label>
+                <label class="check-inline"><input type="checkbox" id="ov-int-quimica" checked><span>Compuestos</span></label>
               </div>
             </div>
             <canvas id="lab-3d-canvas" class="canvas-3d" tabindex="0" aria-label="Caja de vidrio 3D interactiva con descomposición de compost"></canvas>
@@ -411,6 +425,10 @@
               </div>
             </div>
           </div>
+
+          <section id="lab-panel-cientifico" class="panel lab-panel-cientifico" aria-live="polite">
+            <p class="ayuda-inline">Iniciando motor científico de análisis por capas, química y microbiología...</p>
+          </section>
 
           <div class="grid-2-desigual">
             <div class="panel">
@@ -498,6 +516,7 @@
             <div id="doc-res-cuerpo" class="doc-cuerpo"></div>
             <div id="doc-correccion-box" class="correccion-caja oculto"></div>
             <div class="acciones-fila margen-top">
+              <button type="button" id="btn-doc-ver-lab" class="btn-secundario-chico oculto">Analizar falla en Lab 3D →</button>
               <button type="button" id="btn-doc-simular-fix" class="btn-accion-chica oculto">Simular corrección en Lab 3D →</button>
             </div>
           </article>
@@ -610,7 +629,7 @@
         <div class="columnas-2">
           <form id="form-impacto" class="panel">
             <h3>Registrar lote verificado (3 niveles sin doble conteo)</h3>
-            <p class="ayuda">Deja vacío (null) lo que aún no mediste. Mismo ID sobrescribe el registro previo.</p>
+            <p class="ayuda">Deja vacío lo que aún no mediste. Si repites un ID de lote, se reemplaza el registro anterior.</p>
             <div class="grid-2">
               <label class="campo">ID de lote *
                 <input id="imp-lote-id" type="text" value="LOTE-SCZ-01" required>
@@ -619,16 +638,16 @@
                 <input id="imp-destino" type="text" value="Parcela agrícola Montero" required>
               </label>
               <label class="campo">Nivel 1 · Estimado (kg)
-                <input id="imp-est" type="number" min="0" step="any" placeholder="null">
+                <input id="imp-est" type="number" min="0" step="any" placeholder="Sin medir">
               </label>
               <label class="campo">Nivel 2 · Recibido báscula (kg)
-                <input id="imp-rec" type="number" min="0" step="any" placeholder="null">
+                <input id="imp-rec" type="number" min="0" step="any" placeholder="Sin medir">
               </label>
               <label class="campo">Nivel 3 · Verificado destino útil (kg)
-                <input id="imp-ver" type="number" min="0" step="any" placeholder="null">
+                <input id="imp-ver" type="number" min="0" step="any" placeholder="Sin medir">
               </label>
               <label class="campo">Línea base comparable (kg)
-                <input id="imp-base" type="number" min="0" step="any" placeholder="null">
+                <input id="imp-base" type="number" min="0" step="any" placeholder="Sin medir">
               </label>
             </div>
             <button type="submit" class="principal">Calcular y guardar lote</button>
@@ -654,6 +673,7 @@
   </main>
 
   <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
+  <script src="/static/lab_ciencia.js"></script>
   <script src="/static/lab3d.js"></script>
   <script src="/static/vision.js"></script>
   <script src="/static/dibujo.js"></script>

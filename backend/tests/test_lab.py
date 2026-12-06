@@ -153,3 +153,12 @@ def test_auto_duracion_estima_dias_hasta_maduracion():
     assert sop["estimacion_duracion"]["dia_listo_estimado"] > scz["estimacion_duracion"]["dia_listo_estimado"]
     assert sop["frames"][-1]["progreso_compost_pct"] >= 95.0
     assert mala["estimacion_duracion"]["dia_listo_estimado"] is None
+    # Verificar variables cinéticas e instantáneas calculadas en cada frame
+    f_pico = max(scz["frames"], key=lambda f: f["temp_c"])
+    assert scz["parametros_iniciales"]["carbono_inicial_kg"] > 0
+    assert scz["parametros_iniciales"]["nitrogeno_inicial_kg"] > 0
+    assert f_pico["tasa_degradacion_kg_dia"] > 0
+    assert f_pico["agua_evaporada_acum_kg"] > 0
+    assert 0.0 <= f_pico["factores_cineticos"]["f_oxigeno"] <= 1.0
+    # Diferencia física real entre mezcla seca y húmeda en factores cinéticos
+    assert mala["frames"][-1]["factores_cineticos"]["factor_porosidad"] < 1.0

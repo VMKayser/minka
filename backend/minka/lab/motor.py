@@ -347,12 +347,16 @@ def simular_pila(escenario: EscenarioSimulacion) -> dict:
     agua_anadida_total_kg = 0.0
     seco_anadido_total_kg = 0.0
     vs_inicial_kg = float(vs.sum() * area_m2)
+    vs_prev_dia_kg = vs_inicial_kg
+    vs_anadido_total_kg = 0.0
     agua_inicial_kg = float(agua.sum() * area_m2)
     masa_inicial_referencia = total_kg
 
-    def registrar_frame(dia_idx: int, ta_dia: float, lluvia_dia: float) -> None:
+    def registrar_frame(
+        dia_idx: int, ta_dia: float, lluvia_dia: float, aire_factor_hoy: float | None = None
+    ) -> None:
         nonlocal peak_temp_global, dias_termofilos, dias_hipoxicos
-        nonlocal dias_estables_seguidos, dia_listo_estimado
+        nonlocal dias_estables_seguidos, dia_listo_estimado, vs_prev_dia_kg
         masa_capas = vs + nvs + fs + agua
         masa_total_m2 = float(masa_capas.sum())
         masa_hum_kg = masa_total_m2 * area_m2
@@ -372,12 +376,24 @@ def simular_pila(escenario: EscenarioSimulacion) -> dict:
                 dias_hipoxicos += 1
 
         # Contracción física de volumen acoplada a degradación de VS + pérdida de agua (ref. Rosa/KMSWC)
-        perdida_vs_frac = max(0.0, 1.0 - vs_total_kg / max(1e-6, vs_inicial_kg))
+        perdida_vs_frac = max(0.0, 1.0 - vs_total_kg / max(1e-6, vs_inicial_kg + vs_anadido_total_kg))
         perdida_masa_frac = max(0.0, 1.0 - masa_hum_kg / max(1e-6, masa_inicial_referencia))
         contraccion = min(0.62, 0.55 * perdida_vs_frac + 0.35 * perdida_masa_frac)
         altura_actual = round(altura_ini_m * (1.0 - contraccion), 3)
         volumen_rel_pct = round(100.0 * (1.0 - contraccion), 1)
         fase = _clasificar_fase(temp_prom, hum_prom, o2_prom, dia_idx, peak_temp_global)
+
+        # Factores cinéticos instantáneos reflejando exactamente las ecuaciones de _avanzar_hora_capas
+        f_hum = 0.0 if hum_prom < 30.0 else (1.0 if hum_prom > 45.0 else (hum_prom - 30.0) / 15.0)
+        f_o2 = max(0.0, min(1.0, o2_prom / 10.0))
+        f_temp = (
+            0.0 if temp_prom > 68.0 else max(0.0, (1.065 ** (temp_prom - 25.0) - 1.25 ** (temp_prom - 58.0)))
+        )
+        f_poro = 1.0 if hum_prom <= 62.0 else max(0.08, 1.0 - (hum_prom - 62.0) / 18.0)
+        tasa_dia = max(0.0, vs_prev_dia_kg - vs_total_kg) if dia_idx > 0 else 0.0
+        vs_prev_dia_kg = vs_total_kg
+        agua_evap_acum = max(0.0, (agua_inicial_kg + agua_anadida_total_kg) - agua_total_kg)
+        vs_deg_acum = max(0.0, (vs_inicial_kg + vs_anadido_total_kg) - vs_total_kg)
 
         # Avance biológico hacia humus maduro (acoplado a VS degradado y enfriamiento post-termófilo)
         enfriado = abs(temp_prom - ta_dia) <= 7.0 and temp_prom <= 35.0
@@ -402,6 +418,7 @@ def simular_pila(escenario: EscenarioSimulacion) -> dict:
         elif fase in ("hipoxica_anaerobica", "detenida_fria"):
             progreso_bio = min(0.35, perdida_vs_frac * 1.4)
 
+        aire_rel = (aire_factor_hoy if aire_factor_hoy is not None else factor_aire_usuario) * f_poro
         frames.append(
             {
                 "dia": dia_idx,
@@ -415,10 +432,24 @@ def simular_pila(escenario: EscenarioSimulacion) -> dict:
                 "masa_seca_kg": round(seco_total_kg, 1),
                 "vs_kg": round(vs_total_kg, 1),
                 "agua_kg": round(agua_total_kg, 1),
+                "agua_evaporada_acum_kg": round(agua_evap_acum, 1),
+                "agua_anadida_acum_kg": round(agua_anadida_total_kg, 1),
+                "vs_degradado_acum_kg": round(vs_deg_acum, 1),
+                "tasa_degradacion_kg_dia": round(tasa_dia, 2),
                 "altura_m": altura_actual,
                 "volumen_relativo_pct": volumen_rel_pct,
                 "progreso_compost_pct": round(progreso_bio * 100.0, 1),
                 "fase": fase,
+                "alerta_cn": alerta_cn,
+                "factores_cineticos": {
+                    "f_humedad": round(f_hum, 3),
+                    "f_oxigeno": round(f_o2, 3),
+                    "f_temperatura": round(f_temp, 3),
+                    "f_cn": round(f_cn, 3),
+                    "factor_porosidad": round(f_poro, 3),
+                    "flujo_aire_rel": round(aire_rel, 3),
+                },
+                "eventos_dia": [e["detalle"] for e in eventos_aplicados if e["dia"] == dia_idx],
                 "capas_temp_c": [round(float(x), 2) for x in temp],
                 "capas_humedad_pct": [
                     round(float(100.0 * agua[i] / max(1e-6, masa_capas[i])), 1) for i in range(NUM_CAPAS)
@@ -465,6 +496,9 @@ def simular_pila(escenario: EscenarioSimulacion) -> dict:
                 fs[:] += (add_seco * 0.20) / NUM_CAPAS
                 o2[:] = np.maximum(o2, 16.0)
                 seco_anadido_total_kg += iv.cantidad
+                add_vs = (add_seco * 0.45) * area_m2
+                vs_anadido_total_kg += add_vs
+                vs_prev_dia_kg += add_vs
                 # Mejora el factor C/N si venía bajo o recupera aireación
                 if cn_ini < 20.0:
                     f_cn, alerta_cn = _factor_cn(min(26.0, cn_ini + 5.0))
@@ -631,6 +665,14 @@ def simular_pila(escenario: EscenarioSimulacion) -> dict:
         },
         "parametros_iniciales": {
             "total_kg": round(total_kg, 1),
+            "materia_seca_inicial_kg": res.get("materia_seca_kg"),
+            "agua_inicial_kg": round(agua_inicial_kg, 1),
+            "carbono_inicial_kg": res.get("carbono_kg"),
+            "nitrogeno_inicial_kg": res.get("nitrogeno_kg"),
+            "vs_inicial_kg": round(vs_inicial_kg, 1),
+            "vs_pct_seco": vs_pct,
+            "nvs_pct_seco": nvs_pct,
+            "fs_pct_seco": fs_pct,
             "cn_inicial": cn_ini,
             "humedad_inicial_pct": hum_ini,
             "fraccion_estructurante_pct": res["fraccion_estructurante_pct"],
