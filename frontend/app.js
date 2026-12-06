@@ -192,6 +192,7 @@ async function calcularMezcla(ev) {
     } else {
       caja.classList.add("oculto");
     }
+    document.dispatchEvent(new CustomEvent("minka:mezcla", { detail: res }));
   } catch (e) {
     avisar(e.message);
   }
@@ -1789,6 +1790,7 @@ function pintarResultadoC(r) {
     ),
   );
   $("#c-resultado").replaceChildren(...partes);
+  document.dispatchEvent(new CustomEvent("minka:conecta", { detail: r }));
 }
 
 function pintarMapaC(r) {
