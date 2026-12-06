@@ -7,7 +7,7 @@ Meta: que alguien que nunca vio Minka entienda **qué decidir y por qué** en me
 ## 1. Principios
 
 1. **Una pantalla, una decisión.** Cada vista responde una sola pregunta de un solo usuario. Ejemplos: *¿cuánto acepto hoy?* (Mezcla), *¿dónde crece un botadero?* (Territorio), *¿a qué planta va este residuo?* (Conecta).
-2. **El número primero, la explicación después.** El resultado principal va grande y arriba (por ejemplo, "2.538 kg aceptados"). Debajo, el porqué y el detalle.
+2. **El número primero, la explicación después.** El resultado principal va grande y arriba (por ejemplo, "2.186 kg aceptados" en el escenario de `python -m minka.mezcla`). Debajo, el porqué y el detalle.
 3. **Siempre un "¿por qué?".** Todo resultado explica qué lo limita o de dónde sale, con la fuente en letra chica.
 4. **Honestidad visible.** Se distingue lo **medido**, lo **estimado por IA** y lo **por validar**, con etiquetas y estilos distintos. Nunca se presenta una estimación como dato.
 5. **Lenguaje del usuario.** Se habla como un operador de planta o un técnico municipal, no como un científico de datos. Un término técnico lleva su explicación al lado, por ejemplo "C/N (equilibrio carbono-nitrógeno)".
@@ -100,7 +100,7 @@ Los números van con `font-variant-numeric: tabular-nums` y alineados a la derec
 
 ## 6. Interacción
 
-- El resultado se recalcula al instante y muestra qué cambió (por ejemplo, "+538 kg").
+- El resultado se recalcula al instante y muestra qué cambió (por ejemplo, "+186 kg" frente a la receta fija en ese escenario).
 - Cualquier carga de más de 1 segundo muestra un indicador.
 - Hacer clic en la lista mueve el mapa, y hacer clic en el mapa marca la lista.
 - Nada se borra sin confirmación. Todo lo que propone la IA se puede corregir o rechazar: la persona decide.

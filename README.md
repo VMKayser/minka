@@ -28,7 +28,7 @@ El inventario de botaderos se hizo con entrevistas y formularios, **sin satélit
 
 ## 2. Por qué hoy no se aprovecha más
 
-1. **El orgánico de mercado no se composta bien solo.** Las verduras frescas tienen ~87 % de humedad y una relación C/N ≈ 19 (Cornell). La guía oficial del MMAyA pide C/N entre 20 y 30 y humedad entre 40 y 60 %.
+1. **El orgánico de mercado no se composta bien solo.** Las verduras frescas tienen ~87 % de humedad y una relación C/N ≈ 19 (Cornell, Tabla A.1). La planilla de mezcla del MMAyA usa C/N 20–30 y humedad 40–60 % (anexo 1, p. 52).
 2. **Una receta fija no resuelve el problema:**
    - para bajar la humedad a 60 % solo con cascarilla de arroz hacen falta ≈ 0,6 kg de cascarilla por kg de verdura;
    - con esa mezcla el C/N sube a ≈ 50;
@@ -56,7 +56,7 @@ flowchart LR
 |---|---|
 | **¿Para quién?** | **El operador de la planta de compostaje** del Jardín Botánico (EMACRUZ), que recibe residuo de los mercados Antiguo y Nuevo Abasto. |
 | **¿Qué decisión mejora?** | **Cuánto residuo húmedo recibir hoy y con qué mezcla de secos**, con lo que la planta tiene ese día. Si no alcanza, Minka dice qué material falta y a qué otra planta puede ir el resto. El operador aprueba cada receta. |
-| **¿Cómo se sabe que funciona?** | **Mezcla:** misma oferta y mismos materiales, receta fija frente a Minka, en un escenario reproducible con perfiles de Cornell. Es ilustrativo: falta repetirlo con lotes pesados en la planta. **IA (Territorio):** IoU y error de área de los botaderos frente a un umbral sin IA y frente a una IA de visión de vanguardia (`DINOv2 ViT-S/14` sobre RGB), dejando cada sitio fuera de la prueba. Con 9 sitios de referencia (6 dibujados a mano por el equipo), Minka IA gana en **9 de 9** frente al umbral (`Wilcoxon p = 0,0039`) y en **8 de 9** frente a `DINOv2` (a $0 en tokens y en CPU local), aunque la muestra sigue siendo chica. |
+| **¿Cómo se sabe que funciona?** | **Mezcla:** misma oferta y mismos materiales, receta fija frente a Minka, en un escenario reproducible con perfiles de Cornell. Es ilustrativo: falta repetirlo con lotes pesados en la planta. **IA (Territorio):** IoU y error de área de los botaderos frente a un umbral sin IA y frente a una IA de visión de vanguardia (`DINOv2 ViT-S/14` sobre RGB), dejando cada sitio de prueba fuera del entrenamiento. Con 9 sitios de referencia (6 dibujados a mano por el equipo), Minka IA gana en **9 de 9** frente al umbral (`Wilcoxon p = 0,0039`) y en **8 de 9** frente a `DINOv2` (a $0 en tokens y en CPU local), aunque la muestra sigue siendo chica. |
 
 ## 4. Módulos
 
@@ -91,7 +91,7 @@ Detalle de cada módulo:
 ## 5. Demo (1 minuto)
 
 1. **El Abasto publica 5 t de verduras en Conecta.**
-2. **Minka Mezcla** calcula cuánto puede recibir la planta con los secos que tiene hoy y lo compara con la receta fija, con los mismos materiales. Explica qué limita: por ejemplo, el **nitrógeno**, porque se acabó el residuo de tomate.
+2. **Minka Mezcla** calcula cuánto puede recibir la planta y lo compara con la receta fija usando los mismos materiales. En el escenario precargado, muestra el margen preventivo de humedad y C/N.
 3. **Conecta** manda el resto a otra planta real y dice qué material le faltaría a cada una para recibir más. El operador aprueba la receta.
 4. **Minka Territorio** muestra Montero y Warnes entre 2018 y 2026: el contorno de la IA, el dibujado por personas y el del umbral sin IA.
 5. **La tabla de evidencia:** con IA frente a sin IA, con el tamaño de muestra y un caso donde la IA no mejora.
@@ -129,9 +129,14 @@ Primeros resultados observados en evaluación honesta (sin ajuste sobre datos de
 | Escenario ilustrativo: 5 t de verduras, 2 t de cascarilla, 1 t de hojas secas, 0,8 t de residuo de tomate, planta de 7 t/día | Verduras aceptadas | C/N | Humedad |
 |---|---|---|---|
 | Receta fija 100 : 62 : 40 | 2.000 kg | 28,1 | 59,6 % |
-| Minka Mezcla | **2.538 kg** | 30,0 | 60,0 % |
+| **Minka con margen (web)** | **2.186 kg** | 29,5 | 59,0 % |
+| Minka sin margen (referencia) | 2.538 kg | 30,0 | 60,0 % |
 
-Los perfiles de materiales vienen de la Tabla A.1 de Cornell y deben reemplazarse por mediciones locales en el piloto. La receta de Minka queda justo en el borde de los rangos (C/N 30,0 y humedad 60,0), porque el optimizador usa todo el margen. Como la humedad real cambia de un lote a otro, en la planta conviene operar con margen y medir la humedad de cada lote. Una prueba automática verifica, en 200 escenarios aleatorios, que el optimizador nunca acepta menos que una receta fija válida: prueba que el código está bien, no lo que pasa en la planta.
+La web acepta **186 kg más que la receta fija (+9 %)**. La comparación es conservadora porque el margen preventivo exige rangos más estrechos a Minka y la receta fija conserva los rangos generales. Sin margen, la mejora sería de 538 kg (+27 %). Los tres resultados se reproducen con `cd backend && python -m minka.mezcla`.
+
+Los perfiles de materiales vienen de Cornell (Tabla A.1). Falta contrastarlos con pesajes y mediciones de humedad de la planta. En 200 escenarios aleatorios, `backend/tests/test_mezcla.py` comprueba que el optimizador sin margen acepta al menos tanto como una receta fija válida.
+
+Para las recetas por cultivo y región, el equipo fija los rangos de arranque a partir de las pautas de C/N y humedad de MMAyA (pp. 19–20). La p. 20 describe una humedad de 35–60 % para el proceso. Las dosis de compost terminado por uso o cultivo sí figuran en la guía (pp. 38 y 53).
 
 ### Territorio
 
@@ -140,30 +145,30 @@ backend/.venv/bin/python scripts/descargar_sentinel.py   # compuestos Sentinel-2
 backend/.venv/bin/python scripts/evaluar_territorio.py   # umbral sin IA, DINOv2 (RGB) y Minka IA (RF SWIR), más crecimiento
 ```
 
-Resultado con 9 contornos de referencia humana (3 dibujados por personas en OpenStreetMap y 6 dibujados a mano por el equipo con el modo Dibujar), evaluados **dejando un sitio fuera cada vez** (*leave-one-site-out*, sin fuga entre entrenamiento y prueba):
+Se evaluaron 9 contornos de referencia humana, 3 de OpenStreetMap y 6 dibujados a mano por el equipo. Para cada prueba se entrenó con los otros 8 sitios. Las dos tablas salen de [evaluacion.json](data/resultados/territorio/evaluacion.json).
 
 | | Umbral BSI/NDVI (sin IA) | IA vanguardia (`DINOv2 ViT-S/14`, RGB) | **Minka IA (`RF SWIR`, 19 var.)** | Humano (referencia) |
 |---|---|---|---|---|
 | IoU mediana | 0,03 | 0,16 | **0,40** | 1,00 |
-| Error de área mediano | 493 % | 100 % | **32 %** | 0 % |
+| Error de área mediano | 366 % | 100 % | **32 %** | 0 % |
 | Sitios donde gana a los otros dos | 0 | 1 (Montero) | **8 de 9** | — |
 | Costo en tokens / requisitos | 0 · reglas fijas | 0 · ViT 22M parám. (88 MB, RGB) | **0 · CPU local, multiespectral SWIR** | Trabajo manual |
 
 | Sitio | Área humana | Sin IA: IoU · error | DINOv2 (RGB): IoU · error | **Minka IA: IoU · error** |
 |---|---|---|---|---|
 | San Ignacio de Velasco | 3,24 ha | 0,49 · 27 % | 0,16 · 525 % | **0,79 · 6 %** |
-| San José de Chiquitos | 2,64 ha | 0,03 · 1.770 % | 0,27 · 73 % | **0,40 · 38 %** |
+| San José de Chiquitos | 2,64 ha | 0,03 · 1.620 % | 0,27 · 73 % | **0,40 · 38 %** |
 | Ascensión de Guarayos | 5,32 ha | 0,10 · 493 % | 0,12 · 61 % | **0,59 · 2 %** |
 | Warnes (equipo) | 9,82 ha | 0,63 · 31 % | 0,66 · 7 % | **0,86 · 13 %** |
 | La Guardia (equipo) | 1,67 ha | 0,00 · 100 % | 0,00 · 100 % | **0,11 · 32 %** |
-| Montero (equipo) | 2,72 ha | 0,01 · 2.269 % | **0,45 · 50 %** | 0,34 · 51 % |
+| Montero (equipo) | 2,72 ha | 0,01 · 1.719 % | **0,45 · 50 %** | 0,34 · 51 % |
 | Cotoca (equipo) | 2,21 ha | 0,18 · 81 % | 0,19 · 344 % | **0,43 · 24 %** |
-| Pailón (equipo) | 0,71 ha | 0,01 · 10.845 % | 0,05 · 1.869 % | **0,33 · 201 %** |
-| San Julián (equipo) | 3,45 ha | 0,01 · 2.151 % | 0,00 · 100 % | **0,27 · 60 %** |
+| Pailón (equipo) | 0,71 ha | 0,01 · 6.489 % | 0,05 · 1.869 % | **0,33 · 201 %** |
+| San Julián (equipo) | 3,45 ha | 0,03 · 366 % | 0,00 · 100 % | **0,27 · 60 %** |
 
 **Mejora del modelo (`RF SWIR`) y regla previa.** Sobre el Random Forest base (13 variables: IoU mediana `0,36`, error de área `59 %`), agregamos física infrarroja (`NBR`, razón `B11/B12`), contexto compacto `7×7` (70 m: medias de BSI/NDVI y desviaciones locales de BSI/B12) y límite de radio de `1 km` desde la coordenada del inventario. Fijamos la regla antes de evaluar: reemplaza al RF base solo si mejora la IoU mediana y gana en más de la mitad de los sitios. Resultado: IoU mediana **`0,40`** frente a `0,36` (media `0,46` frente a `0,41`), error de área **`32 %`** frente a `59 %`, y **ganó en 7 de 9 sitios** (incluyendo Cotoca, donde el RF base perdía frente al umbral). Por eso se adopta `RF SWIR`.
 
-**Dos límites de esta comparación.** Primero, `RF SWIR` es el segundo intento de mejorar el modelo con los mismos 9 sitios. Una variante anterior, con contexto de 70 y 150 m, no cumplió la misma regla y se descartó. Como los dos intentos se midieron sobre los mismos sitios, la mejora sobre el RF base (`0,36` → `0,40`) puede estar sobreestimada, y hace falta un sitio nuevo dibujado por el equipo para confirmarla. Segundo, el límite de 1 km alrededor de la coordenada se aplica a Minka IA y a `DINOv2`, pero no al umbral sin IA, así que el error de área del umbral queda inflado frente a ellos.
+**Alcance de la comparación.** `RF SWIR` es el segundo intento de mejorar el modelo con los mismos 9 sitios. Una variante anterior, con contexto de 70 y 150 m, no cumplió la regla y se descartó. La mejora sobre el RF base (`0,36` → `0,40`) puede estar sobreestimada y hace falta un sitio nuevo dibujado por el equipo para confirmarla. En cada sitio de prueba, el umbral sin IA, `DINOv2` y Minka IA usan el mismo límite de 1 km alrededor de la coordenada del inventario.
 
 **Por qué Minka IA supera a `DINOv2` (y dónde pierde).** Para contrastar con una IA de visión fundacional de vanguardia, evaluamos `DINOv2 ViT-S/14` (Meta AI, Apache 2.0) bajo la misma validación dejando un sitio fuera y con el mismo posproceso. `DINOv2` solo ve RGB (3 canales) y produce 384 dimensiones por parche que sobreajustan con 8 sitios de entrenamiento; el modelo ligero de Minka aprovecha las bandas SWIR/NIR de Sentinel-2 (que separan suelo removido y residuos de vegetación) y gana en **8 de 9 sitios** a costo $0 y en CPU local. **Casos adversos:** `DINOv2` supera a Minka en **Montero** (IoU `0,45` frente a `0,34`); en **La Guardia** el solapamiento de Minka sigue siendo bajo (`0,11`, aunque umbral y DINOv2 dan `0,00`), y en **Pailón** (`0,71 ha`) el error de área sigue alto (`201 %`).
 
@@ -177,7 +182,7 @@ En la web, cada sitio muestra la imagen Sentinel-2 de cada año (2018–2026) co
 
 Hoy quedan por revisar **27 de 49 sitios** (frente a 22 de 49 con el RF base, porque el vecindario `7×7` y el radio acotado mejoran la precisión en botaderos ≥ 0,7 ha pero son más estrictos en sitios pequeños o coordenadas dudosas). Lo decimos así porque es el estado real del modelo, entrenado con solo 9 referencias.
 
-**Con 9 sitios la diferencia ya es estadística** (prueba de Wilcoxon frente al umbral sin IA, **`p = 0,0039`**; gana en **9 de 9 sitios**; IC 95 % de la diferencia de IoU: `0,23` a `0,37`), pero la muestra sigue siendo chica y la IA todavía tiene límite en sitios pequeños o boscosos (La Guardia, Pailón). Seis de las 9 referencias las dibujó a mano el equipo con el **modo Dibujar** de la pestaña Territorio ([guía](docs/territorio-dibujo.md)). Mientras se dibuja se oculta lo que estimó la IA, para que la referencia no la copie, y la web propone el año de Sentinel-2 más cercano a la fecha de la foto Esri; con 6 o más sitios el script reporta también la prueba de Wilcoxon. Los resultados se regeneran con el script y quedan en `data/resultados/territorio/`.
+Minka supera al umbral sin IA en coincidencia (IoU) en **9 de 9 sitios**. La mediana de las diferencias por sitio es **0,30**, con un intervalo de confianza del 95 % de **0,23 a 0,36** y **p = 0,0039** en la prueba de Wilcoxon. La muestra sigue siendo pequeña. El equipo dibujó seis referencias a mano con el modo Dibujar, que oculta la estimación de la IA y propone el año de Sentinel-2 más cercano a la fecha de la foto Esri. [Guía de dibujo](docs/territorio-dibujo.md)
 
 ### Visión
 
@@ -255,8 +260,8 @@ Usamos los mismos casos para el método tradicional y para Minka. No publicamos 
 
 ## 8. Impacto (supuestos explícitos)
 
-- **Planta:** cada t/día adicional recibida durante un año serían **365 t/año** potenciales que no van a disposición final. Hay que verificarlo con pesaje y días efectivos de operación.
-- **Departamento:** los 4 botaderos tipo A del área metropolitana (Warnes, Montero, La Guardia, Cotoca) reciben 363,6 t/día. Con 52 % orgánico son ≈ 189 t/día. **Desviar el 10 % son ≈ 19 t/día, ≈ 6.900 t/año.**
+- **Planta.** Para el escenario ilustrativo de Mezcla, Impacto muestra **+186 kg/día**. El cálculo usa 185,6 kg/día antes del redondeo en pantalla y proyecta **67,7 t/año** si la planta repite ese día durante 365 días. El desvío real requiere pesaje y destino confirmado. Se reproduce con `cd backend && python -m minka.mezcla`.
+- **Escenario departamental.** El Inventario Nacional de Botaderos 2025 (tabla 8, p. 31) registra 363,62 t/día en los cuatro sitios tipo A de Santa Cruz. Si se aplica el 52 % orgánico nacional de la convocatoria y se supone que se desvía el 10 % de esa fracción durante 365 días, el potencial es de unas **6.900 t/año** (363,62 × 0,52 × 0,10 × 365). Es una hipótesis para el departamento.
 - **Lo que no contamos:** agua evaporada, residuo ya aprovechado ni compost sin destino confirmado (ver [modelo de negocio](docs/modelo-negocio.md)).
 
 ## 9. Modelo de negocio (resumen)

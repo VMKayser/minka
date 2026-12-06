@@ -74,7 +74,7 @@ El diseño original (*BIOVERSE AI*) se implementa íntegramente bajo los nombres
 4. **Segmentación: línea base sin IA vs Random Forest (`segmentacion.py`):**
    - **Sin IA:** umbral `BSI > t_bsi` y `NDVI < t_ndvi` ajustado en grilla sobre sitios de entrenamiento.
    - **IA:** `RandomForestClassifier` (200 árboles, `min_samples_leaf=3`, `max_features="sqrt"`, `class_weight="balanced_subsample"`, semilla fija `0`). Muestreo con positivos dentro del polígono humano y `3×` negativos repartidos `50 %` en un anillo de `200 m` alrededor del botadero (*hard negatives*) y `50 %` en el resto del recorte.
-   - **Posproceso idéntico para ambos:** apertura morfológica (`1`), cierre (`2`), relleno de huecos, componentes `>= 15 px` (`0,15 ha`) con distancia mínima `<= 40 px` (`400 m`) al centro del sitio.
+   - **Posproceso del sitio de prueba.** El umbral, RF SWIR y DINOv2 recortan la máscara a 1 km de la coordenada. Luego aplican apertura morfológica (`1`), cierre (`2`), relleno de huecos y conservan componentes de al menos 15 px (0,15 ha) que pasan a 400 m o menos del centro.
    - **Evaluación:** *Leave-One-Site-Out* (LOSO); reporta IoU mediana, error de área %, intervalo de confianza 95 % por bootstrap (`2.000` remuestreos) y prueba de Wilcoxon cuando `n >= 6`.
 5. **Controles de calidad de series temporales (`motivo_revision` en `segmentacion.py`):**
    Una serie anual queda marcada como `revisar` (y excluida de totales agregados) si:
@@ -146,7 +146,7 @@ stateDiagram-v2
 
 ### Módulo 4 · Mezcla (`backend/minka/mezcla.py`) — Implementado
 
-**Propósito:** calcular el máximo de kg de residuo orgánico entrante aceptables hoy y la receta exacta que mantiene la pila dentro de los rangos de la Guía del MMAyA (Anexo 1).
+**Propósito.** Calcular cuánto residuo orgánico puede aceptar la planta hoy. La receta fija se evalúa con los rangos generales de formulación (MMAyA, anexo 1, p. 52) o con los que indique el operador.
 
 #### Ecuaciones implementadas (base seca vs base húmeda)
 
@@ -161,9 +161,9 @@ Para cada material $i$ con masa húmeda $x_i$ (kg), fracción de humedad $h_i = 
 
 #### Programa lineal (`scipy.optimize.linprog`, solver `highs`)
 
-Maximizar los kg aceptados de materiales marcados `entrante=True` con penalización pequeña (`costo_secos = 1e-3`) para no gastar secos innecesariamente:
+El optimizador maximiza los kg aceptados de materiales marcados `entrante=True`. Penaliza el uso de secos con un coeficiente $c$ que por defecto vale `1e-3` sin margen y `1e-4` con margen (`optimizar` y `optimizar_segura`).
 
-$$\min_{x} \sum_{i \in \text{entrantes}} (-1) x_i + \sum_{j \notin \text{entrantes}} 10^{-3} x_j$$
+$$\min_{x} \sum_{i \in \text{entrantes}} (-1) x_i + \sum_{j \notin \text{entrantes}} c x_j$$
 
 Sujeto a:
 1. $0 \le x_i \le \text{stock}_i$
@@ -172,6 +172,10 @@ Sujeto a:
 4. $\text{humedad\_min} \cdot M(x) \le 100 \cdot W(x) \le \text{humedad\_max} \cdot M(x)$ (por defecto `40–60 %`, configurable)
 
 #### Explicabilidad determinista
+
+En la web, `optimizar_segura` prueba un margen preventivo cuando los rangos tienen amplitud suficiente. Usa la receta con margen si es viable, supera a la receta fija válida y conserva al menos el 80 % de los kg que aceptaría sin margen. En el escenario de `python -m minka.mezcla`, la receta fija acepta 2.000 kg y la web 2.186 kg.
+
+Para la fórmula por cultivo, el equipo define los rangos de arranque y los ajusta con datos de clima y suelo. MMAyA explica el equilibrio de C/N (p. 19), el intervalo de humedad de 35–60 % para el proceso (p. 20) y cómo corregir el exceso de agua (p. 38). Las dosis de compost terminado por uso y cultivo provienen de las pp. 38 y 53.
 
 Los multiplicadores duales (`sol.ineqlin.marginals` y `sol.upper.marginals`) identifican **exactamente qué restricción o stock agotado impide aceptar más kg** (falta carbono, falta nitrógeno, exceso de agua, mezcla seca, capacidad diaria o stock específico).
 
@@ -273,7 +277,7 @@ Los multiplicadores duales (`sol.ineqlin.marginals` y `sol.upper.marginals`) ide
 | Sentinel-2 L2A vía Microsoft Planetary Computer | Territorio | Copernicus abierto | `10 m`, 2018–2026; corregir baseline `>= 04.00` (`-1000`) |
 | OpenStreetMap (`landuse=landfill`, mercados) | Territorio, Conecta | ODbL 1.0 | Atribución obligatoria `© OpenStreetMap contributors`; nunca subir contornos de IA a OSM |
 | Esri World Imagery (fondo de mapa y digitalización en iD) | Territorio | Permitido para trazado en OSM | Atribución obligatoria `© Esri, Maxar, Earthstar Geographics` |
-| Guía de Aprovechamiento de Residuos Sólidos Orgánicos (MMAyA) | Mezcla, Doctor | Publicación pública | Rangos C/N `20–30`, humedad `40–60 %`, Anexo 1 |
+| Guía de Aprovechamiento de Residuos Sólidos Orgánicos (MMAyA) | Mezcla, Doctor | Publicación pública | Planilla de formulación con C/N 20–30 y humedad 40–60 % (anexo 1, p. 52). Humedad del proceso de 35–60 % (p. 20). |
 | Cornell On-Farm Composting Handbook, Apéndice A (Tabla A.1) | Mezcla, Lab | Publicación académica | Perfiles N, C/N y humedad (referencia, no dato local) |
 | Swisscontact / EMACRUZ (notas 2026) | Contexto, Negocio | Publicación pública | `>20 t/día` Nuevo Abasto; planta Jardín Botánico `7 t/día`, empezó con `4 t/día` (El Mundo, 19/04/2026) |
 | SoilGrids (ISRIC) | Territorio · Agricultura | CC BY 4.0 | SOC/pH/textura `250 m` con incertidumbre |
