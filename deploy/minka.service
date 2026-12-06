@@ -1,0 +1,28 @@
+# Minka como servicio. deploy/instalar.sh lo copia a /etc/systemd/system/minka.service.
+# Un solo proceso: los reportes de Conecta viven en memoria y se guardan en un archivo,
+# y con dos procesos cada uno tendría su propia copia.
+[Unit]
+Description=Minka (FastAPI + web)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=minka
+WorkingDirectory=/opt/minka/backend
+Environment=PYTHONPATH=/opt/minka/backend
+Environment=HF_HOME=/var/lib/minka/hf
+Environment=HF_HUB_OFFLINE=@HF_HUB_OFFLINE@
+Environment=MINKA_REGISTRO_CONECTA=/var/lib/minka/registro_conecta.json
+Environment=MINKA_SOLO_LECTURA=1
+ExecStart=/opt/minka/.venv/bin/uvicorn minka.api:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers
+Restart=always
+RestartSec=3
+# El código queda de solo lectura para el servicio; solo puede escribir en /var/lib/minka.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/minka
+
+[Install]
+WantedBy=multi-user.target
