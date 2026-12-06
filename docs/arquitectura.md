@@ -132,6 +132,7 @@ minka/
 │   ├── actualizar_referencias_osm.py # Trae landuse=landfill de OSM (excluye conflictos)
 │   ├── actualizar_mercados_osm.py    # Trae mercados de Santa Cruz de OSM (ODbL)
 │   └── contar_tokens_claude.py       # Conteo de tokens para docs/declaracion-ia.md
+├── deploy/                           # Instalador para un servidor Linux: systemd + Caddy (HTTPS)
 └── docs/
     ├── documento-tecnico.md          # Especificación científica y funcional (8 módulos)
     ├── arquitectura.md               # Este documento (contratos e integración)
@@ -139,6 +140,7 @@ minka/
     ├── validacion.md                 # Evidencia, baseline sin IA, aceptación y demo
     ├── modelo-negocio.md             # Segmentos, precios hipótesis, costos y semilla
     ├── territorio-dibujo.md          # Guía manual para dibujar referencias en OSM
+    ├── despliegue.md                 # Cómo instalar y actualizar Minka en un servidor (EC2)
     └── declaracion-ia.md             # Registro obligatorio de herramientas/modelos/tokens
 ```
 

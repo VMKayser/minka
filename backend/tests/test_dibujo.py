@@ -96,6 +96,14 @@ def test_contorno_menor_de_medio_ha_no_cuenta_como_referencia_evaluable():
     assert cliente.delete(f"/api/territorio/equipo/{SITIO.id}").status_code == 200
 
 
+def test_solo_lectura_bloquea_guardar_y_borrar(monkeypatch):
+    monkeypatch.setattr(dibujo, "SOLO_LECTURA", True)
+    r = guardar(cuadrado(100))
+    assert r.status_code == 403 and "solo lectura" in r.json()["detail"]
+    assert cliente.delete(f"/api/territorio/equipo/{SITIO.id}").status_code == 403
+    assert cliente.get("/api/territorio/equipo/prioridades").json()["solo_lectura"] is True
+
+
 def test_vista_swir_y_serie_espectral_con_compuesto_sintetico(tmp_path, monkeypatch):
     monkeypatch.setattr(dibujo, "S2", tmp_path)
     carpeta = tmp_path / SITIO.id
