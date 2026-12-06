@@ -66,7 +66,10 @@ Los números van con `font-variant-numeric: tabular-nums` y alineados a la derec
 
 **Mascota: Tatú, el armadillo.** El tatú voltea la tierra como se voltea una pila de compost. Las 6 bandas de su caparazón son las 6 capas de la pila del Lab, el brote del lomo es "del botadero a la parcela" y la mejilla es rosa toborochi. Archivo: `frontend/tatu.svg` (dibujo propio del proyecto). Reglas:
 
-- Tatú guía y explica (globos `.tatu-dice`, logo, favicon, estados vacíos). Aparece como mucho una vez por pantalla.
+- Tatú guía y explica (globos `.tatu-dice`, logo, favicon, estados vacíos). Aparece como mucho una vez por pantalla, además del Tatú guía de la barra.
+- En los tres módulos del flujo principal Tatú tiene un oficio (`frontend/tatu.js`): **lupa** en Territorio (`tatu-lupa.svg`), **carretilla** en Conecta (`tatu-carretilla.svg`) y **pala** junto a su pila en Mezcla (`tatu-pala.svg`).
+- Tatú reacciona al resultado: **celebra** (`tatu-feliz.svg`, con hojitas) cuando la mezcla cumple los rangos o todo el lote tiene planta, y **se preocupa** (`tatu-preocupado.svg`) cuando no. Al tocarlo da un consejo de uso. Sus globos son textos fijos: nunca muestran un dato de la API.
+- En Mezcla, la pila se dibuja por capas proporcionales a los kg de la mezcla optimizada, con los secos abajo.
 - Tatú nunca da una cifra por su cuenta ni presenta una estimación de IA como dato: los números siguen en las tarjetas, con su fuente.
 - No va sobre el mapa ni tapa leyendas, atribuciones o resultados.
 
