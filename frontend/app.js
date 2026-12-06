@@ -1847,7 +1847,12 @@ function pintarMapaC(r) {
         [Math.min(...lons), Math.min(...lats)],
         [Math.max(...lons), Math.max(...lats)],
       ],
-      { padding: { top: 80, bottom: 80, left: 60, right: 320 }, maxZoom: 12, duration: 900 },
+      {
+        // En pantallas angostas el margen de escritorio (320 px para las etiquetas) dejaba el mapa sin área.
+        padding: mapaC.getContainer().clientWidth < 700 ? { top: 70, bottom: 40, left: 30, right: 30 } : { top: 80, bottom: 80, left: 60, right: 320 },
+        maxZoom: 12,
+        duration: 900,
+      },
     );
   }
 }
@@ -1899,7 +1904,7 @@ async function recibir(e, campo) {
 
 function filaEntrega(e) {
   const detalle = el("div", {}, el("b", {}, `${fmt(e.kg)} kg de ${nombreMaterial(e.material).toLowerCase()}`), el("small", {}, `${e.origen} → ${e.planta}`));
-  if (e.estado === "recibida") return el("li", {}, detalle, el("span", { class: "estado ok" }, `Recibida · ${fmt(e.kg_recibidos)} kg pesados`));
+  if (e.estado === "recibida") return el("li", {}, detalle, el("span", { class: "estado ok" }, `Recibida · ${fmt(e.kg_recibidos)} kg`));
   const campo = el("input", { type: "number", min: "0", max: String(e.kg), step: "any", value: String(e.kg), "aria-label": "Kg pesados al recibir" });
   return el(
     "li",
