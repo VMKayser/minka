@@ -349,6 +349,7 @@ button.boton-principal { width: 100%; border: none; cursor: pointer; font: inher
 .linea { display: inline-block; width: 18px; height: 0; border-top: 3px solid; margin-right: .45rem; vertical-align: 3px; }
 .linea.ref { border-color: #ff8c00; }
 .linea.rf { border-color: #9b59ff; }
+.linea.vanguardia { border-color: #0ea5a4; border-top-style: dashed; }
 .linea.umbral { border-color: #9a9a9a; border-top-style: dotted; }
 .linea.estimado { border-color: #b48cf0; border-top-style: dashed; }
 .maplibregl-popup.tip .maplibregl-popup-content { padding: .35rem .6rem; font-size: .8rem; border-radius: 8px; }

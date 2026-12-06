@@ -276,3 +276,17 @@ def test_endpoints_material_personalizado_y_regiones_bolivia():
     assert r_potosi["contexto_regional"]["municipio"] == "Potosí"
     assert r_potosi["rangos_objetivo"]["humedad_max"] <= 56.0
     assert r_potosi["fuentes_detalladas"]
+
+
+def test_mezcla_rechaza_entradas_sin_solucion_posible():
+    c = cliente
+    base = [{"clave": "verduras", "kg": 500, "entrante": True}, {"clave": "hojas_secas", "kg": 500}]
+    r = c.post("/api/mezcla", json={"disponibles": [], "capacidad_kg": 1000})
+    assert r.status_code == 422 and "al menos un material" in r.json()["detail"]
+    r = c.post("/api/mezcla", json={"disponibles": [{"clave": "verduras", "kg": 0}], "capacidad_kg": 1000})
+    assert r.status_code == 422
+    invertido = {"cn_min": 30, "cn_max": 20, "humedad_min": 40, "humedad_max": 60}
+    r = c.post("/api/mezcla", json={"disponibles": base, "capacidad_kg": 1000, "rangos": invertido})
+    assert r.status_code == 422 and "C/N mínimo" in r.json()["detail"][0]["msg"]
+    r = c.post("/api/mezcla/combinaciones", json={"disponibles": [], "capacidad_kg": 1000})
+    assert r.status_code == 200 and r.json()["planes"] == []

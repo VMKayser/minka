@@ -17,7 +17,7 @@ import math
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from minka.mezcla import MATERIALES, Disponible, Rangos, optimizar
+from minka.mezcla import MATERIALES, Disponible, Rangos, fmt_es, optimizar
 
 # Solo si no hay ruta calculada: distancia por carretera ≈ FACTOR_RUTA veces la línea recta.
 # 1,34 es la mediana medida en las 110 rutas OSRM de mercados a plantas (data/conecta/rutas_osrm.json).
@@ -147,16 +147,15 @@ def evaluar_planta(
     todo = acepta >= kg - MINIMO_KG
     secos = sum(v for c, v in r.kg.items() if c != lote.material)
     if todo:
-        explicacion = f"Acepta los {kg:,.0f} kg" + (
-            f": mezcla con {secos:,.0f} kg de su material para quedar dentro de los rangos." if secos else "."
-        )
+        con_secos = f": mezcla con {fmt_es(secos)} kg de su material para quedar dentro de los rangos."
+        explicacion = f"Acepta los {fmt_es(kg)} kg" + (con_secos if secos else ".")
     elif planta.capacidad_libre_kg <= 0:
         explicacion = "No puede recibirlo hoy. No tiene capacidad libre."
     else:
         motivo = next((t for t in r.limitantes if not t.startswith("Se aceptó")), "sin capacidad libre")
         if sin_reporte and acepta == 0:
             motivo = "La planta no reportó material para mezclar hoy."
-        inicio = "No puede recibirlo hoy" if acepta == 0 else f"Acepta {acepta:,.0f} de {kg:,.0f} kg"
+        inicio = "No puede recibirlo hoy" if acepta == 0 else f"Acepta {fmt_es(acepta)} de {fmt_es(kg)} kg"
         explicacion = f"{inicio}. {motivo}"
     falta, aceptaria = ({}, None)
     if not todo and planta.capacidad_libre_kg > 0:

@@ -6,15 +6,18 @@
    "anio": 2024,
    "area_ref_ha": 3.24,
    "area_umbral_ha": 2.36,
-   "area_rf_ha": 3.25,
+   "area_rf_ha": 3.43,
    "iou_umbral": 0.48936170212765956,
-   "iou_rf": 0.7878787878787878,
+   "iou_rf": 0.7882037533512064,
    "error_area_pct_umbral": 27.160493827160504,
-   "error_area_pct_rf": 0.30864197530863535,
+   "error_area_pct_rf": 5.864197530864196,
    "umbral": {
     "bsi": -2.7755575615628914e-17,
     "ndvi": 0.25
-   }
+   },
+   "area_vanguardia_ha": 20.25,
+   "iou_vanguardia": 0.15600393700787402,
+   "error_area_pct_vanguardia": 524.9999999999999
   },
   {
    "sitio_id": "santa-cruz-san-jose-de-chiquitos",
@@ -22,15 +25,18 @@
    "anio": 2024,
    "area_ref_ha": 2.64,
    "area_umbral_ha": 49.370000000000005,
-   "area_rf_ha": 3.0500000000000003,
+   "area_rf_ha": 1.6400000000000001,
    "iou_umbral": 0.0313305572080111,
-   "iou_rf": 0.35799522673031026,
+   "iou_rf": 0.39869281045751637,
    "error_area_pct_umbral": 1770.0757575757577,
-   "error_area_pct_rf": 15.530303030303036,
+   "error_area_pct_rf": 37.878787878787875,
    "umbral": {
     "bsi": -2.7755575615628914e-17,
     "ndvi": 0.3
-   }
+   },
+   "area_vanguardia_ha": 0.72,
+   "iou_vanguardia": 0.2727272727272727,
+   "error_area_pct_vanguardia": 72.72727272727273
   },
   {
    "sitio_id": "santa-cruz-ascension-de-guarayos",
@@ -38,15 +44,18 @@
    "anio": 2024,
    "area_ref_ha": 5.32,
    "area_umbral_ha": 31.53,
-   "area_rf_ha": 5.01,
+   "area_rf_ha": 5.22,
    "iou_umbral": 0.10362383947289608,
-   "iou_rf": 0.49493487698986977,
+   "iou_rf": 0.5873493975903614,
    "error_area_pct_umbral": 492.6691729323308,
-   "error_area_pct_rf": 5.827067669172941,
+   "error_area_pct_rf": 1.8796992481203108,
    "umbral": {
     "bsi": -0.25,
     "ndvi": 0.25
-   }
+   },
+   "area_vanguardia_ha": 2.09,
+   "iou_vanguardia": 0.11933534743202417,
+   "error_area_pct_vanguardia": 60.71428571428572
   },
   {
    "sitio_id": "santa-cruz-warnes",
@@ -54,15 +63,18 @@
    "anio": 2024,
    "area_ref_ha": 9.82,
    "area_umbral_ha": 6.8,
-   "area_rf_ha": 11.16,
+   "area_rf_ha": 11.09,
    "iou_umbral": 0.6342182890855457,
-   "iou_rf": 0.8275261324041812,
+   "iou_rf": 0.8636363636363636,
    "error_area_pct_umbral": 30.753564154786154,
-   "error_area_pct_rf": 13.645621181262726,
+   "error_area_pct_rf": 12.932790224032582,
    "umbral": {
     "bsi": -0.25,
     "ndvi": 0.25
-   }
+   },
+   "area_vanguardia_ha": 9.13,
+   "iou_vanguardia": 0.657917760279965,
+   "error_area_pct_vanguardia": 7.0264765784114
   },
   {
    "sitio_id": "santa-cruz-la-guardia",
@@ -70,15 +82,18 @@
    "anio": 2026,
    "area_ref_ha": 1.67,
    "area_umbral_ha": 0.0,
-   "area_rf_ha": 3.04,
+   "area_rf_ha": 2.2,
    "iou_umbral": 0.0,
-   "iou_rf": 0.15724815724815724,
+   "iou_rf": 0.11206896551724138,
    "error_area_pct_umbral": 100.0,
-   "error_area_pct_rf": 82.0359281437126,
+   "error_area_pct_rf": 31.7365269461078,
    "umbral": {
     "bsi": -0.25,
     "ndvi": 0.25
-   }
+   },
+   "area_vanguardia_ha": 0.0,
+   "iou_vanguardia": 0.0,
+   "error_area_pct_vanguardia": 100.0
   },
   {
    "sitio_id": "santa-cruz-montero",
@@ -86,15 +101,18 @@
    "anio": 2026,
    "area_ref_ha": 2.72,
    "area_umbral_ha": 64.45,
-   "area_rf_ha": 5.74,
+   "area_rf_ha": 4.11,
    "iou_umbral": 0.01022710181982253,
-   "iou_rf": 0.3075734157650695,
+   "iou_rf": 0.34448818897637795,
    "error_area_pct_umbral": 2269.4852941176473,
-   "error_area_pct_rf": 111.02941176470587,
+   "error_area_pct_rf": 51.10294117647059,
    "umbral": {
     "bsi": -0.25,
     "ndvi": 0.25
-   }
+   },
+   "area_vanguardia_ha": 4.07,
+   "iou_vanguardia": 0.44776119402985076,
+   "error_area_pct_vanguardia": 49.63235294117647
   },
   {
    "sitio_id": "santa-cruz-cotoca",
@@ -102,15 +120,18 @@
    "anio": 2024,
    "area_ref_ha": 2.21,
    "area_umbral_ha": 4.0,
-   "area_rf_ha": 6.28,
+   "area_rf_ha": 1.67,
    "iou_umbral": 0.17836812144212524,
-   "iou_rf": 0.1426648721399731,
+   "iou_rf": 0.4317343173431734,
    "error_area_pct_umbral": 80.99547511312217,
-   "error_area_pct_rf": 184.16289592760182,
+   "error_area_pct_rf": 24.434389140271495,
    "umbral": {
     "bsi": -0.25,
     "ndvi": 0.25
-   }
+   },
+   "area_vanguardia_ha": 9.81,
+   "iou_vanguardia": 0.19483101391650098,
+   "error_area_pct_vanguardia": 343.89140271493216
   },
   {
    "sitio_id": "santa-cruz-pailon",
@@ -118,15 +139,18 @@
    "anio": 2024,
    "area_ref_ha": 0.71,
    "area_umbral_ha": 77.71000000000001,
-   "area_rf_ha": 1.87,
+   "area_rf_ha": 2.14,
    "iou_umbral": 0.006675224646983312,
-   "iou_rf": 0.36507936507936506,
+   "iou_rf": 0.3317757009345794,
    "error_area_pct_umbral": 10845.070422535215,
-   "error_area_pct_rf": 163.38028169014086,
+   "error_area_pct_rf": 201.4084507042254,
    "umbral": {
     "bsi": -0.25,
     "ndvi": 0.25
-   }
+   },
+   "area_vanguardia_ha": 13.98,
+   "iou_vanguardia": 0.05078683834048641,
+   "error_area_pct_vanguardia": 1869.0140845070423
   },
   {
    "sitio_id": "santa-cruz-san-julian",
@@ -134,46 +158,67 @@
    "anio": 2024,
    "area_ref_ha": 3.45,
    "area_umbral_ha": 77.66,
-   "area_rf_ha": 1.43,
+   "area_rf_ha": 1.3900000000000001,
    "iou_umbral": 0.006952203600248293,
-   "iou_rf": 0.2544987146529563,
+   "iou_rf": 0.2736842105263158,
    "error_area_pct_umbral": 2151.0144927536226,
-   "error_area_pct_rf": 58.55072463768117,
+   "error_area_pct_rf": 59.710144927536234,
    "umbral": {
     "bsi": -0.25,
     "ndvi": 0.25
-   }
+   },
+   "area_vanguardia_ha": 0.0,
+   "iou_vanguardia": 0.0,
+   "error_area_pct_vanguardia": 100.0
   }
  ],
  "resumen": {
   "n_sitios": 9,
   "iou_mediana_umbral": 0.0313305572080111,
-  "iou_mediana_rf": 0.35799522673031026,
+  "iou_mediana_rf": 0.39869281045751637,
   "error_area_mediano_pct_umbral": 492.6691729323308,
-  "error_area_mediano_pct_rf": 58.55072463768117,
-  "sitios_donde_gana_rf": 8,
-  "sitios_donde_gana_umbral": 1,
-  "diferencia_iou_mediana": 0.297346313945247,
+  "error_area_mediano_pct_rf": 31.7365269461078,
+  "sitios_donde_gana_rf": 9,
+  "sitios_donde_gana_umbral": 0,
+  "diferencia_iou_mediana": 0.29884205122354685,
   "ic95_diferencia_iou": [
-   0.15724815724815724,
-   0.3584041404323817
+   0.22941807455081797,
+   0.3673622532495053
   ],
-  "wilcoxon_p": 0.0078125,
-  "nota": ""
+  "wilcoxon_p": 0.00390625,
+  "nota": "",
+  "modelo_vanguardia": "DINOv2 ViT-S/14 (Meta AI, RGB)",
+  "iou_mediana_vanguardia": 0.15600393700787402,
+  "error_area_mediano_pct_vanguardia": 100.0
  },
  "comparacion_modelos": {
-  "regla": "RF + contexto reemplaza al RF solo si mejora la IoU mediana y gana en más de la mitad de los sitios (fijada antes de evaluar; misma validación dejando un sitio fuera)",
-  "rf": {
+  "regla": "RF SWIR + vecindario 7×7 reemplaza al RF base solo si mejora la IoU mediana y gana en más de la mitad de los sitios (misma validación dejando un sitio fuera).",
+  "umbral_sin_ia": {
+   "iou_mediana": 0.0313305572080111,
+   "error_area_mediano_pct": 492.6691729323308
+  },
+  "rf_base": {
    "iou_mediana": 0.35799522673031026,
+   "iou_media": 0.41059994987651893,
    "error_area_mediano_pct": 58.55072463768117
   },
-  "rf_contexto": {
-   "iou_mediana": 0.39009287925696595,
-   "error_area_mediano_pct": 20.35928143712574,
-   "sitios_donde_gana_al_rf": 4
+  "rf_swir": {
+   "iou_mediana": 0.39869281045751637,
+   "iou_media": 0.4590704120370151,
+   "error_area_mediano_pct": 31.7365269461078,
+   "sitios_donde_gana_al_rf": 7
   },
   "n_sitios": 9,
-  "modelo_usado": "rf"
+  "modelo_usado": "rf_swir",
+  "vanguardia_dinov2": {
+   "modelo": "DINOv2 ViT-S/14 (Meta AI, RGB)",
+   "modelo_id": "vit_small_patch14_dinov2.lvd142m",
+   "licencia": "Apache 2.0",
+   "iou_mediana": 0.15600393700787402,
+   "iou_media": 0.21104037374821932,
+   "error_area_mediano_pct": 100.0,
+   "sitios_donde_gana_minka": 8
+  }
  },
  "descartadas": [
   {

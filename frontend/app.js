@@ -6,6 +6,8 @@ const fmt = (n, d = 0) =>
   n == null || !Number.isFinite(Number(n))
     ? "—"
     : Number(n).toLocaleString("es-BO", { maximumFractionDigits: d, minimumFractionDigits: d });
+// Límite de un rango tal como se ingresó: 20 o 22,5 (sin redondear 22,5 a 23).
+const fmtLim = (n) => fmt(n, Number.isInteger(Number(n)) ? 0 : 1);
 
 function el(tag, attrs = {}, ...hijos) {
   const e = document.createElement(tag);
@@ -37,11 +39,14 @@ async function api(ruta, opciones) {
     let txt = "";
     try {
       const j = await r.json();
-      txt = j.detail || JSON.stringify(j);
+      // FastAPI devuelve un texto (HTTPException) o una lista de errores de validación (Pydantic).
+      txt = Array.isArray(j.detail)
+        ? j.detail.map((d) => String(d.msg || "").replace(/^Value error, /, "")).join(" ")
+        : j.detail || JSON.stringify(j);
     } catch {
-      txt = await r.text();
+      txt = "";
     }
-    throw new Error(`${ruta}: ${r.status} ${txt}`);
+    throw new Error(r.status >= 500 || !txt ? `El servidor no pudo responder (${r.status}). Intenta de nuevo.` : txt);
   }
   return r.json();
 }
@@ -105,9 +110,9 @@ function filaMaterial({ clave, kg, entrante, personalizado = false, nombre = "",
     customCounter += 1;
     const cClave = `custom_${customCounter}`;
     const inpNombre = el("input", { type: "text", class: "custom-nombre", value: nombre, placeholder: "Ej: cáscara de naranja, borra de café, marlo..." });
-    const inpN = el("input", { type: "number", class: "custom-n", min: "0", max: "20", step: "0.1", value: n_pct ?? "" });
-    const inpCn = el("input", { type: "number", class: "custom-cn", min: "0", max: "1000", step: "1", value: cn ?? "" });
-    const inpHum = el("input", { type: "number", class: "custom-hum", min: "0", max: "95", step: "1", value: humedad_pct ?? "" });
+    const inpN = el("input", { type: "number", class: "custom-n", min: "0", max: "20", step: "any", value: n_pct ?? "" });
+    const inpCn = el("input", { type: "number", class: "custom-cn", min: "0", max: "1500", step: "any", value: cn ?? "" });
+    const inpHum = el("input", { type: "number", class: "custom-hum", min: "0", max: "99", step: "any", value: humedad_pct ?? "" });
     const estadoDiv = el("div", { class: "custom-estado" }, "Escribe el nombre y pulsa Buscar para consultar datos reales en Cornell Tabla A.1.");
     const camposWrap = el(
       "div",
@@ -578,11 +583,13 @@ async function calcularPorUso(evOrOpts = {}) {
           ? el("p", { style: "margin:0 0 .35rem;color:var(--alerta)" }, "Con tus materiales actuales no se cumple el sub-rango estricto; se aplicaron los rangos generales MMAyA (20–30 C/N).")
           : null,
         el("p", { style: "margin:0 0 .35rem" }, el("b", {}, "¿Cambia la composta? "), res.si_cambia_por_planta),
-        el("p", { style: "margin:0 0 .25rem" }, el("b", {}, "Objetivo de pila aplicado: "), `C/N ${fmt(rObj.cn_min, 0)}–${fmt(rObj.cn_max, 0)} · Humedad ${fmt(rObj.humedad_min, 0)}–${fmt(rObj.humedad_max, 0)} %`),
+        el("p", { style: "margin:0 0 .25rem" }, el("b", {}, "Objetivo de pila aplicado: "), `C/N ${fmtLim(rObj.cn_min)}–${fmtLim(rObj.cn_max)} · Humedad ${fmtLim(rObj.humedad_min)}–${fmtLim(rObj.humedad_max)} %`),
         el("p", { style: "margin:0;color:var(--suave)" }, res.dosis_referencia)
       ),
       pintarCajaRegional(res.contexto_regional),
       planesContenedor,
+      // Sin receta posible no hay paso a paso ni plan de control: el diagnóstico de arriba dice qué falta.
+      ...(!res.paso_a_paso.length ? [] : [
       el("h4", { style: "margin:1rem 0 .3rem;font-size:.9rem" }, "Paso a paso de elaboración"),
       el("ol", { class: "pasos-lista" }, res.paso_a_paso.map((p) => el("li", {}, String(p).replace(/^\d+\.\s*/, "")))),
       el("h4", { style: "margin:1rem 0 .3rem;font-size:.9rem" }, "Plan de control recomendado"),
@@ -602,6 +609,7 @@ async function calcularPorUso(evOrOpts = {}) {
           )
         )
       ),
+      ]),
       fuentesUso
     );
     if (notificar) {
@@ -771,17 +779,17 @@ async function iniciarMezcla() {
     if (!e.target.closest('[data-combo="region"]')) cerrarRegMenu();
   });
 
+  const SIN_RECETA = "No hay una mezcla dentro de los rangos para simular. Primero ajusta tus materiales.";
   $("#btn-opt-a-lab").addEventListener("click", () => {
-    if (ESTADO.ultimaMezcla?.respuesta?.optimizada?.kg) {
-      enviarMezclaALab(ESTADO.ultimaMezcla.respuesta.optimizada.kg, "Mezcla optimizada");
-    }
+    const opt = ESTADO.ultimaMezcla?.respuesta?.optimizada;
+    if (opt?.kg && opt.total_kg > 0) enviarMezclaALab(opt.kg, "Mezcla optimizada");
+    else avisar(SIN_RECETA);
   });
   $("#btn-uso-a-lab").addEventListener("click", () => {
     const loteTop = ESTADO.ultimoUso?.planes?.[0]?.lotes?.[0]?.resumen?.kg;
     const kgEnviar = loteTop || ESTADO.ultimoUso?.receta_principal?.resumen?.kg;
-    if (kgEnviar) {
-      enviarMezclaALab(kgEnviar, ESTADO.ultimoUso.titulo);
-    }
+    if (kgEnviar) enviarMezclaALab(kgEnviar, ESTADO.ultimoUso.titulo);
+    else avisar(SIN_RECETA);
   });
 
   await calcularMezcla();
@@ -1540,26 +1548,65 @@ function pintarEvaluacion() {
     return;
   }
   const r = EVALUACION.resumen;
+  const hayVan = r.iou_mediana_vanguardia != null;
+  const wp = r.wilcoxon_p != null ? ` · Wilcoxon p = ${fmt(r.wilcoxon_p, 4)}` : "";
   caja.replaceChildren(
     el(
       "summary",
       {},
       el("span", { class: "titulo" }, "¿Qué tan confiable es la IA?"),
-      el("span", { class: "resumen-eval" }, `Coincidencia ${fmt(r.iou_mediana_rf, 2)} con IA · ${fmt(r.iou_mediana_umbral, 2)} sin IA`),
+      el(
+        "span",
+        { class: "resumen-eval" },
+        hayVan
+          ? `Minka ${fmt(r.iou_mediana_rf, 2)} · DINOv2 ${fmt(r.iou_mediana_vanguardia, 2)} · Sin IA ${fmt(r.iou_mediana_umbral, 2)}`
+          : `Coincidencia ${fmt(r.iou_mediana_rf, 2)} con IA · ${fmt(r.iou_mediana_umbral, 2)} sin IA`,
+      ),
     ),
     el(
       "table",
       { class: "tabla-eval" },
-      el("thead", {}, el("tr", {}, el("th", {}, ""), el("th", {}, "Sin IA (umbral)"), el("th", {}, "Con IA (RF)"))),
+      el(
+        "thead",
+        {},
+        el(
+          "tr",
+          {},
+          el("th", {}, ""),
+          el("th", {}, "Sin IA"),
+          hayVan ? el("th", {}, "DINOv2") : null,
+          el("th", {}, "Minka IA"),
+        ),
+      ),
       el(
         "tbody",
         {},
-        el("tr", {}, el("td", {}, "Coincidencia (IoU)"), el("td", {}, fmt(r.iou_mediana_umbral, 2)), el("td", { class: "mejor" }, fmt(r.iou_mediana_rf, 2))),
-        el("tr", {}, el("td", {}, "Error de área"), el("td", {}, `${fmt(r.error_area_mediano_pct_umbral)} %`), el("td", { class: "mejor" }, `${fmt(r.error_area_mediano_pct_rf)} %`)),
+        el(
+          "tr",
+          {},
+          el("td", {}, "Coincidencia (IoU)"),
+          el("td", {}, fmt(r.iou_mediana_umbral, 2)),
+          hayVan ? el("td", {}, fmt(r.iou_mediana_vanguardia, 2)) : null,
+          el("td", { class: "mejor" }, fmt(r.iou_mediana_rf, 2)),
+        ),
+        el(
+          "tr",
+          {},
+          el("td", {}, "Error de área"),
+          el("td", {}, `${fmt(r.error_area_mediano_pct_umbral)} %`),
+          hayVan ? el("td", {}, `${fmt(r.error_area_mediano_pct_vanguardia)} %`) : null,
+          el("td", { class: "mejor" }, `${fmt(r.error_area_mediano_pct_rf)} %`),
+        ),
       ),
     ),
-    el("p", { class: "ayuda" }, "Coincidencia: cuánto se superpone el contorno calculado con el que dibujaron personas (1 = idéntico). Cada sitio se mide con un modelo que no lo vio al entrenar."),
-    el("p", { class: "ayuda nota" }, `${r.n_sitios} sitios con referencia; la IA gana en ${r.sitios_donde_gana_rf}. ${r.nota}`),
+    el(
+      "p",
+      { class: "ayuda" },
+      hayVan
+        ? "Evaluación dejando un sitio fuera (LOSO) frente a contornos humanos. Minka IA (RF 19 SWIR, CPU, $0 tokens) supera al umbral y al modelo fundacional DINOv2 ViT-S/14 (RGB, 22 M parámetros)."
+        : "Coincidencia: cuánto se superpone el contorno calculado con el que dibujaron personas (1 = idéntico). Cada sitio se mide con un modelo que no lo vio al entrenar.",
+    ),
+    el("p", { class: "ayuda nota" }, `${r.n_sitios} sitios con referencia; Minka IA gana en ${r.sitios_donde_gana_rf}/${r.n_sitios}${wp}. ${r.nota}`),
   );
 }
 
@@ -1663,6 +1710,8 @@ function conmutador(k, texto, clase) {
 }
 
 function tarjetaEval(ev) {
+  const hayVan = ev.iou_vanguardia != null;
+  const mejorIou = Math.max(ev.iou_rf, ev.iou_umbral, hayVan ? ev.iou_vanguardia : -1);
   return el(
     "div",
     { class: "d-eval" },
@@ -1674,9 +1723,12 @@ function tarjetaEval(ev) {
       el(
         "tbody",
         {},
-        el("tr", {}, el("td", {}, "Dibujado por personas"), el("td", {}, `${fmt(ev.area_ref_ha, 1)} ha`), el("td", {}, "—")),
-        el("tr", {}, el("td", {}, "Con IA (RF)"), el("td", {}, `${fmt(ev.area_rf_ha, 1)} ha`), el("td", { class: ev.iou_rf >= ev.iou_umbral ? "mejor" : "" }, fmt(ev.iou_rf, 2))),
-        el("tr", {}, el("td", {}, "Sin IA (umbral)"), el("td", {}, `${fmt(ev.area_umbral_ha, 1)} ha`), el("td", { class: ev.iou_umbral > ev.iou_rf ? "mejor" : "" }, fmt(ev.iou_umbral, 2))),
+        el("tr", {}, el("td", {}, "Humano (referencia)"), el("td", {}, `${fmt(ev.area_ref_ha, 1)} ha`), el("td", {}, "1,00")),
+        el("tr", {}, el("td", {}, "Minka IA (RF SWIR)"), el("td", {}, `${fmt(ev.area_rf_ha, 1)} ha`), el("td", { class: ev.iou_rf === mejorIou ? "mejor" : "" }, fmt(ev.iou_rf, 2))),
+        hayVan
+          ? el("tr", {}, el("td", {}, "IA vanguardia (DINOv2)"), el("td", {}, `${fmt(ev.area_vanguardia_ha, 1)} ha`), el("td", { class: ev.iou_vanguardia === mejorIou ? "mejor" : "" }, fmt(ev.iou_vanguardia, 2)))
+          : null,
+        el("tr", {}, el("td", {}, "Sin IA (umbral)"), el("td", {}, `${fmt(ev.area_umbral_ha, 1)} ha`), el("td", { class: ev.iou_umbral === mejorIou ? "mejor" : "" }, fmt(ev.iou_umbral, 2))),
       ),
     ),
     el(
@@ -1691,7 +1743,7 @@ function tarjetaEval(ev) {
           else actualizarMapa();
         },
       }),
-      "Ver los tres contornos en el mapa",
+      hayVan ? "Ver los cuatro contornos en el mapa" : "Ver los tres contornos en el mapa",
     ),
   );
 }
@@ -1813,7 +1865,7 @@ function actualizarMapa() {
   ver("c-estimado", !id || (estado.capas.ia && !estado.comparar));
 
   const comparar = Boolean(id && estado.comparar);
-  for (const [k, nombre] of [["umbral", "umbral"], ["rf-relleno", "rf"], ["rf", "rf"], ["ref", "referencia"]]) {
+  for (const [k, nombre] of [["umbral", "umbral"], ["vanguardia", "vanguardia"], ["rf-relleno", "rf"], ["rf", "rf"], ["ref", "referencia"]]) {
     mapa.setFilter(`c-${k}`, ["all", capa(nombre), delSitio(id || "")]);
     ver(`c-${k}`, comparar);
   }
@@ -1828,7 +1880,7 @@ function actualizarMapa() {
   mapa.setFilter("sitio-activo", ["==", ["get", "id"], id || ""]);
   const sello = $("#sello-anio");
   sello.classList.toggle("oculto", !id || !estado.anio);
-  const texto = comparar ? "personas (naranja) · IA (morado) · sin IA (punteado)" : "contorno estimado por IA";
+  const texto = comparar ? "humano (naranja) · Minka IA (morado) · DINOv2 (turquesa) · sin IA (punteado)" : "contorno estimado por IA";
   if (id && estado.anio) sello.replaceChildren(el("b", {}, estado.anio), el("span", {}, conImagen ? `Sentinel-2 · ${texto}` : texto));
   if (DIBUJO.activo) ocultarIA();
 }
@@ -1884,6 +1936,7 @@ function crearMapa(referencia, contornos) {
       mapa.addSource("contornos", { type: "geojson", data: contornos, attribution: "Sentinel-2 © Copernicus (ESA), modificado" });
       mapa.addLayer({ id: "c-estimado", type: "line", source: "contornos", filter: capa("estimado"), paint: { "line-color": "#c9a6ff", "line-width": 2.4, "line-dasharray": [2, 1.2] } });
       mapa.addLayer({ id: "c-umbral", type: "line", source: "contornos", filter: capa("umbral"), layout: { visibility: "none" }, paint: { "line-color": "#f2f2f2", "line-width": 2, "line-dasharray": [1, 1.2] } });
+      mapa.addLayer({ id: "c-vanguardia", type: "line", source: "contornos", filter: capa("vanguardia"), layout: { visibility: "none" }, paint: { "line-color": "#0ea5a4", "line-width": 2.2, "line-dasharray": [4, 2] } });
       mapa.addLayer({ id: "c-rf-relleno", type: "fill", source: "contornos", filter: capa("rf"), layout: { visibility: "none" }, paint: { "fill-color": "#9b59ff", "fill-opacity": 0.25 } });
       mapa.addLayer({ id: "c-rf", type: "line", source: "contornos", filter: capa("rf"), layout: { visibility: "none" }, paint: { "line-color": "#9b59ff", "line-width": 2.4 } });
       mapa.addLayer({ id: "c-ref", type: "line", source: "contornos", filter: capa("referencia"), layout: { visibility: "none" }, paint: { "line-color": "#ff8c00", "line-width": 2.6 } });

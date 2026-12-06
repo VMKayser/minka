@@ -261,3 +261,51 @@ def test_ajuste_regional_bolivia_cambia_por_clima_y_suelo():
     # Sopachuy empareja incluso escrito "sopachui"
     assert sop["contexto_regional"]["municipio"] == "Sopachuy"
     assert any(f["url"].startswith("https://") for f in potosi["fuentes_detalladas"])
+
+
+def test_filas_repetidas_del_mismo_material_se_suman():
+    # Antes la última fila pisaba a la anterior: mostraba 300 kg de verduras y contaba 800 aceptados.
+    partida = [
+        Disponible(M["verduras"], 500, entrante=True),
+        Disponible(M["verduras"], 300, entrante=True),
+        Disponible(M["cascarilla_arroz"], 2000),
+        Disponible(M["residuo_tomate"], 800),
+    ]
+    junta = [
+        Disponible(M["verduras"], 800, entrante=True),
+        Disponible(M["cascarilla_arroz"], 2000),
+        Disponible(M["residuo_tomate"], 800),
+    ]
+    a, b = optimizar(partida, 7000), optimizar(junta, 7000)
+    assert a.kg["verduras"] == pytest.approx(a.aceptado_kg, abs=0.1)
+    assert a.aceptado_kg == pytest.approx(b.aceptado_kg, abs=0.1)
+    assert a.total_kg == pytest.approx(sum(a.kg.values()), abs=0.5)
+
+
+def test_sin_entrante_no_dice_que_se_acepto_todo():
+    r = optimizar([Disponible(M["verduras"], 500), Disponible(M["hojas_secas"], 500)], 1000)
+    assert r.aceptado_kg == 0
+    assert not any(t.startswith("Se aceptó todo") for t in r.limitantes)
+    assert "entrante" in r.limitantes[0]
+    assert all(str(v) != "-0.0" for v in r.kg.values())
+
+
+def test_los_textos_usan_formato_boliviano():
+    # "1,000 kg" se lee como un kilo en Bolivia: miles con punto y decimales con coma.
+    from minka.mezcla import _pasos_y_control, fmt_es, resumen_mezcla
+
+    assert fmt_es(1234.5) == "1.234"
+    assert fmt_es(1234.56, 1) == "1.234,6"
+    res = resumen_mezcla({"verduras": 4000, "hojas_secas": 1000})
+    assert res["alertas"][0].startswith("Exceso de humedad (77,2 % > 60 %)")
+    pasos, _ = _pasos_y_control("verduras", res, "")
+    assert "Verduras de mercado: 4.000 kg (80,0 %)" in pasos[2]
+
+
+def test_sin_receta_posible_no_hay_paso_a_paso():
+    # Antes describía el inventario crudo (fuera de rango) como "fórmula optimizada".
+    sin_solucion = [Disponible(M["verduras"], 5000, entrante=True), Disponible(M["hojas_secas"], 1000)]
+    r = recomendar_para_uso("general", sin_solucion, 7000)
+    assert r["receta_principal"] is None
+    assert r["paso_a_paso"] == [] and r["plan_control"] == []
+    assert r["diagnostico"]

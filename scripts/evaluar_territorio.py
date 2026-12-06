@@ -17,6 +17,7 @@ Salidas (data/resultados/territorio/):
 Uso: backend/.venv/bin/python scripts/evaluar_territorio.py
 """
 
+import argparse
 import json
 import sys
 from dataclasses import replace
@@ -28,7 +29,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "backend"))
 
 from minka.territorio.imagenes import esquinas_lonlat, estiramiento, jpeg, rgb_uint8  # noqa: E402
-from minka.territorio.indices import caracteristicas, con_contexto  # noqa: E402
+from minka.territorio.indices import caracteristicas, caracteristicas_swir  # noqa: E402
 from minka.territorio.segmentacion import (  # noqa: E402
     Chip,
     area_ha,
@@ -51,6 +52,7 @@ REFS = [
 SALIDA = RAIZ / "data" / "resultados" / "territorio"
 AREA_MINIMA_HA = 0.5
 ANIO_POR_DEFECTO = 2024
+RADIO_MAX_SWIR_PX = 100  # 1 km alrededor de la coordenada para evitar explosiones >40 ha
 
 
 def geodesica_ha(geom: dict) -> float:
@@ -83,6 +85,7 @@ def chip_de(sitio, anio: int, d: dict | None = None) -> Chip | None:
         epsg=d["epsg"],
         transform=d["transform"],
         anio=anio,
+        extra={"bandas": d["bandas"]},
     )
 
 
@@ -129,6 +132,10 @@ def referencias(sitios):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--sin-vanguardia", action="store_true", help="omite la comparación con DINOv2")
+    args = parser.parse_args()
+
     sitios = cargar_sitios()
     refs, descartadas = referencias(sitios)
     chips = []
@@ -139,9 +146,14 @@ def main():
             continue
         c.referencia = rasterizar(geom, c.epsg, c.transform, c.X.shape[1:])
         if area_ha(c.referencia) < 0.95 * ha:
-            descartadas.append({"ref": sitio.municipio, "motivo": "el contorno sale del recorte de 3,2 km"})
+            descartadas.append(
+                {
+                    "ref": sitio.municipio,
+                    "motivo": "el contorno sale del recorte de 3,2 km",
+                }
+            )
             continue
-        c.extra = {"fuente": fuente, "geometria": geom}
+        c.extra.update({"fuente": fuente, "geometria": geom})
         chips.append(c)
 
     print(f"Sitios con referencia utilizable: {len(chips)}")
@@ -151,44 +163,87 @@ def main():
         sys.exit("Hacen falta al menos 2 sitios con referencia para evaluar.")
 
     SALIDA.mkdir(parents=True, exist_ok=True)
-    ev = evaluar(chips)
-    # Variante con contexto del vecindario. Regla fijada ANTES de ver resultados: reemplaza al RF actual
-    # solo si mejora la IoU mediana y gana en más de la mitad de los sitios, con la misma validación
-    # (dejando un sitio fuera). Se reportan los dos.
-    chips_ctx = [replace(c, X=con_contexto(c.X)) for c in chips]
-    ev_ctx = evaluar(chips_ctx)
-    iou_base = [f["iou_rf"] for f in ev["por_sitio"]]
-    iou_ctx = [f["iou_rf"] for f in ev_ctx["por_sitio"]]
-    gana = sum(b > a for a, b in zip(iou_base, iou_ctx, strict=True))
-    usar_contexto = float(np.median(iou_ctx)) > float(np.median(iou_base)) and gana > len(chips) / 2
+    ev_base = evaluar(chips)
+    # Variante mejorada: 19 características físicas (13 base + SWIR NBR/B11-B12 + vecindario 7×7)
+    # con recorte a 1 km del centro. Regla fijada antes de elegir: reemplaza al RF base solo si mejora
+    # la IoU mediana y gana en más de la mitad de los sitios en la misma validación LOSO.
+    chips_swir = [replace(c, X=caracteristicas_swir(c.extra["bandas"])) for c in chips]
+    ev_swir = evaluar(chips_swir, radio_max_px=RADIO_MAX_SWIR_PX)
+    iou_base = [f["iou_rf"] for f in ev_base["por_sitio"]]
+    iou_swir = [f["iou_rf"] for f in ev_swir["por_sitio"]]
+    gana = sum(b > a for a, b in zip(iou_base, iou_swir, strict=True))
+    usar_swir = float(np.median(iou_swir)) > float(np.median(iou_base)) and gana > len(chips) / 2
+
+    ev, chips_activos = (ev_swir, chips_swir) if usar_swir else (ev_base, chips)
+    radio_activo = RADIO_MAX_SWIR_PX if usar_swir else None
+
     comparacion = {
-        "regla": "RF + contexto reemplaza al RF solo si mejora la IoU mediana y gana en más de la mitad"
-        " de los sitios (fijada antes de evaluar; misma validación dejando un sitio fuera)",
-        "rf": {
-            "iou_mediana": float(np.median(iou_base)),
-            "error_area_mediano_pct": ev["resumen"]["error_area_mediano_pct_rf"],
+        "regla": "RF SWIR + vecindario 7×7 reemplaza al RF base solo si mejora la IoU mediana y gana en"
+        " más de la mitad de los sitios (misma validación dejando un sitio fuera).",
+        "umbral_sin_ia": {
+            "iou_mediana": ev["resumen"]["iou_mediana_umbral"],
+            "error_area_mediano_pct": ev["resumen"]["error_area_mediano_pct_umbral"],
         },
-        "rf_contexto": {
-            "iou_mediana": float(np.median(iou_ctx)),
-            "error_area_mediano_pct": ev_ctx["resumen"]["error_area_mediano_pct_rf"],
+        "rf_base": {
+            "iou_mediana": float(np.median(iou_base)),
+            "iou_media": float(np.mean(iou_base)),
+            "error_area_mediano_pct": ev_base["resumen"]["error_area_mediano_pct_rf"],
+        },
+        "rf_swir": {
+            "iou_mediana": float(np.median(iou_swir)),
+            "iou_media": float(np.mean(iou_swir)),
+            "error_area_mediano_pct": ev_swir["resumen"]["error_area_mediano_pct_rf"],
             "sitios_donde_gana_al_rf": gana,
         },
         "n_sitios": len(chips),
-        "modelo_usado": "rf_contexto" if usar_contexto else "rf",
+        "modelo_usado": "rf_swir" if usar_swir else "rf_base",
     }
-    rf, ctx = comparacion["rf"]["iou_mediana"], comparacion["rf_contexto"]["iou_mediana"]
-    print(f"IoU mediana: RF {rf:.3f} · RF + contexto {ctx:.3f} (gana en {gana} de {len(chips)})", end=" ")
-    print(f"→ se usa {comparacion['modelo_usado']}")
-    if usar_contexto:
-        ev, chips = ev_ctx, chips_ctx
+    print(
+        f"IoU mediana: RF base {comparacion['rf_base']['iou_mediana']:.3f}"
+        f" · RF SWIR {comparacion['rf_swir']['iou_mediana']:.3f} (gana en {gana} de {len(chips)})"
+        f" → se usa {comparacion['modelo_usado']}"
+    )
+
+    # Referencia de IA de vanguardia (DINOv2 ViT-S/14 de Meta AI en RGB, mismo protocolo LOSO)
+    van = None
+    if not args.sin_vanguardia:
+        from minka.territorio.vanguardia import evaluar_dinov2
+
+        print("Evaluando IA de vanguardia (DINOv2 ViT-S/14 en RGB, mismo LOSO)...")
+        van = evaluar_dinov2(chips, [c.extra["bandas"] for c in chips], radio_max_px=RADIO_MAX_SWIR_PX)
+        gana_minka = sum(
+            a["iou_rf"] > b["iou_vanguardia"] for a, b in zip(ev["por_sitio"], van["por_sitio"], strict=True)
+        )
+        comparacion["vanguardia_dinov2"] = {
+            "modelo": van["modelo"],
+            "modelo_id": van["modelo_id"],
+            "licencia": van["licencia"],
+            "iou_mediana": van["iou_mediana"],
+            "iou_media": van["iou_media"],
+            "error_area_mediano_pct": van["error_area_mediano_pct"],
+            "sitios_donde_gana_minka": gana_minka,
+        }
+        ev["resumen"]["modelo_vanguardia"] = van["modelo"]
+        ev["resumen"]["iou_mediana_vanguardia"] = van["iou_mediana"]
+        ev["resumen"]["error_area_mediano_pct_vanguardia"] = van["error_area_mediano_pct"]
+        print(
+            f"IA vanguardia ({van['modelo']}): IoU mediana {van['iou_mediana']:.3f} · "
+            f"error área {van['error_area_mediano_pct']:.0f} % · Minka gana en {gana_minka}/{len(chips)}"
+        )
+
     ev["comparacion_modelos"] = comparacion
     contornos = []
-    for fila, c in zip(ev["por_sitio"], chips, strict=True):
+    van_por_id = {f["sitio_id"]: f for f in van["por_sitio"]} if van else {}
+    for fila, c in zip(ev["por_sitio"], chips_activos, strict=True):
         m_u, m_r = fila.pop("_mascaras")
         contornos += [
             {
                 "type": "Feature",
-                "properties": {"sitio_id": c.sitio_id, "capa": "referencia", "fuente": c.extra["fuente"]},
+                "properties": {
+                    "sitio_id": c.sitio_id,
+                    "capa": "referencia",
+                    "fuente": c.extra["fuente"],
+                },
                 "geometry": c.extra["geometria"],
             },
             {
@@ -202,18 +257,35 @@ def main():
                 "geometry": redondear(poligonos(m_r, c.epsg, c.transform)),
             },
         ]
+        if c.sitio_id in van_por_id:
+            vf = van_por_id[c.sitio_id]
+            fila["area_vanguardia_ha"] = vf["area_vanguardia_ha"]
+            fila["iou_vanguardia"] = vf["iou_vanguardia"]
+            fila["error_area_pct_vanguardia"] = vf["error_area_pct_vanguardia"]
+            contornos.append(
+                {
+                    "type": "Feature",
+                    "properties": {
+                        "sitio_id": c.sitio_id,
+                        "capa": "vanguardia",
+                        "modelo": van["modelo"],
+                    },
+                    "geometry": redondear(poligonos(vf["_mascara"], c.epsg, c.transform)),
+                }
+            )
     ev["descartadas"] = descartadas
     (SALIDA / "evaluacion.json").write_text(json.dumps(ev, ensure_ascii=False, indent=1), encoding="utf-8")
     r = ev["resumen"]
-    print(f"IoU mediana: umbral {r['iou_mediana_umbral']:.3f} · RF {r['iou_mediana_rf']:.3f}")
+    print(f"IoU mediana: umbral {r['iou_mediana_umbral']:.3f} · Minka IA {r['iou_mediana_rf']:.3f}")
     print(
         f"Error de área mediano: umbral {r['error_area_mediano_pct_umbral']:.0f} %"
-        f" · RF {r['error_area_mediano_pct_rf']:.0f} %"
+        f" · Minka IA {r['error_area_mediano_pct_rf']:.0f} %"
     )
-    print(f"RF gana en {r['sitios_donde_gana_rf']} de {r['n_sitios']} sitios. {r['nota']}")
+    wp = f" (Wilcoxon p = {r['wilcoxon_p']:.4f})" if r.get("wilcoxon_p") is not None else ""
+    print(f"Minka IA gana en {r['sitios_donde_gana_rf']} de {r['n_sitios']} sitios{wp}. {r['nota']}")
 
     # Crecimiento: modelo elegido, entrenado con todas las referencias, aplicado a cada sitio y año.
-    modelo = entrenar_rf(chips)
+    modelo = entrenar_rf(chips_activos)
     crecimiento = {}
     for s in sitios:
         datos = {int(r.stem): cargar(r) for r in sorted((S2 / s.id).glob("*.npz"))}
@@ -223,9 +295,9 @@ def main():
         serie, escenas = {}, {}
         for anio, d in datos.items():
             c = chip_de(s, anio, d)
-            if usar_contexto:
-                c = replace(c, X=con_contexto(c.X))
-            m = mascara_rf(modelo, c)
+            if usar_swir:
+                c = replace(c, X=caracteristicas_swir(d["bandas"]))
+            m = mascara_rf(modelo, c, radio_max_px=radio_activo)
             serie[anio] = round(area_ha(m), 2)
             escenas[anio] = [e["fecha"] for e in d["escenas"]]
             destino = SALIDA / "imagenes" / s.id / f"{anio}.jpg"
@@ -261,7 +333,8 @@ def main():
         encoding="utf-8",
     )
     (SALIDA / "contornos.geojson").write_text(
-        json.dumps({"type": "FeatureCollection", "features": contornos}, ensure_ascii=False), encoding="utf-8"
+        json.dumps({"type": "FeatureCollection", "features": contornos}, ensure_ascii=False),
+        encoding="utf-8",
     )
     revisar = sum(1 for c in crecimiento.values() if c["revisar"])
     print(f"Estimaciones por revisar: {revisar} de {len(crecimiento)}")
