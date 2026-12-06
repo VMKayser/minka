@@ -87,7 +87,15 @@ async function analizarFoto(archivo) {
       textoEvalVision() || "",
     );
   } catch (e) {
-    caja.replaceChildren(el("p", { class: "aviso" }, `No se pudo analizar la foto: ${e.message}`));
+    caja.replaceChildren(
+      el(
+        "p",
+        { class: "aviso" },
+        e.status === 503
+          ? "Visión no está instalada en este servidor. Elige el tipo de residuo a mano."
+          : `No se pudo analizar la foto: ${e.message}`,
+      ),
+    );
   }
 }
 

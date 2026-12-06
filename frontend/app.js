@@ -46,7 +46,9 @@ async function api(ruta, opciones) {
     } catch {
       txt = "";
     }
-    throw new Error(r.status >= 500 || !txt ? `El servidor no pudo responder (${r.status}). Intenta de nuevo.` : txt);
+    const err = new Error((r.status >= 500 && r.status !== 503) || !txt ? `El servidor no pudo responder (${r.status}). Intenta de nuevo.` : txt);
+    err.status = r.status;
+    throw err;
   }
   return r.json();
 }
@@ -3424,8 +3426,18 @@ async function actualizarEscenarioImpacto() {
   }
 }
 
+const ESTADO_LOTE = {
+  verificado_comparable: "Verificado, con línea base",
+  verificado_sin_base: "Verificado, sin línea base",
+  recibido_sin_verificar: "Recibido, sin verificar",
+  solo_estimado: "Solo estimado",
+  solo_base: "Solo línea base",
+  sin_datos: "Sin datos",
+};
+
 function pintarTablaImpacto() {
   const filas = Object.values(ESTADO.impacto.lotes);
+  const kg = (v) => (v != null ? `${fmt(v)} kg` : "—");
   $("#imp-resumen-kpis").textContent = `${filas.length} lotes registrados`;
   $("#imp-tabla-body").replaceChildren(
     ...filas.map((r) =>
@@ -3434,12 +3446,12 @@ function pintarTablaImpacto() {
         {},
         el("td", {}, el("b", {}, r.lote_id)),
         el("td", {}, r.destino || "—"),
-        el("td", {}, r.estimado_kg != null ? `${fmt(r.estimado_kg)} kg` : "null"),
-        el("td", {}, r.recibido_kg != null ? `${fmt(r.recibido_kg)} kg` : "null"),
-        el("td", {}, r.verificado_kg != null ? `${fmt(r.verificado_kg)} kg` : "null"),
-        el("td", {}, r.base_kg != null ? `${fmt(r.base_kg)} kg` : "null"),
-        el("td", {}, r.adicional_kg != null ? el("b", {}, `${r.adicional_kg >= 0 ? "+" : ""}${fmt(r.adicional_kg)} kg`) : "null"),
-        el("td", {}, r.estado),
+        el("td", {}, kg(r.estimado_kg)),
+        el("td", {}, kg(r.recibido_kg)),
+        el("td", {}, kg(r.verificado_kg)),
+        el("td", {}, kg(r.base_kg)),
+        el("td", {}, r.adicional_kg != null ? el("b", {}, `${r.adicional_kg >= 0 ? "+" : ""}${fmt(r.adicional_kg)} kg`) : "—"),
+        el("td", {}, ESTADO_LOTE[r.estado] || r.estado),
         el("td", {}, el("button", {
           type: "button",
           class: "quitar",
