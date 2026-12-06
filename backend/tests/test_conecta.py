@@ -96,7 +96,48 @@ def test_plantas_reales_tienen_fuente():
     assert plantas
     for p in plantas:
         assert p.fuentes and all(f["url"].startswith("https://") for f in p.fuentes)
-        assert p.capacidad_libre_kg > 0 and not p.stock
+        assert not p.stock
+        # Sin capacidad publicada, la planta no recibe nada hasta reportarla: no se inventa.
+        assert (p.capacidad_libre_kg > 0) == (p.capacidad_kg_dia is not None)
+        assert p.recibe_materiales is None or set(p.recibe_materiales) <= set(MATERIALES)
+
+
+def test_planta_sin_capacidad_publicada_no_recibe_hasta_reportar():
+    p = Planta("u", "u", -17.776, -63.196, 0.0, {"cascarilla_arroz": 2000, "residuo_tomate": 800})
+    o = evaluar_planta(p, Lote("verduras", 500, *LOS_POZOS))
+    assert o.acepta_kg == 0 and "no está publicada" in o.explicacion
+    p.capacidad_libre_kg = 3000  # la planta reporta su capacidad
+    assert evaluar_planta(p, Lote("verduras", 500, *LOS_POZOS)).acepta_kg == pytest.approx(500, abs=1)
+
+
+def lombricultura(capacidad=0.0):
+    return Planta(
+        "lombri",
+        "Lombricultura",
+        -17.79635,
+        -63.20437,
+        capacidad,
+        recibe="restos de frutas y verduras del mercado",
+        mezcla=False,
+        recibe_materiales=["verduras", "fruta"],
+        solo_origenes=["relation/1"],
+    )
+
+
+def test_lombricultura_recibe_sin_mezcla_hasta_su_capacidad():
+    lote = Lote("verduras", 800, -17.79635, -63.20437, origen_id="relation/1")
+    assert evaluar_planta(lombricultura(), lote).acepta_kg == 0
+    o = evaluar_planta(lombricultura(500), lote)
+    assert o.acepta_kg == 500 and not o.acepta_todo and o.cn is None
+    assert o.mezcla_kg == {"verduras": 500} and "lombricultura" in o.explicacion
+
+
+def test_lombricultura_solo_recibe_lo_que_dice_su_fuente():
+    p = lombricultura(5000)
+    otro_mercado = evaluar_planta(p, Lote("verduras", 100, *LOS_POZOS, origen_id="way/9"))
+    assert otro_mercado.acepta_kg == 0 and "origen" in otro_mercado.explicacion
+    aserrin = evaluar_planta(p, Lote("aserrin", 100, *LOS_POZOS, origen_id="relation/1"))
+    assert aserrin.acepta_kg == 0 and "No recibe este residuo" in aserrin.explicacion
 
 
 def test_la_recepcion_no_supera_lo_enviado(tmp_path, monkeypatch):

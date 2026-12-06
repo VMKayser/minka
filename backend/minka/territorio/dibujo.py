@@ -112,6 +112,8 @@ def prioridades() -> dict:
         eq = equipo.get(s.id)
         tiene_osm = s.id in con_osm
         tiene_equipo = eq is not None
+        # Un contorno de menos de 0,5 ha no entra en la evaluación (a 10 m por píxel no se mide bien).
+        equipo_evaluable = tiene_equipo and (eq.get("area_ha") or 0) >= AREA_MIN_EVAL_HA
         filas.append(
             {
                 "sitio_id": s.id,
@@ -121,10 +123,13 @@ def prioridades() -> dict:
                 "tiene_osm": tiene_osm,
                 "tiene_equipo": tiene_equipo,
                 "listo": tiene_osm or tiene_equipo,
+                "evaluable": tiene_osm or equipo_evaluable,
                 "area_equipo_ha": eq.get("area_ha") if eq else None,
             }
         )
-    listos_todos = len(con_osm | set(equipo))
+    # Solo cuentan los contornos que entran en la evaluación, para coincidir con evaluacion.json.
+    evaluables = {i for i, p in equipo.items() if (p.get("area_ha") or 0) >= AREA_MIN_EVAL_HA}
+    listos_todos = len(con_osm | evaluables)
     return {
         "meta_wilcoxon": META_WILCOXON,
         "meta_objetivo": META_OBJETIVO,
