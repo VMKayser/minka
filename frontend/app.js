@@ -1950,18 +1950,43 @@ async function iniciarLab() {
     dibujarLab();
   });
 
-  // Rotación, zoom y clic de inspección sobre canvas 3D
+  // Rotación, zoom (rueda y pellizco táctil) y clic de inspección sobre canvas 3D
   const c3d = $("#lab-3d-canvas");
   let ptrDownPos = null;
+  let resizeRaf = 0;
+  if (typeof ResizeObserver !== "undefined" && c3d) {
+    new ResizeObserver(() => {
+      if (!$("#vista-lab")?.classList.contains("activa")) return;
+      cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(() => dibujarLab());
+    }).observe(c3d);
+  }
+  const distPts = (m) => {
+    const pts = [...m.values()];
+    return pts.length >= 2 ? Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) : 0;
+  };
   c3d.addEventListener("pointerdown", (e) => {
     c3d.setPointerCapture(e.pointerId);
     ptrDownPos = { x: e.clientX, y: e.clientY };
     ESTADO.lab.cam.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ESTADO.lab.cam.pointers.size === 2) {
+      ESTADO.lab.cam.pinch = distPts(ESTADO.lab.cam.pointers);
+    }
   });
   c3d.addEventListener("pointermove", (e) => {
     if (!ESTADO.lab.cam.pointers.has(e.pointerId)) return;
     const prev = ESTADO.lab.cam.pointers.get(e.pointerId);
     ESTADO.lab.cam.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ESTADO.lab.cam.pointers.size === 2) {
+      const d = distPts(ESTADO.lab.cam.pointers);
+      if (ESTADO.lab.cam.pinch > 10 && d > 10) {
+        ESTADO.lab.cam.zoom = Math.max(0.55, Math.min(2.3, ESTADO.lab.cam.zoom * (d / ESTADO.lab.cam.pinch)));
+        dibujarLab();
+      }
+      ESTADO.lab.cam.pinch = d;
+      ptrDownPos = null;
+      return;
+    }
     if (ESTADO.lab.cam.pointers.size === 1) {
       ESTADO.lab.cam.yaw += (e.clientX - prev.x) * 0.0085;
       ESTADO.lab.cam.pitch = Math.max(0.14, Math.min(1.36, ESTADO.lab.cam.pitch + (e.clientY - prev.y) * 0.0075));
@@ -1969,9 +1994,10 @@ async function iniciarLab() {
     }
   });
   const finPtr = (e) => {
-    const wasTap = ptrDownPos && Math.hypot(e.clientX - ptrDownPos.x, e.clientY - ptrDownPos.y) < 5;
+    const wasTap = ptrDownPos && ESTADO.lab.cam.pointers.size <= 1 && Math.hypot(e.clientX - ptrDownPos.x, e.clientY - ptrDownPos.y) < 5;
     ptrDownPos = null;
     ESTADO.lab.cam.pointers.delete(e.pointerId);
+    if (ESTADO.lab.cam.pointers.size < 2) ESTADO.lab.cam.pinch = null;
     if (wasTap && window.MinkaLabVisual?.hitTest) {
       const rect = c3d.getBoundingClientRect();
       const hit = window.MinkaLabVisual.hitTest(e.clientX - rect.left, e.clientY - rect.top);
@@ -1989,6 +2015,7 @@ async function iniciarLab() {
   c3d.addEventListener("pointerup", finPtr);
   c3d.addEventListener("pointercancel", (e) => {
     ptrDownPos = null;
+    ESTADO.lab.cam.pinch = null;
     ESTADO.lab.cam.pointers.delete(e.pointerId);
   });
   c3d.addEventListener("wheel", (e) => {
