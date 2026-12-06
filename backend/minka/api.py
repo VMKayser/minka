@@ -50,6 +50,15 @@ app.include_router(router_vision)
 app.include_router(router_dibujo)
 
 
+@app.middleware("http")
+async def web_siempre_actual(request, call_next):
+    """La página y /static se revalidan en cada visita; si no, el navegador muestra una versión vieja."""
+    respuesta = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/static/"):
+        respuesta.headers["Cache-Control"] = "no-cache"
+    return respuesta
+
+
 class DisponibleIn(BaseModel):
     clave: str
     kg: float = Field(ge=0)
