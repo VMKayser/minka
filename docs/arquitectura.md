@@ -123,7 +123,7 @@ minka/
 │   ├── README.md                     # Licencias y trazabilidad de archivos en data/
 │   ├── inventario/botaderos_301.csv  # Inventario MMAyA/Helvetas 2025
 │   ├── referencia/                   # Polígonos humanos (OSM y opcional equipo)
-│   ├── conecta/                      # Mercados OSM (55) y plantas reales con fuente (2)
+│   ├── conecta/                      # Mercados OSM (55) y plantas reales con fuente (4)
 │   ├── resultados/territorio/        # Derivados reproducibles (JSON, GeoJSON, JPG)
 │   └── raw/                          # [IGNORADO POR GIT] Sentinel-2 .npz, rasters
 ├── scripts/
@@ -175,7 +175,7 @@ Swagger interactivo local: `http://localhost:8000/docs`.
 | `PUT /api/territorio/equipo/{sitio_id}` | Activo | `anio_imagen` (2018…2026, años pares), `fondo` (`Esri World Imagery` o `Sentinel-2`), `coordenadas[[lon, lat]]` (3 a 500), `fecha_fondo?` | Guarda o reemplaza el contorno del sitio en `data/referencia/poligonos_equipo.geojson`. `422` si se cruza consigo mismo, mide menos de 0,1 ha o más de 200 ha, o está a más de 3 km del sitio. |
 | `DELETE /api/territorio/equipo/{sitio_id}` | Activo | — | Borra el contorno del equipo de ese sitio. `404` si no hay. |
 | `GET /imagenes/{sitio_id}/{anio}.jpg` | Activo | — | Imagen Sentinel-2 color natural (`320 × 320` px) con estiramiento `1–99 %` común por sitio. |
-| `GET /api/conecta/plantas` | Activo | — | `nota` + plantas reales (`id`, `nombre`, `lat`, `lon`, `capacidad_libre_kg`, `stock`, `operador`, `metodo`, `capacidad_nota`, `fuentes`). `PUT /api/conecta/plantas/{id}/reporte` guarda lo que la planta reporta hoy. |
+| `GET /api/conecta/plantas` | Activo | — | `nota` + plantas reales (`id`, `nombre`, `lat`, `lon`, `capacidad_libre_kg`, `stock`, `operador`, `metodo`, `capacidad_kg_dia` (null si no está publicada), `capacidad_nota`, `fuentes`, `mezcla` (false si no hace compost), `recibe_materiales`, `solo_origenes`). `PUT /api/conecta/plantas/{id}/reporte` guarda lo que la planta reporta hoy. |
 | `GET /api/conecta/mercados` | Activo | — | GeoJSON `FeatureCollection` de los 55 mercados de Santa Cruz de la Sierra (OpenStreetMap, ODbL). |
 | `POST /api/conecta/asignar` | Activo | `material`, `kg (0..100000]`, `lat`, `lon`, `origen?`, `origen_id?` (id OSM del mercado) | Evalúa cada planta con `mezcla.optimizar` y reparte por distancia por carretera (`data/conecta/rutas_osrm.json`; cada opción trae `distancia_fuente` `ruta` o `estimada`, `minutos` y `ruta` `[[lon, lat], …]`): `opciones[]`, `plan[]`, `aceptado_kg`, `sobrante_kg`, `km_totales`, `un_solo_viaje`, `linea_base`, `mejora_kg`. Error `422` si material desconocido. |
 | `GET /api/conecta/entregas` | Activo | — | Lista de entregas registradas (se guardan con los reportes de las plantas en `data/conecta/registro_local.json`, ignorado por git) (`id`, `origen`, `material`, `kg`, `planta_id`, `planta`, `distancia_km`, `estado`, `kg_recibidos`, `creada`). |

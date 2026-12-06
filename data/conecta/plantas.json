@@ -1,5 +1,5 @@
 {
- "nota": "Solo plantas de compostaje reales de Santa Cruz de la Sierra con fuente publicada. La capacidad sale de las fuentes citadas; el material disponible para mezclar lo reporta cada planta en Minka y no se inventa.",
+ "nota": "Solo plantas de compostaje y lombricultura reales de Santa Cruz de la Sierra con fuente publicada. La capacidad sale de las fuentes citadas; si no está publicada, la reporta la planta en Minka. El material disponible para mezclar lo reporta cada planta y no se inventa.",
  "plantas": [
   {
    "id": "jardin-botanico",
@@ -14,8 +14,18 @@
    "operando_kg_dia": 4000,
    "capacidad_nota": "Capacidad de hasta 7 t/día; empezó trabajando con 4 t/día. Capacidad libre = 7 − 4 = 3 t/día.",
    "fuentes": [
-    {"dato": "Capacidad de hasta 7 t/día; inicialmente 4 t/día; residuos de mercados con apoyo logístico de EMACRUZ", "medio": "El Mundo", "fecha": "2026-04-19", "url": "https://elmundo.com.bo/planta-municipal-de-compostaje-procesara-7-toneladas-de-residuos/"},
-    {"dato": "Primera planta municipal con aireación forzada; residuos de los mercados Antiguo y Nuevo Abasto desde abril de 2026; compost para áreas verdes", "medio": "Swisscontact", "fecha": "2026-05-14", "url": "https://www.swisscontact.org/es/noticias/un-nuevo-rumbo-para-los-residuos-organicos-santa-cruz-inaugura-su-planta-de-compostaje"}
+    {
+     "dato": "Capacidad de hasta 7 t/día; inicialmente 4 t/día; residuos de mercados con apoyo logístico de EMACRUZ",
+     "medio": "El Mundo",
+     "fecha": "2026-04-19",
+     "url": "https://elmundo.com.bo/planta-municipal-de-compostaje-procesara-7-toneladas-de-residuos/"
+    },
+    {
+     "dato": "Primera planta municipal con aireación forzada; residuos de los mercados Antiguo y Nuevo Abasto desde abril de 2026; compost para áreas verdes",
+     "medio": "Swisscontact",
+     "fecha": "2026-05-14",
+     "url": "https://www.swisscontact.org/es/noticias/un-nuevo-rumbo-para-los-residuos-organicos-santa-cruz-inaugura-su-planta-de-compostaje"
+    }
    ]
   },
   {
@@ -31,7 +41,63 @@
    "operando_kg_dia": null,
    "capacidad_nota": "Estimada a partir de la fuente: una compostera cargada con ~750 kg dio ~250 kg de compost (rendimiento 1/3); con las siete se proyectan 1.500 kg de compost al mes, es decir ~4.500 kg de residuo al mes ≈ 150 kg/día. No se publica cuánto está ocupado.",
    "fuentes": [
-    {"dato": "Siete composteras; primera cosecha de más de 250 kg de compost con una carga de ~750 kg; proyección de 1.500 kg de compost al mes; el mercado genera más de 20 t/día de residuos orgánicos", "medio": "Swisscontact", "fecha": "2026-04-28", "url": "https://www.swisscontact.org/es/noticias/nace-una-alternativa-sostenible-para-la-gestion-y-aprovechamiento-de-los-residuos-organicos"}
+    {
+     "dato": "Siete composteras; primera cosecha de más de 250 kg de compost con una carga de ~750 kg; proyección de 1.500 kg de compost al mes; el mercado genera más de 20 t/día de residuos orgánicos",
+     "medio": "Swisscontact",
+     "fecha": "2026-04-28",
+     "url": "https://www.swisscontact.org/es/noticias/nace-una-alternativa-sostenible-para-la-gestion-y-aprovechamiento-de-los-residuos-organicos"
+    }
+   ]
+  },
+  {
+   "id": "compostera-uagrm",
+   "nombre": "Compostera de la UAGRM",
+   "operador": "Carrera de Ingeniería Ambiental de la UAGRM, con Ciudades Circulares (Swisscontact) y la Fundación Amigarse",
+   "lat": -17.77575,
+   "lon": -63.1959,
+   "ubicacion_fuente": "Campus principal de la UAGRM en OpenStreetMap (relation/3366971). La fuente dice \"predios universitarios\" y no publica el lugar exacto.",
+   "metodo": "Compostera universitaria con cosechas mensuales y análisis de calidad en laboratorio",
+   "recibe": "No publicado",
+   "capacidad_kg_dia": null,
+   "operando_kg_dia": null,
+   "capacidad_nota": "Capacidad no publicada: no recibe nada hasta que la compostera reporte cuántos kg puede recibir hoy.",
+   "fuentes": [
+    {
+     "dato": "Compostera instalada en predios universitarios por Ingeniería Ambiental; primera cosecha en mayo de 2026; cosechas mensuales previstas; análisis de calidad del compost en laboratorio",
+     "medio": "El Deber",
+     "fecha": "2026-05-23",
+     "url": "https://eldeber.com.bo/santa-cruz/uagrm-impulsa-compostaje-reciclaje-junto-swisscontact-amigarse_1779561596"
+    }
+   ]
+  },
+  {
+   "id": "lombricultura-el-vallunito",
+   "nombre": "Lombricultura El Vallunito (contenedor del Antiguo Abasto)",
+   "operador": "Lombricultura El Vallunito, con EMACRUZ (Santa Cruz de la Sierra Recicla), Swisscontact y Ciudades Circulares",
+   "lat": -17.79635,
+   "lon": -63.20437,
+   "ubicacion_fuente": "Punto de entrega: el contenedor del Mercado Abasto (Antiguo Abasto) en OpenStreetMap (relation/5966029). No se publica dónde procesa El Vallunito el material.",
+   "metodo": "Lombricultura: abono, humus y biol",
+   "recibe": "restos de frutas y verduras del propio mercado Antiguo Abasto",
+   "capacidad_kg_dia": null,
+   "operando_kg_dia": null,
+   "capacidad_nota": "Capacidad no publicada: no recibe nada hasta que El Vallunito reporte cuántos kg puede recibir hoy.",
+   "mezcla": false,
+   "recibe_materiales": [
+    "verduras",
+    "fruta",
+    "residuo_tomate"
+   ],
+   "solo_origenes": [
+    "relation/5966029"
+   ],
+   "fuentes": [
+    {
+     "dato": "EMACRUZ entregó un contenedor para restos de frutas y verduras en el mercado Antiguo Abasto; Lombricultura El Vallunito los aprovecha para hacer abono, humus y biol",
+     "medio": "El Mundo",
+     "fecha": "2026-10-07",
+     "url": "https://elmundo.com.bo/el-mercado-abasto-colectara-restos-organicos-para-hacer-abono/"
+    }
    ]
   }
  ]

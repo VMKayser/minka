@@ -6,9 +6,10 @@ OpenStreetMap. Se calcula una vez y se guarda, para que la demo no dependa de in
 límite de uso del servidor público: una consulta por segundo.
 
 Salida: data/conecta/rutas_osrm.json
-Uso: python3 scripts/calcular_rutas_conecta.py
+Uso: python3 scripts/calcular_rutas_conecta.py [--solo-faltantes]
 """
 
+import argparse
 import json
 import math
 import statistics
@@ -50,20 +51,36 @@ def ruta(lon1, lat1, lon2, lat2):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--solo-faltantes", action="store_true", help="conserva las rutas ya calculadas y pide solo las nuevas"
+    )
+    args = parser.parse_args()
     mercados = json.loads(MERCADOS.read_text(encoding="utf-8"))["features"]
     plantas = json.loads(PLANTAS.read_text(encoding="utf-8"))["plantas"]
+    previas = {}
+    if args.solo_faltantes and SALIDA.exists():
+        previas = json.loads(SALIDA.read_text(encoding="utf-8")).get("rutas", {})
     rutas, factores, fallidas = {}, [], []
     for m in mercados:
         lon, lat = m["geometry"]["coordinates"]
         for p in plantas:
+            # Una planta que solo recibe de ciertos mercados no necesita ruta desde los demás.
+            if p.get("solo_origenes") is not None and m["properties"]["id"] not in p["solo_origenes"]:
+                continue
+            clave = f"{m['properties']['id']}|{p['id']}"
+            recta = linea_recta_km(lat, lon, p["lat"], p["lon"])
+            if clave in previas:
+                rutas[clave] = previas[clave]
+                if recta > 0.3:
+                    factores.append(previas[clave]["km"] / recta)
+                continue
             r = ruta(lon, lat, p["lon"], p["lat"])
             time.sleep(1.1)
-            clave = f"{m['properties']['id']}|{p['id']}"
             if r is None:
                 fallidas.append(clave)
                 continue
             km = r["distance"] / 1000
-            recta = linea_recta_km(lat, lon, p["lat"], p["lon"])
             if recta > 0.3:
                 factores.append(km / recta)
             rutas[clave] = {

@@ -8,6 +8,10 @@ menor distancia por kg.
 
 Línea base sin Minka: mandar todo el lote a la planta más cercana; lo que no acepta se bota.
 Como Minka empieza por esa misma planta, nunca acepta menos que la línea base.
+
+Si una planta no publicó su capacidad, no recibe nada hasta que la reporte. Si no hace compost
+(lombricultura), Minka no calcula su mezcla: la guía MMAyA no trae rangos para lombrices, así que
+recibe solo los materiales y orígenes que dice su fuente, hasta la capacidad que reporte.
 """
 
 from __future__ import annotations
@@ -20,8 +24,8 @@ from pathlib import Path
 from minka.mezcla import MATERIALES, Disponible, Rangos, fmt_es, optimizar
 
 # Solo si no hay ruta calculada: distancia por carretera ≈ FACTOR_RUTA veces la línea recta.
-# 1,34 es la mediana medida en las 110 rutas OSRM de mercados a plantas (data/conecta/rutas_osrm.json).
-FACTOR_RUTA = 1.34
+# 1,38 es la mediana medida en las 166 rutas OSRM de mercados a plantas (data/conecta/rutas_osrm.json).
+FACTOR_RUTA = 1.38
 MINIMO_KG = 0.5
 RANGOS_GUIA = Rangos()
 
@@ -46,6 +50,9 @@ class Planta:
     capacidad_nota: str = ""
     ubicacion_fuente: str = ""
     fuentes: list[dict] = field(default_factory=list)
+    mezcla: bool = True  # False: no hace compost (p. ej. lombricultura) y Minka no calcula su mezcla
+    recibe_materiales: list[str] | None = None  # None: cualquier residuo que Mezcla pueda aceptar
+    solo_origenes: list[str] | None = None  # ids OSM de los mercados de los que recibe; None: todos
 
 
 @dataclass
@@ -135,6 +142,50 @@ def evaluar_planta(
 ) -> Opcion:
     """Cuántos kg del lote acepta la planta hoy, con qué mezcla y por qué."""
     kg = lote.kg if kg is None else kg
+    km, fuente, minutos, geometria = tramo(lote, planta, rutas)
+    opcion = dict(
+        planta_id=planta.id,
+        nombre=planta.nombre,
+        distancia_km=round(km, 1),
+        distancia_fuente=fuente,
+        minutos=minutos,
+        ruta=geometria,
+    )
+    sin_capacidad = (
+        "No puede recibirlo hoy. Su capacidad no está publicada: "
+        "la planta tiene que reportar cuántos kg puede recibir."
+        if planta.capacidad_kg_dia is None
+        else "No puede recibirlo hoy. No tiene capacidad libre."
+    )
+    no_recibe = None
+    if planta.recibe_materiales is not None and lote.material not in planta.recibe_materiales:
+        no_recibe = f"No recibe este residuo. Según su fuente, recibe: {planta.recibe}."
+    elif planta.solo_origenes is not None and lote.origen_id not in planta.solo_origenes:
+        no_recibe = f"No recibe residuos de este origen. Según su fuente, recibe: {planta.recibe}."
+    if no_recibe or not planta.mezcla:
+        acepta = 0.0 if no_recibe else min(kg, max(planta.capacidad_libre_kg, 0.0))
+        acepta = acepta if acepta >= MINIMO_KG else 0.0
+        todo = acepta >= kg - MINIMO_KG
+        sin_mezcla = "Minka no calcula su mezcla: la guía MMAyA no trae rangos para lombricultura."
+        if no_recibe:
+            explicacion = no_recibe
+        elif acepta == 0:
+            explicacion = sin_capacidad
+        elif todo:
+            explicacion = f"Acepta los {fmt_es(kg)} kg sin mezcla. {sin_mezcla}"
+        else:
+            explicacion = (
+                f"Acepta {fmt_es(acepta)} de {fmt_es(kg)} kg. Es su capacidad libre de hoy. {sin_mezcla}"
+            )
+        return Opcion(
+            **opcion,
+            acepta_kg=round(acepta, 1),
+            acepta_todo=todo,
+            cn=None,
+            humedad_pct=None,
+            mezcla_kg={lote.material: round(acepta, 1)} if acepta else {},
+            explicacion=explicacion,
+        )
     disponibles = [Disponible(MATERIALES[lote.material], kg, entrante=True)]
     disponibles += [
         Disponible(MATERIALES[clave], v, entrante=False)
@@ -150,7 +201,7 @@ def evaluar_planta(
         con_secos = f": mezcla con {fmt_es(secos)} kg de su material para quedar dentro de los rangos."
         explicacion = f"Acepta los {fmt_es(kg)} kg" + (con_secos if secos else ".")
     elif planta.capacidad_libre_kg <= 0:
-        explicacion = "No puede recibirlo hoy. No tiene capacidad libre."
+        explicacion = sin_capacidad
     else:
         motivo = next((t for t in r.limitantes if not t.startswith("Se aceptó")), "sin capacidad libre")
         if sin_reporte and acepta == 0:
@@ -160,14 +211,8 @@ def evaluar_planta(
     falta, aceptaria = ({}, None)
     if not todo and planta.capacidad_libre_kg > 0:
         falta, aceptaria = necesitaria(planta, lote, kg, rangos)
-    km, fuente, minutos, geometria = tramo(lote, planta, rutas)
     return Opcion(
-        planta_id=planta.id,
-        nombre=planta.nombre,
-        distancia_km=round(km, 1),
-        distancia_fuente=fuente,
-        minutos=minutos,
-        ruta=geometria,
+        **opcion,
         acepta_kg=round(acepta, 1),
         acepta_todo=todo,
         cn=r.cn,
