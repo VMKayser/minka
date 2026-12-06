@@ -24,11 +24,11 @@
    "nombre": "San José de Chiquitos",
    "anio": 2024,
    "area_ref_ha": 2.64,
-   "area_umbral_ha": 49.370000000000005,
+   "area_umbral_ha": 45.4,
    "area_rf_ha": 1.6400000000000001,
-   "iou_umbral": 0.0313305572080111,
+   "iou_umbral": 0.03400774860094705,
    "iou_rf": 0.39869281045751637,
-   "error_area_pct_umbral": 1770.0757575757577,
+   "error_area_pct_umbral": 1619.6969696969695,
    "error_area_pct_rf": 37.878787878787875,
    "umbral": {
     "bsi": -2.7755575615628914e-17,
@@ -100,11 +100,11 @@
    "nombre": "Montero",
    "anio": 2026,
    "area_ref_ha": 2.72,
-   "area_umbral_ha": 64.45,
+   "area_umbral_ha": 49.49,
    "area_rf_ha": 4.11,
-   "iou_umbral": 0.01022710181982253,
+   "iou_umbral": 0.013196196390452164,
    "iou_rf": 0.34448818897637795,
-   "error_area_pct_umbral": 2269.4852941176473,
+   "error_area_pct_umbral": 1719.485294117647,
    "error_area_pct_rf": 51.10294117647059,
    "umbral": {
     "bsi": -0.25,
@@ -138,11 +138,11 @@
    "nombre": "Pailón",
    "anio": 2024,
    "area_ref_ha": 0.71,
-   "area_umbral_ha": 77.71000000000001,
+   "area_umbral_ha": 46.78,
    "area_rf_ha": 2.14,
-   "iou_umbral": 0.006675224646983312,
+   "iou_umbral": 0.011070896316797956,
    "iou_rf": 0.3317757009345794,
-   "error_area_pct_umbral": 10845.070422535215,
+   "error_area_pct_umbral": 6488.732394366197,
    "error_area_pct_rf": 201.4084507042254,
    "umbral": {
     "bsi": -0.25,
@@ -157,11 +157,11 @@
    "nombre": "San Julián",
    "anio": 2024,
    "area_ref_ha": 3.45,
-   "area_umbral_ha": 77.66,
+   "area_umbral_ha": 16.09,
    "area_rf_ha": 1.3900000000000001,
-   "iou_umbral": 0.006952203600248293,
+   "iou_umbral": 0.029504741833508957,
    "iou_rf": 0.2736842105263158,
-   "error_area_pct_umbral": 2151.0144927536226,
+   "error_area_pct_umbral": 366.3768115942029,
    "error_area_pct_rf": 59.710144927536234,
    "umbral": {
     "bsi": -0.25,
@@ -174,16 +174,16 @@
  ],
  "resumen": {
   "n_sitios": 9,
-  "iou_mediana_umbral": 0.0313305572080111,
+  "iou_mediana_umbral": 0.03400774860094705,
   "iou_mediana_rf": 0.39869281045751637,
-  "error_area_mediano_pct_umbral": 492.6691729323308,
+  "error_area_mediano_pct_umbral": 366.3768115942029,
   "error_area_mediano_pct_rf": 31.7365269461078,
   "sitios_donde_gana_rf": 9,
   "sitios_donde_gana_umbral": 0,
   "diferencia_iou_mediana": 0.29884205122354685,
   "ic95_diferencia_iou": [
    0.22941807455081797,
-   0.3673622532495053
+   0.3646850618565693
   ],
   "wilcoxon_p": 0.00390625,
   "nota": "",
@@ -194,8 +194,8 @@
  "comparacion_modelos": {
   "regla": "RF SWIR + vecindario 7×7 reemplaza al RF base solo si mejora la IoU mediana y gana en más de la mitad de los sitios (misma validación dejando un sitio fuera).",
   "umbral_sin_ia": {
-   "iou_mediana": 0.0313305572080111,
-   "error_area_mediano_pct": 492.6691729323308
+   "iou_mediana": 0.03400774860094705,
+   "error_area_mediano_pct": 366.3768115942029
   },
   "rf_base": {
    "iou_mediana": 0.35799522673031026,

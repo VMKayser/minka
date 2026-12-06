@@ -94,12 +94,17 @@ def test_evaluacion_dejando_un_sitio_fuera():
         chips.append(
             Chip(f"s{i}", f"Sitio {i}", caracteristicas(b), (60, 60), 32720, (10, 0, 0, 0, -10, 0), ref, 2024)
         )
-    ev = evaluar(chips)
+    radio = 19  # Atraviesa la mancha de los sitios más grandes.
+    ev = evaluar(chips, radio_max_px=radio)
     assert ev["resumen"]["n_sitios"] == 4
     assert ev["resumen"]["wilcoxon_p"] is None  # con menos de 6 sitios no se afirma significancia
-    for fila in ev["por_sitio"]:
+    for chip, fila in zip(chips, ev["por_sitio"], strict=True):
         assert fila["iou_rf"] > 0.6
         assert fila["iou_umbral"] > 0.3
+        filas, columnas = np.indices(chip.referencia.shape)
+        fuera = np.hypot(filas - chip.centro[0], columnas - chip.centro[1]) > radio
+        for mascara in fila["_mascaras"]:
+            assert not mascara[fuera].any()
     # El umbral sin IA también separa el botadero sintético.
     assert mascara_umbral(chips[0].X, 0.0, 0.3)[60, 60]
 

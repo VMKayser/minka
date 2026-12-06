@@ -270,7 +270,7 @@ def evaluar(chips: list[Chip], semilla: int = 0, radio_max_px: int | None = None
     for i, prueba in enumerate(chips):
         entrenamiento = [c for j, c in enumerate(chips) if j != i]
         t = ajustar_umbral(entrenamiento)
-        m_u = posproceso(mascara_umbral(prueba.X, *t), prueba.centro)
+        m_u = posproceso(mascara_umbral(prueba.X, *t), prueba.centro, radio_max_px=radio_max_px)
         m_r = mascara_rf(entrenar_rf(entrenamiento, semilla), prueba, radio_max_px=radio_max_px)
         a_ref = area_ha(prueba.referencia)
         filas.append(
