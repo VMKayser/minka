@@ -64,10 +64,10 @@ El ciclo completo tiene 8 módulos, en el orden del documento técnico del equip
 
 | # | Minka | Documento técnico | Responsable | Estado |
 |---|---|---|---|---|
-| 1 | Territorio | BIO TERRA · análisis satelital y planificación territorial | *(completar)* | Pipeline, imágenes anuales 2018–2026, controles de calidad, mapa rediseñado y evaluación con 9 sitios de referencia (6 dibujados por el equipo) listos |
+| 1 | Territorio | BIO TERRA · análisis satelital y planificación territorial | *(completar)* | Pipeline, imágenes anuales 2018–2026, controles de calidad, mapa rediseñado, modo Dibujar y evaluación con 9 sitios de referencia (6 dibujados por el equipo) listos |
 | 2 | Visión | BIO VISION · reconocimiento y clasificación de residuos | *(completar)* | Sugerencia por foto con CLIP (sin ajustar y ajustado con 198 fotos), aviso de plástico, confirmación humana en Conecta y evaluación frente a un método por color; falta probar con fotos de mercados locales |
 | 3 | Conecta | BIO MATCH · conexión con composteras | *(completar)* | Reparto entre plantas reales con Mezcla, rutas por carretera (OSRM), reporte diario de cada planta, faltantes, API, web y registro de entregas listos |
-| 4 | Mezcla | BIO FORMULA · optimización fisicoquímica de mezclas | *(completar)* | Núcleo, recomendaciones por residuo, plan de control, API y web listos |
+| 4 | Mezcla | BIO FORMULA · optimización fisicoquímica de mezclas | *(completar)* | Núcleo, múltiples recetas en lotes sucesivos, fórmula por cultivo destino, materiales personalizados, plan de control, API y web listos |
 | 5 | Lab | BIO TWIN · simulación interactiva en 3D | *(completar)* | Motor térmico/C-N en 6 capas, clima NASA POWER, calibración LOOCV y visor 3D integrados |
 | 6 | Doctor | BIO DOCTOR · diagnóstico y recuperación de procesos | *(completar)* | Diagnóstico RAG sobre MMAyA con citas, corrección de mezcla, abstención y evaluación listos |
 | 7 | Territorio · Agricultura | BIO TERRA · AGRICULTURA · demanda agrícola potencial | *(completar)* | SoilGrids v2.0 + WorldCover 10 m en 5 zonas de Santa Cruz, dosis MMAyA y UI integrados |
@@ -107,10 +107,9 @@ python -m minka.mezcla    # demo en consola
 uvicorn minka.api:app --reload   # web local: http://localhost:8000
 ```
 
-La web tiene siete pestañas. El núcleo: **Territorio** (mapa de los 49 botaderos del inventario de Santa Cruz, con imágenes por año), **Conecta** (dónde llevar un lote de residuo, con la sugerencia por foto de Visión y la ruta por carretera) y **Mezcla** (formulario, comparación con la receta fija, recomendación por tipo de residuo y plan de control). Los agregados: **Lab 3D**, **Doctor**, **Agricultura** e **Impacto**.
+La web integra siete pestañas. El núcleo: **Territorio** (mapa de los 49 botaderos de Santa Cruz, imágenes 2018–2026, SWIR y modo Dibujar), **Conecta** (dónde llevar un lote de residuo, sugerencia por foto de Visión y ruta por carretera) y **Mezcla** (optimización, comparación con receta fija, planes en lotes sucesivos aprovechando sobrantes, fórmula por cultivo destino y plan de control). Los agregados: **Lab 3D**, **Doctor**, **Agricultura** e **Impacto**.
 
 Visión necesita PyTorch y open_clip, que pesan ~1 GB, y por eso van aparte: `pip install -r requirements-vision.txt`. Sin ellos la web funciona igual y el botón de la foto avisa que Visión no está instalada.
-
 
 ```bash
 # Scripts reproducibles de descarga y preparación para Lab, Doctor y Agricultura
@@ -225,7 +224,7 @@ Un mercado publica su residuo (dónde, qué y cuántos kg). Para cada planta, **
 
 Las entregas confirmadas quedan registradas y solo cuentan como desviadas cuando la planta confirma la recepción. La prueba `test_minka_nunca_acepta_menos_que_la_planta_mas_cercana` verifica en 60 escenarios aleatorios que el reparto nunca acepta menos que mandar todo a la planta más cercana.
 
-**Estructura del repo:** `backend/` (Python: API, Mezcla, Territorio, Conecta, Visión, Lab, Doctor, Agricultura e Impacto) · `frontend/` (web sin compilación: HTML, JS y MapLibre) · `data/` (inventario, referencias, mercados/plantas y resultados) · `docs/` · `scripts/` · `.github/` (CI).
+**Estructura del repo:** `backend/` (Python: API, Mezcla, Territorio/Agricultura, Conecta, Visión, Lab, Doctor e Impacto) · `frontend/` (web sin compilación: HTML, JS, visor 3D Canvas y MapLibre) · `data/` (inventario, referencias, mercados/plantas, procesados y resultados) · `docs/` · `scripts/` · `.github/` (CI).
 
 **Documentación del equipo (lectura clave para personas y agentes):**
 - [Documento técnico](docs/documento-tecnico.md) — especificación científica y funcional de los 8 módulos y licencias

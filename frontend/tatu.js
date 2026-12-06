@@ -76,6 +76,8 @@
       decir("mezcla", "tatu-feliz", "<b>¡Buena mezcla!</b> Acepta más residuo que la receta fija sin salir de los rangos. Abajo ves cómo se arma la pila.", true);
     } else if (o?.cumple) {
       decir("mezcla", "tatu-feliz", "<b>¡Lista!</b> La mezcla queda dentro de los rangos de la guía. Abajo ves cómo se arma la pila.", true);
+    } else if (o?.limitantes?.[0]?.startsWith("Ningún material está marcado como entrante")) {
+      decir("mezcla", "tatu-pala", "<b>¿Qué residuo llegó hoy?</b> Márcalo como <b>Entrante</b> y busco cuánto puedes aceptar.");
     } else {
       decir("mezcla", "tatu-preocupado", "<b>Mmm…</b> Con estos materiales no llego a los rangos. En la tarjeta te digo qué limita.");
     }
@@ -89,7 +91,7 @@
     } else if (r.aceptado_kg > 0.5) {
       decir("conecta", "tatu-preocupado", "<b>Encontré planta para una parte.</b> Lo que sobra no tiene lugar hoy; abajo ves cuánto.");
     } else {
-      decir("conecta", "tatu-preocupado", "<b>Hoy ninguna planta puede recibirlo.</b> Prueba con otra cantidad u otro día.");
+      decir("conecta", "tatu-preocupado", "<b>Con lo que reportaron hoy, ninguna planta puede recibirlo.</b> Abajo te digo qué material le faltaría a cada una.");
     }
   });
 

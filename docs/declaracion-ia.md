@@ -30,7 +30,7 @@ La lectura de caché es grande porque cada llamada vuelve a leer la conversació
 | Módulo | Modelo | Tokens por uso | Supervisión humana |
 |---|---|---|---|
 | Territorio: segmentación de botaderos | Modelo supervisado local (Random Forest `RF SWIR` con 19 variables sobre Sentinel-2), comparado en evaluación LOSO contra umbral sin IA y `DINOv2 ViT-S/14` (Meta AI, Apache 2.0, RGB) | 0 (local) | El técnico confirma cada contorno |
-| Doctor: diagnóstico con citas | RAG TF-IDF local sobre páginas indexadas de la guía MMAyA + verificación lógica/numérica (opción LLM disponible en producción) | 0 en ejecución local | El operador aprueba cada acción; Doctor se abstiene sin evidencia ni diagnostica bacterias por síntomas |
+| Doctor: diagnóstico con citas | RAG TF-IDF local sobre páginas indexadas de la guía MMAyA + verificación lógica/numérica. **Sin LLM**: el código tiene un punto de extensión (`MINKA_LLM_PROVIDER`) que hoy no llama a ningún modelo | 0 | El operador aprueba cada acción; Doctor se abstiene sin evidencia ni diagnostica bacterias por síntomas |
 | Visión (agregado): tipo de residuo por foto y aviso de plástico | CLIP local (open_clip ViT-B-32, `laion2b_s34b_b79k`): promedio de CLIP sin ajustar y una regresión logística entrenada sobre sus características con 198 fotos de Commons | 0 (local) | La persona toca el tipo correcto; la sugerencia nunca se usa sola |
 | Conecta: reparto entre plantas | **Sin IA** (Mezcla para cada planta y reparto de la más cercana a la más lejana) | 0 | La planta reporta su material y confirma la recepción |
 | Mezcla, Lab, Impacto | **Sin IA** (optimizador y modelo físico) | 0 | El operador aprueba la receta |

@@ -104,18 +104,21 @@ MATERIALES: dict[str, Material] = {
         ),
         _m(
             "fruta",
-            "Residuos de fruta",
+            "Frutas y cáscaras (cítricos / naranja)",
             1.4,
             40,
             80,
             categoria="residuo_humedo",
             rango_cn="20-49",
             rango_humedad="62-88%",
-            nota_manejo="C/N más alto que las verduras: combinar con fuente rica en N y seco.",
+            nota_manejo=(
+                "Perfil Cornell Fruit wastes: C/N más alto que verduras; si lleva mucha cáscara de naranja "
+                "o cítricos, dosificar junto a hojas secas/poda y fuente rica en N para evitar acidez."
+            ),
         ),
         _m(
             "residuo_tomate",
-            "Residuo de tomate",
+            "Tomate y resto hortícola",
             4.5,
             11,
             62,
@@ -211,7 +214,7 @@ MATERIALES: dict[str, Material] = {
         ),
         _m(
             "estiercol_bovino",
-            "Estiércol bovino",
+            "Bosta / estiércol de vaca (bovino)",
             2.4,
             19,
             81,
@@ -220,6 +223,50 @@ MATERIALES: dict[str, Material] = {
             rango_cn="11-30",
             rango_humedad="67-87%",
             nota_manejo="Requiere control sanitario y fase termófila verificada antes de uso agrícola.",
+        ),
+        _m(
+            "estiercol_equino",
+            "Bosta / estiércol de caballo (equino)",
+            1.6,
+            30,
+            72,
+            categoria="estiercol",
+            densidad_lb_yd3=1379,
+            rango_cn="22-50",
+            rango_humedad="59-79%",
+            nota_manejo=(
+                "Perfil Cornell Horse - general: C/N 30 equilibrado; aporta fibra y aireación, "
+                "madurar con fase termófila ≥55 °C."
+            ),
+        ),
+        _m(
+            "gallinaza",
+            "Estiércol / cama de ave (gallinaza)",
+            2.7,
+            14,
+            37,
+            categoria="estiercol",
+            densidad_lb_yd3=864,
+            rango_cn="12-15",
+            rango_humedad="22-46%",
+            nota_manejo=(
+                "Perfil Cornell Broiler litter: muy concentrado en N; usar en proporción moderada "
+                "para evitar picos de amoníaco."
+            ),
+        ),
+        Material(
+            clave="tierra_cobertura",
+            nombre="Tierra negra / cobertura mineral (inóculo)",
+            n_pct=0.0,
+            cn=0.0,
+            humedad_pct=12.0,
+            fuente=MMAYA,
+            categoria="cobertura_mineral",
+            nota_manejo=(
+                "No aporta C/N orgánico en Cornell Tabla A.1; según MMAyA (pp. 21, 35, 37-38) se usa "
+                "solo como capa fina / inóculo (≤3 % en pila activa para no enfriar la fase termófila; "
+                "el excedente se mezcla 1:1 tras madurar)."
+            ),
         ),
     )
 }
@@ -274,6 +321,16 @@ def cumple_rangos(cn: float | None, humedad: float | None, r: Rangos, tol: float
     )
 
 
+def fmt_es(valor: float, decimales: int = 0) -> str:
+    """Número como se lee en Bolivia: punto de miles y coma decimal (1.234,5)."""
+    return f"{valor:,.{decimales}f}".replace(",", "_").replace(".", ",").replace("_", ".")
+
+
+def _lim(valor: float) -> str:
+    """Límite de un rango: sin decimales si es entero (20), con uno si no (22,5)."""
+    return fmt_es(valor, 0 if float(valor).is_integer() else 1)
+
+
 _EXPLICACION = {
     "cn_min": "Falta carbono: sumar material seco rico en carbono (cascarilla, hojas, poda).",
     "cn_max": "Falta nitrógeno: sumar material rico en N (residuo de tomate, pasto).",
@@ -286,8 +343,12 @@ _EXPLICACION = {
 def _resultado(disponibles: list[Disponible], kg: np.ndarray, r: Rangos) -> Resultado:
     mezcla = [(d.material, float(x)) for d, x in zip(disponibles, kg, strict=True) if x > 1e-6]
     cn, humedad = propiedades(mezcla)
+    por_clave: dict[str, float] = {}
+    for d, x in zip(disponibles, kg, strict=True):
+        por_clave[d.material.clave] = por_clave.get(d.material.clave, 0.0) + float(x)
     return Resultado(
-        kg={d.material.clave: round(float(x), 1) for d, x in zip(disponibles, kg, strict=True)},
+        # + 0.0 evita "-0.0" en la respuesta cuando el optimizador devuelve un cero negativo
+        kg={clave: round(v, 1) + 0.0 for clave, v in por_clave.items()},
         aceptado_kg=float(sum(x for d, x in zip(disponibles, kg, strict=True) if d.entrante)),
         total_kg=float(kg.sum()),
         cn=cn,
@@ -334,7 +395,12 @@ def optimizar(
     for d, x, precio in zip(disponibles, sol.x, sol.upper.marginals, strict=True):
         if not d.entrante and abs(precio) > 1e-9 and x >= d.kg - 1e-6:
             res.limitantes.append(f"Se acabó el stock de {d.material.nombre.lower()}.")
-    if res.aceptado_kg >= sum(d.kg for d in disponibles if d.entrante) - 1e-6:
+    entrante_kg = sum(d.kg for d in disponibles if d.entrante)
+    if entrante_kg <= 1e-6:
+        res.limitantes = [
+            "Ningún material está marcado como entrante: marca el residuo que quieres aceptar hoy."
+        ]
+    elif res.aceptado_kg >= entrante_kg - 1e-6:
         res.limitantes = ["Se aceptó todo el residuo entrante."]
     return res
 
@@ -350,7 +416,9 @@ def receta_fija(
     Si la receta no cumple los rangos con los materiales del día, `cumple` es False y
     lo aceptado no cuenta como aprovechamiento correcto.
     """
-    stock = {d.material.clave: d.kg for d in disponibles}
+    stock: dict[str, float] = {}
+    for d in disponibles:
+        stock[d.material.clave] = stock.get(d.material.clave, 0.0) + d.kg
     escala = capacidad_kg / sum(proporciones.values())
     for clave, p in proporciones.items():
         escala = min(escala, stock.get(clave, 0) / p)
@@ -371,9 +439,15 @@ def escenario_demo() -> tuple[list[Disponible], float, dict[str, float]]:
     return disponibles, 7000, receta
 
 
-def resumen_mezcla(kg_por_material: dict[str, float], rangos: Rangos = Rangos()) -> dict:
+def resumen_mezcla(
+    kg_por_material: dict[str, float],
+    rangos: Rangos = Rangos(),
+    *,
+    catalogo: dict[str, Material] | None = None,
+) -> dict:
     """Calcula balance fisicoquímico completo, porcentajes y alertas de una mezcla dada."""
-    pares = [(MATERIALES[k], float(v)) for k, v in kg_por_material.items() if float(v) > 1e-6]
+    cat = catalogo if catalogo is not None else MATERIALES
+    pares = [(cat[k], float(v)) for k, v in kg_por_material.items() if float(v) > 1e-6 and k in cat]
     total_kg = sum(v for _, v in pares)
     if total_kg <= 0:
         return {
@@ -418,22 +492,34 @@ def resumen_mezcla(kg_por_material: dict[str, float], rangos: Rangos = Rangos())
 
     alertas: list[str] = []
     if cn is not None and cn < rangos.cn_min - 1e-6:
-        alertas.append(f"C/N bajo ({cn:.1f} < {rangos.cn_min:.0f}): exceso de nitrógeno; riesgo de amoníaco.")
+        alertas.append(
+            f"C/N bajo ({fmt_es(cn, 1)} < {_lim(rangos.cn_min)}): exceso de nitrógeno; riesgo de amoníaco."
+        )
     if cn is not None and cn > rangos.cn_max + 1e-6:
         alertas.append(
-            f"C/N alto ({cn:.1f} > {rangos.cn_max:.0f}): falta nitrógeno; descomposición más lenta."
+            f"C/N alto ({fmt_es(cn, 1)} > {_lim(rangos.cn_max)}): falta nitrógeno; descomposición más lenta."
         )
     if humedad_pct > rangos.humedad_max + 1e-6:
         alertas.append(
-            f"Exceso de humedad ({humedad_pct:.1f} % > {rangos.humedad_max:.0f} %): riesgo anaeróbico."
+            f"Exceso de humedad ({fmt_es(humedad_pct, 1)} % > {_lim(rangos.humedad_max)} %): "
+            "riesgo anaeróbico."
         )
     if humedad_pct < rangos.humedad_min - 1e-6:
-        alertas.append(f"Mezcla seca ({humedad_pct:.1f} % < {rangos.humedad_min:.0f} %): actividad lenta.")
+        alertas.append(
+            f"Mezcla seca ({fmt_es(humedad_pct, 1)} % < {_lim(rangos.humedad_min)} %): actividad lenta."
+        )
     if frac_est_pct < 15.0:
-        alertas.append(f"Bajo estructurante seco ({frac_est_pct:.1f} %): riesgo de compactación y bajo O₂.")
-    if any(m.clave == "estiercol_bovino" for m, _ in pares):
+        alertas.append(
+            f"Bajo estructurante seco ({fmt_es(frac_est_pct, 1)} %): riesgo de compactación y bajo O₂."
+        )
+    if any(m.categoria == "estiercol" for m, _ in pares):
         alertas.append(
             "Incluye estiércol: asegurar fase termófila (≥55 °C) y control sanitario previo al uso."
+        )
+    tierra_kg = sum(v for m, v in pares if m.clave == "tierra_cobertura")
+    if total_kg > 0 and tierra_kg / total_kg > 0.10:
+        alertas.append(
+            "Exceso de tierra mineral (>10 %): puede compactar y enfriar la pila (MMAyA pp. 35, 37)."
         )
 
     cumple = cumple_rangos(cn, humedad_pct, rangos)
@@ -542,34 +628,43 @@ PERFILES_OBJETIVO: dict[str, dict] = {
 }
 
 
-def _pasos_y_control(tipo: str, resumen: dict, nota_especifica: str) -> tuple[list[str], list[dict]]:
+def _pasos_y_control(
+    tipo: str,
+    resumen: dict,
+    nota_especifica: str,
+    *,
+    catalogo: dict[str, Material] | None = None,
+) -> tuple[list[str], list[dict]]:
     """Genera paso a paso de armado y plan de control operativo basado en MMAyA pp. 19-22, 38."""
+    cat = catalogo if catalogo is not None else MATERIALES
     kg = resumen["kg"]
     pcts = resumen["porcentajes"]
     detalle_ingredientes = ", ".join(
-        f"{MATERIALES[k].nombre}: {v:,.0f} kg ({pcts[k]:.1f}%)" for k, v in kg.items() if v > 0
+        f"{cat[k].nombre}: {fmt_es(v)} kg ({fmt_es(pcts[k], 1)} %)"
+        for k, v in kg.items()
+        if v > 0 and k in cat
     )
-    hum_txt = f"{resumen['humedad_pct']:.1f} %" if resumen["humedad_pct"] is not None else "—"
-    cn_txt = f"{resumen['cn']:.1f}" if resumen["cn"] is not None else "—"
+    hum_txt = f"{fmt_es(resumen['humedad_pct'], 1)} %" if resumen["humedad_pct"] is not None else "—"
+    cn_txt = fmt_es(resumen["cn"], 1) if resumen["cn"] is not None else "—"
     pasos = [
         (
-            "1. Recepción y triaje (MMAyA, p. 20): extender el residuo entrante en playa de descarga y "
+            "Recepción y triaje (MMAyA, p. 20): extender el residuo entrante en playa de descarga y "
             "retirar plásticos, vidrios, metales o impropios antes de pesar."
         ),
         (
-            f"2. Homogeneización de tamaño (MMAyA, p. 19): picar o chipear los materiales gruesos "
+            f"Homogeneización de tamaño (MMAyA, p. 19): picar o chipear los materiales gruesos "
             f"(10 a 50 mm) para favorecer el aireado sin pulverizar (<3 mm). {nota_especifica}"
         ),
         (
-            f"3. Armado de la pila según fórmula optimizada ({detalle_ingredientes or 'sin mezcla válida'}): "
+            f"Armado de la pila según fórmula optimizada ({detalle_ingredientes or 'sin mezcla válida'}): "
             "alternar capas húmedas con estructurante seco o mezclar con pala hasta lograr textura uniforme."
         ),
         (
-            "4. Verificación inicial de campo (MMAyA, p. 20): comprobar prueba de puño (sin escurrimiento "
+            "Verificación inicial de campo (MMAyA, p. 20): comprobar prueba de puño (sin escurrimiento "
             f"de agua libre; humedad objetivo calculada {hum_txt}, C/N {cn_txt})."
         ),
         (
-            "5. Monitoreo y volteos (MMAyA, pp. 20, 38): medir temperatura del núcleo diariamente, "
+            "Monitoreo y volteos (MMAyA, pp. 20, 38): medir temperatura del núcleo diariamente, "
             "voltear al superar 60-65 °C o si falta oxígeno, y proteger de lluvias intensas."
         ),
     ]
@@ -604,6 +699,950 @@ def _pasos_y_control(tipo: str, resumen: dict, nota_especifica: str) -> tuple[li
         },
     ]
     return pasos, plan_control
+
+
+USOS_CULTIVO: dict[str, dict] = {
+    "verduras": {
+        "clave": "verduras",
+        "titulo": "Verduras y hortalizas (tomate, pimentón, lechuga)",
+        "rangos_objetivo": Rangos(cn_min=23, cn_max=27, humedad_min=48, humedad_max=60),
+        "max_estiercol_frac": 0.35,
+        "preferencias": {
+            "residuo_tomate": 1.04,
+            "verduras": 1.04,
+            "hojas_secas": 1.03,
+            "poda_arbustos": 1.02,
+        },
+        "si_cambia_por_planta": (
+            "Las hortalizas de ciclo corto y trasplante requieren compost bien higienizado (fase termófila "
+            "≥55 °C) y maduro (C/N final <20) para no bloquear nitrógeno ni quemar raíces. Por eso conviene "
+            "arrancar en C/N 23–27 con humedad 48–60 % y buen estructurante aireado."
+        ),
+        "dosis_referencia": (
+            "Guía MMAyA (p. 53 y Cuadro 6 p. 38): 17,0 t/ha (1,7 kg/m²) en tomate/pimentón y hortalizas, "
+            "enterrando 6 semanas antes del trasplante; en huerto familiar 1–3 kg/m²."
+        ),
+        "notas_especificas": (
+            "Verificar estabilidad térmica y ausencia de olor a amoníaco antes de trasplantar; "
+            "si lleva estiércol, completar maduración mínima (MMAyA pp. 20-21, 53)."
+        ),
+    },
+    "flores": {
+        "clave": "flores",
+        "titulo": "Flores y jardín ornamental (macetas y viveros)",
+        "rangos_objetivo": Rangos(cn_min=25, cn_max=30, humedad_min=45, humedad_max=60),
+        "max_estiercol_frac": 0.20,
+        "preferencias": {"poda_verde": 1.05, "hojas_secas": 1.05, "poda_arbustos": 1.04, "gallinaza": 0.85},
+        "si_cambia_por_planta": (
+            "Las flores y ornamentales en maceta o vivero son sensibles a exceso de sales y amoníaco de "
+            "estiércoles frescos: conviene limitar estiércol (≤20 % en peso fresco, evitando exceso de "
+            "gallinaza), arrancar en C/N 25–30 con predominio vegetal (hojas, poda, restos florales) y "
+            "tamizar tras maduración completa."
+        ),
+        "dosis_referencia": (
+            "Guía MMAyA Cuadro 6 (p. 38): 1–2 kg/m² en jardines o capa de 2 cm en macetas (35 % vol. en "
+            "almácigos, p. 53). Referencia ornamental general, no prescripción de floricultura."
+        ),
+        "notas_especificas": (
+            "Tamizar al finalizar la maduración (MMAyA p. 20) y evitar compost inmaduro o salino en macetas."
+        ),
+    },
+    "frutas": {
+        "clave": "frutas",
+        "titulo": "Frutas y árboles frutales (cítricos, mango, etc.)",
+        "rangos_objetivo": Rangos(cn_min=25, cn_max=30, humedad_min=45, humedad_max=60),
+        "max_estiercol_frac": 0.35,
+        "preferencias": {"fruta": 1.04, "poda_arbustos": 1.04, "hojas_secas": 1.03, "estiercol_equino": 1.02},
+        "si_cambia_por_planta": (
+            "Los árboles frutales y cítricos aprovechan un compost rico en humus estable con buena fracción "
+            "ligno-celulósica (poda, hojas secas, cáscaras bien aireadas) que libera nutrientes lento en el "
+            "tiempo. Arranque recomendado: C/N 25–30 y humedad 45–60 %."
+        ),
+        "dosis_referencia": (
+            "Guía MMAyA (p. 53 y Cuadro 6 p. 38): 20,0 t/ha en frutos agrios/cítricos (+8 kg/árbol si es "
+            "plantación nueva; mezcla 1:1 con tierra al plantar) o capa de 2 cm tras cosecha; "
+            "13,0 t/ha en frutos de semilla grande cada 2 años."
+        ),
+        "notas_especificas": (
+            "Si tu pila incluye mucha cáscara de cítricos, asegurar suficiente estructurante y volteo "
+            "temprano para disipar acidez inicial."
+        ),
+    },
+    "arroz": {
+        "clave": "arroz",
+        "titulo": "Arroz (suelos arroceros / Santa Cruz)",
+        "rangos_objetivo": Rangos(cn_min=25, cn_max=30, humedad_min=48, humedad_max=60),
+        "max_estiercol_frac": 0.35,
+        "preferencias": {"cascarilla_arroz": 1.07, "paja": 1.05, "estiercol_bovino": 1.03},
+        "si_cambia_por_planta": (
+            "El arroz en Santa Cruz demanda alta dosis de materia orgánica estable (20 t/ha) y se beneficia "
+            "de aprovechar cascarilla de arroz o paja como estructurante, evitando quemarlos y devolviendo "
+            "carbono estable + estructura al suelo (C/N objetivo 25–30)."
+        ),
+        "dosis_referencia": "Guía MMAyA Anexo 2 (p. 53): referencia 20,0 t/ha (2,0 kg/m²).",
+        "notas_especificas": (
+            "Por la lenta degradación silícea de la cascarilla de arroz, asegurar humedad 48–60 % durante "
+            "la fase activa para que no quede seca ni cruda."
+        ),
+    },
+    "maiz": {
+        "clave": "maiz",
+        "titulo": "Maíz",
+        "rangos_objetivo": Rangos(cn_min=23, cn_max=28, humedad_min=48, humedad_max=60),
+        "max_estiercol_frac": 0.40,
+        "preferencias": {"estiercol_bovino": 1.04, "residuo_tomate": 1.04, "paja": 1.03},
+        "si_cambia_por_planta": (
+            "El maíz requiere buena disponibilidad de nitrógeno mineralizado al arranque sin inmovilización "
+            "por exceso de madera cruda; por eso conviene C/N 23–28 bien equilibrado con fuente "
+            "nitrogenada o estiércol madurado."
+        ),
+        "dosis_referencia": (
+            "Guía MMAyA Anexo 2 (p. 53): 8,0 t/ha (0,8 kg/m²); la guía señala que la mitad de la "
+            "composta puede aplicarse junto a los fertilizantes."
+        ),
+        "notas_especificas": (
+            "Evitar exceder aserrín sin compensar con nitrógeno (estiércol, pasto o tomate) para no "
+            "bloquear el N al sembrar maíz."
+        ),
+    },
+    "pastos": {
+        "clave": "pastos",
+        "titulo": "Pastos y forraje (praderas / césped)",
+        "rangos_objetivo": Rangos(cn_min=22, cn_max=28, humedad_min=50, humedad_max=60),
+        "max_estiercol_frac": 0.45,
+        "preferencias": {"pasto": 1.05, "estiercol_bovino": 1.04, "estiercol_equino": 1.04},
+        "si_cambia_por_planta": (
+            "Los pastos y forrajes responden bien a mezclas con aporte firme de nitrógeno (C/N 22–28) "
+            "combinando pasto/estiércol con estructurante para retener amonio como nitrato estable."
+        ),
+        "dosis_referencia": (
+            "Guía MMAyA (p. 53 y p. 38): 17,0 t/ha en pastos cada 2 años en superficie; en césped de "
+            "nueva plantación 2–3 kg/m² (mantenimiento 0,5–1 kg/m²)."
+        ),
+        "notas_especificas": (
+            "Tamizar si va para mantenimiento de césped superficial y cuidar volteos para evitar olor a "
+            "amoníaco durante los primeros 10 días."
+        ),
+    },
+    "general": {
+        "clave": "general",
+        "titulo": "Uso agrícola general (sin cultivo específico)",
+        "rangos_objetivo": Rangos(cn_min=20, cn_max=30, humedad_min=40, humedad_max=60),
+        "max_estiercol_frac": 0.40,
+        "preferencias": {},
+        "si_cambia_por_planta": (
+            "Todas las plantas comparten la necesidad de una pila aeróbica estable (C/N inicial 20–30, "
+            "humedad 40–60 %) que madure hasta C/N <20. Lo que cambia según el cultivo es cuánto estiércol "
+            "toleran raíces sensibles (flores/hortalizas), la granulometría y el momento de incorporación."
+        ),
+        "dosis_referencia": (
+            "Se recomienda definir el cultivo específico o analizar el suelo antes de fijar dosis "
+            "final en campo (MMAyA pp. 38, 53)."
+        ),
+        "notas_especificas": (
+            "Retirar plásticos y etiquetas al ingreso; picar gruesos 10–50 mm y asegurar fase termófila."
+        ),
+    },
+}
+
+
+def interpretar_uso_cultivo(texto_o_clave: str) -> tuple[str, str | None]:
+    """Mapea texto libre o clave de cultivo a uno de los perfiles agronómicos MMAyA."""
+    limpio = (
+        (texto_o_clave or "")
+        .lower()
+        .strip()
+        .replace("á", "a")
+        .replace("é", "e")
+        .replace("í", "i")
+        .replace("ó", "o")
+        .replace("ú", "u")
+    )
+    if limpio in USOS_CULTIVO:
+        return limpio, None
+    for clave, v in USOS_CULTIVO.items():
+        tit_norm = (
+            v["titulo"]
+            .lower()
+            .replace("á", "a")
+            .replace("é", "e")
+            .replace("í", "i")
+            .replace("ó", "o")
+            .replace("ú", "u")
+        )
+        if limpio == tit_norm:
+            return clave, None
+    reglas = [
+        ("flores", ["flor", "rosa", "clavel", "orquidea", "maceta", "jardin", "vivero", "ornamental"]),
+        ("arroz", ["arroz", "chaco arrocero"]),
+        ("maiz", ["maiz", "choclo", "cereal", "trigo", "cebada"]),
+        ("pastos", ["pasto", "forraje", "alfalfa", "cesped", "pradera", "potrero"]),
+        (
+            "frutas",
+            [
+                "fruta",
+                "frutal",
+                "citrico",
+                "naranja",
+                "limon",
+                "mandarina",
+                "mango",
+                "papaya",
+                "fresa",
+                "uva",
+            ],
+        ),
+        (
+            "verduras",
+            [
+                "verdura",
+                "hortaliza",
+                "tomate",
+                "lechuga",
+                "pimenton",
+                "huerto",
+                "papa",
+                "zanahoria",
+                "cebolla",
+            ],
+        ),
+    ]
+    for clave, palabras in reglas:
+        if any(p in limpio for p in palabras):
+            tit = USOS_CULTIVO[clave]["titulo"]
+            return clave, f"Interpretado '{texto_o_clave}' dentro de '{tit}'."
+    return (
+        "general",
+        (
+            f"Sin dosis específica registrada en MMAyA para '{texto_o_clave}'; "
+            "se aplica guía general (C/N 20–30)."
+        )
+        if limpio
+        else None,
+    )
+
+
+def _fusionar_disponibles(disponibles: list[Disponible]) -> list[Disponible]:
+    acum: dict[str, tuple[Material, float, bool]] = {}
+    for d in disponibles:
+        if d.kg <= 0:
+            continue
+        k = d.material.clave
+        if k in acum:
+            mat_prev, kg_prev, ent_prev = acum[k]
+            acum[k] = (mat_prev, kg_prev + float(d.kg), ent_prev or d.entrante)
+        else:
+            acum[k] = (d.material, float(d.kg), d.entrante)
+    return [Disponible(m, kg, ent) for m, kg, ent in acum.values()]
+
+
+def _resolver_lp_stock(
+    activos: list[Disponible],
+    capacidad_kg: float,
+    rangos: Rangos,
+    objetivo_maximize: np.ndarray,
+    *,
+    limite_estiercol_frac: float | None = None,
+    cotas_override: list[tuple[float, float]] | None = None,
+    filas_extra: list[np.ndarray] | None = None,
+    b_extra: list[float] | None = None,
+) -> np.ndarray | None:
+    m = len(activos)
+    if m == 0:
+        return None
+    n = np.array([d.material.n_por_kg for d in activos], dtype=float)
+    c_arr = np.array([d.material.c_por_kg for d in activos], dtype=float)
+    agua = np.array([d.material.agua_por_kg for d in activos], dtype=float)
+
+    filas = [
+        -(c_arr - (rangos.cn_min + 0.08 if rangos.cn_max - rangos.cn_min > 0.5 else rangos.cn_min) * n),
+        c_arr - (rangos.cn_max - 0.08 if rangos.cn_max - rangos.cn_min > 0.5 else rangos.cn_max) * n,
+        agua
+        - (rangos.humedad_max - 0.08 if rangos.humedad_max - rangos.humedad_min > 0.5 else rangos.humedad_max)
+        / 100.0,
+        (rangos.humedad_min + 0.08 if rangos.humedad_max - rangos.humedad_min > 0.5 else rangos.humedad_min)
+        / 100.0
+        - agua,
+        np.ones(m, dtype=float),
+    ]
+    b: list[float] = [0.0, 0.0, 0.0, 0.0, float(capacidad_kg)]
+
+    # Límites biológicos/agronómicos por seguridad operativa en la pila
+    for idx, d in enumerate(activos):
+        if d.material.clave == "tierra_cobertura":
+            fila = np.full(m, -0.03, dtype=float)
+            fila[idx] += 1.0
+            filas.append(fila)
+            b.append(0.0)
+        elif d.material.clave == "gallinaza":
+            fila = np.full(m, -0.22, dtype=float)
+            fila[idx] += 1.0
+            filas.append(fila)
+            b.append(0.0)
+
+    if limite_estiercol_frac is not None and any(d.material.categoria == "estiercol" for d in activos):
+        fila_est = np.array(
+            [
+                (1.0 - limite_estiercol_frac)
+                if d.material.categoria == "estiercol"
+                else -limite_estiercol_frac
+                for d in activos
+            ],
+            dtype=float,
+        )
+        filas.append(fila_est)
+        b.append(0.0)
+
+    if filas_extra and b_extra:
+        filas.extend(filas_extra)
+        b.extend(b_extra)
+
+    cotas = cotas_override if cotas_override is not None else [(0.0, float(d.kg)) for d in activos]
+    sol = linprog(-objetivo_maximize, A_ub=np.vstack(filas), b_ub=b, bounds=cotas, method="highs")
+    if sol.status != 0 or float(sol.x.sum()) <= 1e-6:
+        return None
+    return np.maximum(0.0, sol.x)
+
+
+def _es_distinta(x: np.ndarray, previas: list[np.ndarray]) -> bool:
+    tot_x = float(x.sum())
+    for p in previas:
+        diff = float(np.abs(x - p).sum())
+        ref = max(tot_x, float(p.sum()), 1.0)
+        if diff <= max(12.0, 0.06 * ref):
+            return False
+    return True
+
+
+def _diagnosticar_infactibilidad(
+    activos: list[Disponible], rangos: Rangos, *, sobrante: bool = False
+) -> list[str]:
+    """Por qué no hay receta. Con `sobrante`, habla de lo que queda al final de un plan, no del inventario."""
+    if not activos:
+        return ["Agrega al menos un material mayor que cero en tu inventario."]
+    cns = [d.material.cn for d in activos if d.material.n_pct > 0]
+    hums = [d.material.humedad_pct for d in activos]
+    msgs: list[str] = []
+    if max(hums) < rangos.humedad_min:
+        sujeto = "Lo que sobra está muy seco" if sobrante else "Todos tus materiales están muy secos"
+        msgs.append(
+            f"{sujeto} (máx. {fmt_es(max(hums))} % < {_lim(rangos.humedad_min)} %): "
+            "agregar residuos frescos (verduras, fruta) o agua."
+        )
+    elif min(hums) > rangos.humedad_max:
+        sujeto = "Lo que sobra está demasiado húmedo" if sobrante else "Materiales demasiado húmedos"
+        msgs.append(
+            f"{sujeto} (mín. {fmt_es(min(hums))} % > {_lim(rangos.humedad_max)} %): "
+            "agregar material seco estructurante (cascarilla de arroz, hojas secas, poda o aserrín)."
+        )
+    if cns and max(cns) < rangos.cn_min:
+        msgs.append(
+            f"Falta carbono (C/N máximo disponible {fmt_es(max(cns), 1)} < {_lim(rangos.cn_min)}): "
+            "agregar hojas secas, paja, poda de arbustos, cascarilla o aserrín."
+        )
+    elif cns and min(cns) > rangos.cn_max:
+        msgs.append(
+            f"Falta nitrógeno (C/N mínimo disponible {fmt_es(min(cns), 1)} > {_lim(rangos.cn_max)}): "
+            "agregar tomate, pasto verde, verduras, gallinaza o bosta de vaca/caballo."
+        )
+    if not msgs:
+        stocks = "lo que sobra" if sobrante else "los stocks actuales"
+        msgs.append(
+            f"La proporción entre agua, carbono y nitrógeno de {stocks} no permite caer "
+            f"simultáneamente en C/N {_lim(rangos.cn_min)}–{_lim(rangos.cn_max)} y humedad "
+            f"{_lim(rangos.humedad_min)}–{_lim(rangos.humedad_max)} %; suma estructurante seco o aporte de N."
+        )
+    return msgs
+
+
+def _simular_secuencia(
+    activos: list[Disponible],
+    capacidad_kg: float,
+    rangos: Rangos,
+    politica_pasos: list[tuple[str, float, np.ndarray, dict[int, float] | None]],
+    *,
+    preferencias: dict[str, float] | None = None,
+    limite_estiercol_frac: float | None = None,
+) -> dict | None:
+    """Ejecuta una cadena secuencial donde cada receta consume únicamente lo sobrante de la anterior."""
+    catalogo = {d.material.clave: d.material for d in activos}
+    total_inicial = sum(d.kg for d in activos)
+    restante = [float(d.kg) for d in activos]
+    min_lote = min(5.0, max(0.5, total_inicial * 0.04))
+    lotes: list[dict] = []
+    usado_acum = [0.0 for _ in activos]
+
+    for idx_paso, (etiqueta_paso, cap_paso, pesos_paso, tope_frac_stock) in enumerate(
+        politica_pasos, start=1
+    ):
+        stock_disponible_paso = sum(restante)
+        if stock_disponible_paso < min_lote:
+            break
+
+        disp_actual = [Disponible(d.material, restante[i], d.entrante) for i, d in enumerate(activos)]
+        cap_efectiva = min(float(capacidad_kg), float(cap_paso))
+        cotas = []
+        for i, rem in enumerate(restante):
+            if tope_frac_stock and i in tope_frac_stock:
+                cotas.append((0.0, min(rem, max(0.0, float(activos[i].kg) * tope_frac_stock[i]))))
+            else:
+                cotas.append((0.0, rem))
+
+        x = _resolver_lp_stock(
+            disp_actual,
+            cap_efectiva,
+            rangos,
+            pesos_paso,
+            limite_estiercol_frac=limite_estiercol_frac,
+            cotas_override=cotas,
+        )
+        if x is None or float(x.sum()) < min_lote:
+            continue
+
+        kg_dict: dict[str, float] = {}
+        for i, d in enumerate(activos):
+            val = min(restante[i], round(float(x[i]), 1))
+            if val >= 0.4:
+                kg_dict[d.material.clave] = val
+
+        res = resumen_mezcla(kg_dict, rangos, catalogo=catalogo)
+        if not res["cumple"] or res["total_kg"] < min_lote:
+            continue
+
+        for i, d in enumerate(activos):
+            usado = kg_dict.get(d.material.clave, 0.0)
+            usado_acum[i] += usado
+            restante[i] = round(max(0.0, restante[i] - usado), 1)
+
+        sobra_paso = {d.material.clave: restante[i] for i, d in enumerate(activos) if restante[i] >= 0.4}
+        lotes.append(
+            {
+                "lote_num": len(lotes) + 1,
+                "titulo": etiqueta_paso,
+                "resumen": res,
+                "aprovechamiento_paso_pct": round(100.0 * res["total_kg"] / total_inicial, 1)
+                if total_inicial > 0
+                else 0.0,
+                "sobrante_tras_lote": sobra_paso,
+                "total_sobrante_tras_lote_kg": round(sum(restante), 1),
+            }
+        )
+
+        # Limpieza final automática si en el último paso programado aún queda mezcla válida
+        if idx_paso == len(politica_pasos):
+            for _extra in range(3):
+                if sum(restante) < min_lote:
+                    break
+                disp_ex = [Disponible(d.material, restante[i], d.entrante) for i, d in enumerate(activos)]
+                prefs = preferencias or {}
+                w_ex = np.array([prefs.get(d.material.clave, 1.0) for d in activos], dtype=float)
+                x_ex = _resolver_lp_stock(
+                    disp_ex,
+                    float(capacidad_kg),
+                    rangos,
+                    w_ex,
+                    limite_estiercol_frac=limite_estiercol_frac,
+                )
+                if x_ex is None or float(x_ex.sum()) < min_lote:
+                    break
+                kg_ex = {
+                    d.material.clave: min(restante[i], round(float(x_ex[i]), 1))
+                    for i, d in enumerate(activos)
+                    if min(restante[i], round(float(x_ex[i]), 1)) >= 0.4
+                }
+                res_ex = resumen_mezcla(kg_ex, rangos, catalogo=catalogo)
+                if not res_ex["cumple"] or res_ex["total_kg"] < min_lote:
+                    break
+                for i, d in enumerate(activos):
+                    u_ex = kg_ex.get(d.material.clave, 0.0)
+                    usado_acum[i] += u_ex
+                    restante[i] = round(max(0.0, restante[i] - u_ex), 1)
+                lotes.append(
+                    {
+                        "lote_num": len(lotes) + 1,
+                        "titulo": "Receta de cierre (aprovecha el último sobrante válido)",
+                        "resumen": res_ex,
+                        "aprovechamiento_paso_pct": round(100.0 * res_ex["total_kg"] / total_inicial, 1),
+                        "sobrante_tras_lote": {
+                            d.material.clave: restante[i] for i, d in enumerate(activos) if restante[i] >= 0.4
+                        },
+                        "total_sobrante_tras_lote_kg": round(sum(restante), 1),
+                    }
+                )
+
+    if not lotes:
+        return None
+
+    total_usado = round(sum(lt["resumen"]["total_kg"] for lt in lotes), 1)
+    aprov_pct = round(min(100.0, 100.0 * total_usado / total_inicial), 1) if total_inicial > 0 else 0.0
+    sobrante_final = {d.material.clave: restante[i] for i, d in enumerate(activos) if restante[i] >= 0.4}
+    rem_activos = [
+        Disponible(d.material, restante[i], d.entrante) for i, d in enumerate(activos) if restante[i] >= 0.4
+    ]
+    nota_sobrante = (
+        _diagnosticar_infactibilidad(rem_activos, rangos, sobrante=True)[0]
+        if rem_activos
+        else "Todo el material ingresado fue aprovechado dentro de los rangos objetivo."
+    )
+    return {
+        "n_recetas": len(lotes),
+        "total_usado_kg": total_usado,
+        "total_inicial_kg": round(total_inicial, 1),
+        "aprovechamiento_total_pct": aprov_pct,
+        "desperdicio_pct": round(max(0.0, 100.0 - aprov_pct), 1),
+        "total_sobrante_kg": round(sum(restante), 1),
+        "sobrante_final_kg": sobrante_final,
+        "nota_sobrante": nota_sobrante,
+        "lotes": lotes,
+    }
+
+
+def _firma_plan(plan: dict) -> list[tuple[str, float]]:
+    if not plan["lotes"]:
+        return []
+    prim = plan["lotes"][0]["resumen"]["kg"]
+    return sorted((k, round(v, 0)) for k, v in prim.items() if v > 0.5)
+
+
+def generar_planes_secuenciales(
+    disponibles: list[Disponible],
+    capacidad_kg: float,
+    rangos: Rangos = Rangos(),
+    *,
+    max_planes: int = 4,
+    preferencias: dict[str, float] | None = None,
+    limite_estiercol_frac: float | None = None,
+) -> list[dict]:
+    """Compara distintos planes de división en recetas sucesivas donde cada una usa lo que sobró."""
+    activos = _fusionar_disponibles(disponibles)
+    if not activos:
+        return []
+    total_inicial = sum(d.kg for d in activos)
+    prefs = preferencias or {}
+    w_base = np.array(
+        [prefs.get(d.material.clave, 1.0) + (0.04 if d.entrante else 0.0) for d in activos],
+        dtype=float,
+    )
+
+    x_max = _resolver_lp_stock(
+        activos, total_inicial, rangos, w_base, limite_estiercol_frac=limite_estiercol_frac
+    )
+    if x_max is None or float(x_max.sum()) <= 1.0:
+        return []
+    max_compostable = float(x_max.sum())
+
+    # Pesos alternativos para dividir el aprovechamiento en lotes distintos
+    w_fibra_sec = np.array(
+        [
+            (1.6 if d.material.clave in {"aserrin", "cascarilla_arroz", "carton", "paja"} else 1.0)
+            * prefs.get(d.material.clave, 1.0)
+            for d in activos
+        ],
+        dtype=float,
+    )
+    w_hojas_primero = np.array(
+        [
+            (
+                0.25
+                if d.material.clave in {"aserrin", "cascarilla_arroz", "carton"}
+                else (1.5 if d.material.clave in {"hojas_secas", "poda_arbustos"} else 1.0)
+            )
+            * prefs.get(d.material.clave, 1.0)
+            for d in activos
+        ],
+        dtype=float,
+    )
+    w_estiercol_fruta = np.array(
+        [
+            (
+                1.5
+                if d.material.categoria in {"estiercol", "residuo_humedo"}
+                else (0.7 if d.material.clave == "hojas_secas" else 1.0)
+            )
+            * prefs.get(d.material.clave, 1.0)
+            for d in activos
+        ],
+        dtype=float,
+    )
+
+    # Reservas de stock en primeros pasos para evitar desperdicio en el último lote
+    reserva_aserrin = {
+        i: 0.40 for i, d in enumerate(activos) if d.material.clave in {"hojas_secas", "poda_arbustos"}
+    }
+    sin_aserrin_ini = {
+        i: 0.15
+        for i, d in enumerate(activos)
+        if d.material.clave in {"aserrin", "cascarilla_arroz", "carton"}
+    }
+    reserva_3_tercios = {
+        i: round(max(0.20, min(0.45, (x_max[i] / max(d.kg, 1.0)) * 0.42)), 2) for i, d in enumerate(activos)
+    }
+    reserva_3_dos = {
+        i: round(max(0.30, min(0.65, (x_max[i] / max(d.kg, 1.0)) * 0.55)), 2) for i, d in enumerate(activos)
+    }
+
+    cap_tercio = max(5.0, max_compostable / 3.0)
+    cap_mitad = max(5.0, max_compostable * 0.52)
+    cap_cuarenta = max(5.0, max_compostable * 0.42)
+
+    estrategias = [
+        (
+            "Plan equilibrado en 3 recetas sucesivas",
+            "Dosifica N y carbono desde la Receta 1 para que las Recetas 2 y 3 aprovechen lo restante.",
+            [
+                ("Receta 1 · Carga equilibrada inicial", cap_tercio, w_base, reserva_3_tercios),
+                ("Receta 2 · Con lo sobrante de la 1", cap_tercio, w_base, reserva_3_dos),
+                ("Receta 3 · Agota lo que sobró de la 1 y 2", total_inicial, w_base, None),
+            ],
+        ),
+        (
+            "Plan con aserrín/secos densos en Receta 1 → hojas en siguientes",
+            "Integra primero aserrín o cascarilla reservando hojas para rescatar el resto después.",
+            [
+                (
+                    "Receta 1 · Integra secos lentos (aserrín/cascarilla)",
+                    cap_cuarenta,
+                    w_fibra_sec,
+                    reserva_aserrin,
+                ),
+                ("Receta 2 · Con las hojas y húmedos que sobraron", cap_cuarenta, w_base, None),
+                ("Receta 3 · Aprovechamiento del sobrante restante", total_inicial, w_base, None),
+            ],
+        ),
+        (
+            "Plan con hojas/poda en Receta 1 → aserrín y resto en siguientes",
+            "Arma primero mezcla con hojas/verdes sin gastar aserrín y lo consume en la Receta 2.",
+            [
+                ("Receta 1 · Hojas y verdes primero", cap_cuarenta, w_hojas_primero, sin_aserrin_ini),
+                ("Receta 2 · Suma el aserrín/cascarilla que sobró", cap_cuarenta, w_fibra_sec, None),
+                ("Receta 3 · Rescate final con lo que aún queda", total_inicial, w_base, None),
+            ],
+        ),
+        (
+            "Plan en 2 pilas grandes consecutivas",
+            "Divide en dos pilas grandes sucesivas: la segunda absorbe todo lo aprovechable restante.",
+            [
+                ("Receta 1 · Primer lote principal", cap_mitad, w_estiercol_fruta, reserva_3_dos),
+                ("Receta 2 · Segundo lote con todo el sobrante", total_inicial, w_base, None),
+            ],
+        ),
+    ]
+
+    planes_ok: list[dict] = []
+    firmas_vistas: list[list[tuple[str, float]]] = []
+    for nombre, descripcion, pasos_pol in estrategias:
+        plan = _simular_secuencia(
+            activos,
+            capacidad_kg,
+            rangos,
+            pasos_pol,
+            preferencias=preferencias,
+            limite_estiercol_frac=limite_estiercol_frac,
+        )
+        if not plan:
+            continue
+        firma = _firma_plan(plan)
+        es_dup = False
+        for fp in firmas_vistas:
+            if len(fp) == len(firma):
+                fmap = dict(fp)
+                cmap = dict(firma)
+                d_tot = sum(abs(fmap.get(k, 0.0) - cmap.get(k, 0.0)) for k in set(fmap) | set(cmap))
+                if d_tot < max(8.0, 0.04 * plan["total_usado_kg"]):
+                    es_dup = True
+        if es_dup and len(planes_ok) >= 1:
+            continue
+        firmas_vistas.append(firma)
+        plan["nombre"] = nombre
+        plan["descripcion"] = descripcion
+        planes_ok.append(plan)
+
+    # Ordenar de mayor a menor % de material aprovechado (menor desperdicio)
+    planes_ok.sort(key=lambda p: (-p["aprovechamiento_total_pct"], p["n_recetas"]))
+    for idx, p in enumerate(planes_ok[:max_planes], start=1):
+        p["id"] = idx
+        p["es_mas_optimo"] = idx == 1
+    return planes_ok[:max_planes]
+
+
+def generar_combinaciones(
+    disponibles: list[Disponible],
+    capacidad_kg: float,
+    rangos: Rangos = Rangos(),
+    *,
+    max_recetas: int = 5,
+    preferencias: dict[str, float] | None = None,
+    limite_estiercol_frac: float | None = None,
+) -> dict:
+    """Genera múltiples recetas de composta factibles maximizando el aprovechamiento de los materiales."""
+    if capacidad_kg <= 0:
+        raise ValueError("capacidad_kg debe ser mayor que cero.")
+
+    activos = _fusionar_disponibles(disponibles)
+    catalogo = {d.material.clave: d.material for d in activos}
+    total_disponible = sum(d.kg for d in activos)
+    prefs = preferencias or {}
+
+    if not activos:
+        return {
+            "recetas": [],
+            "planes": [],
+            "total_disponible_kg": 0.0,
+            "capacidad_kg": float(capacidad_kg),
+            "diagnostico": _diagnosticar_infactibilidad(activos, rangos),
+        }
+
+    # Pesos base: prioriza aprovechar el total disponible y dar ligero plus al material marcado entrante
+    w_global = np.array(
+        [prefs.get(d.material.clave, 1.0) + (0.04 if d.entrante else 0.0) for d in activos],
+        dtype=float,
+    )
+    recetas_cand: list[tuple[str, str, np.ndarray]] = []
+    sols_previas: list[np.ndarray] = []
+
+    # 1. Máximo aprovechamiento global del inventario
+    x1 = _resolver_lp_stock(
+        activos, capacidad_kg, rangos, w_global, limite_estiercol_frac=limite_estiercol_frac
+    )
+    if x1 is not None:
+        sols_previas.append(x1)
+        recetas_cand.append(
+            (
+                "Máximo aprovechamiento del inventario",
+                "Usa la mayor cantidad total posible de tus materiales dentro de los rangos objetivo.",
+                x1,
+            )
+        )
+
+    # 2. Mezcla diversificada (limita dominancia de un solo ingrediente al 50% si hay >=3 materiales)
+    if len(activos) >= 3:
+        for max_parte in (0.45, 0.58):
+            filas_div = []
+            b_div = []
+            for idx in range(len(activos)):
+                if activos[idx].material.clave == "tierra_cobertura":
+                    continue
+                fila = np.full(len(activos), -max_parte, dtype=float)
+                fila[idx] += 1.0
+                filas_div.append(fila)
+                b_div.append(0.0)
+            x_div = _resolver_lp_stock(
+                activos,
+                capacidad_kg,
+                rangos,
+                w_global,
+                limite_estiercol_frac=limite_estiercol_frac,
+                filas_extra=filas_div,
+                b_extra=b_div,
+            )
+            if x_div is not None and _es_distinta(x_div, sols_previas):
+                sols_previas.append(x_div)
+                recetas_cand.append(
+                    (
+                        "Fórmula diversificada multi-material",
+                        "Reparte la pila combinando más materiales juntos sin concentrar en uno solo.",
+                        x_div,
+                    )
+                )
+                break
+
+    # 3. Margen operativo seguro (zona central de C/N y humedad)
+    cn_centro = 0.5 * (rangos.cn_min + rangos.cn_max)
+    hum_centro = 0.5 * (rangos.humedad_min + rangos.humedad_max)
+    rangos_seguros = Rangos(
+        cn_min=min(cn_centro - 1.5, rangos.cn_min + 2.0),
+        cn_max=max(cn_centro + 1.5, rangos.cn_max - 2.0),
+        humedad_min=min(hum_centro - 3.0, rangos.humedad_min + 4.0),
+        humedad_max=max(hum_centro + 3.0, rangos.humedad_max - 4.0),
+    )
+    x_seg = _resolver_lp_stock(
+        activos, capacidad_kg, rangos_seguros, w_global, limite_estiercol_frac=limite_estiercol_frac
+    )
+    if x_seg is not None and _es_distinta(x_seg, sols_previas):
+        sols_previas.append(x_seg)
+        recetas_cand.append(
+            (
+                "Equilibrio seguro (margen central)",
+                "Deja margen operativo frente a variaciones de humedad sin quedar al borde C/N o % agua.",
+                x_seg,
+            )
+        )
+
+    # 4. Priorizando rescate de residuos marcados como entrantes (si existen)
+    if any(d.entrante for d in activos) and any(not d.entrante for d in activos):
+        w_ent = np.array(
+            [(1.5 if d.entrante else 0.15) * prefs.get(d.material.clave, 1.0) for d in activos],
+            dtype=float,
+        )
+        x_ent = _resolver_lp_stock(
+            activos, capacidad_kg, rangos, w_ent, limite_estiercol_frac=limite_estiercol_frac
+        )
+        if x_ent is not None and _es_distinta(x_ent, sols_previas):
+            sols_previas.append(x_ent)
+            recetas_cand.append(
+                (
+                    "Prioridad máxima al residuo entrante",
+                    "Maximiza aceptar residuos entrantes usando el mínimo material seco necesario.",
+                    x_ent,
+                )
+            )
+
+    # 5. Alternativas rotando materiales principales de la solución 1
+    if x1 is not None and len(activos) >= 3:
+        indices_ordenados = sorted(
+            [
+                i
+                for i in range(len(activos))
+                if x1[i] > 5.0 and activos[i].material.clave != "tierra_cobertura"
+            ],
+            key=lambda i: x1[i],
+            reverse=True,
+        )
+        for idx_rot in indices_ordenados[:4]:
+            if len(recetas_cand) >= max_recetas + 2:
+                break
+            cotas_rot = [(0.0, float(d.kg)) for d in activos]
+            cotas_rot[idx_rot] = (0.0, round(float(x1[idx_rot]) * 0.25, 2))
+            x_rot = _resolver_lp_stock(
+                activos,
+                capacidad_kg,
+                rangos,
+                w_global,
+                limite_estiercol_frac=limite_estiercol_frac,
+                cotas_override=cotas_rot,
+            )
+            if x_rot is not None and _es_distinta(x_rot, sols_previas):
+                sols_previas.append(x_rot)
+                nombre_rot = activos[idx_rot].material.nombre
+                recetas_cand.append(
+                    (
+                        f"Alternativa reduciendo {nombre_rot}",
+                        f"Fórmula distinta reduciendo a ≤25 % el uso de {nombre_rot.lower()}.",
+                        x_rot,
+                    )
+                )
+
+    recetas_out: list[dict] = []
+    for idx, (nombre, enfoque, x) in enumerate(recetas_cand, start=1):
+        kg_dict = {d.material.clave: round(float(v), 1) for d, v in zip(activos, x, strict=True) if v > 0.4}
+        res = resumen_mezcla(kg_dict, rangos, catalogo=catalogo)
+        if not res["cumple"] or res["total_kg"] <= 0:
+            continue
+        tot = res["total_kg"]
+        sobrante = {
+            d.material.clave: round(max(0.0, d.kg - kg_dict.get(d.material.clave, 0.0)), 1) for d in activos
+        }
+        sobrante_no_cero = {k: v for k, v in sobrante.items() if v > 0.4}
+        recetas_out.append(
+            {
+                "id": idx,
+                "nombre": nombre,
+                "enfoque": enfoque,
+                "resumen": res,
+                "aprovechamiento_stock_pct": round(min(100.0, 100.0 * tot / total_disponible), 1)
+                if total_disponible > 0
+                else 0.0,
+                "uso_capacidad_pct": round(min(100.0, 100.0 * tot / capacidad_kg), 1),
+                "sobrante_kg": sobrante_no_cero,
+                "total_sobrante_kg": round(max(0.0, total_disponible - tot), 1),
+            }
+        )
+
+    recetas_out.sort(key=lambda r: (-r["resumen"]["total_kg"], r["id"]))
+    recetas_out = recetas_out[:max_recetas]
+    for i, r in enumerate(recetas_out, start=1):
+        r["id"] = i
+
+    planes = generar_planes_secuenciales(
+        disponibles,
+        capacidad_kg,
+        rangos,
+        max_planes=4,
+        preferencias=preferencias,
+        limite_estiercol_frac=limite_estiercol_frac,
+    )
+    diagnostico = [] if (recetas_out or planes) else _diagnosticar_infactibilidad(activos, rangos)
+    return {
+        "recetas": recetas_out,
+        "planes": planes,
+        "total_disponible_kg": round(total_disponible, 1),
+        "capacidad_kg": float(capacidad_kg),
+        "diagnostico": diagnostico,
+    }
+
+
+def recomendar_para_uso(
+    uso: str,
+    disponibles: list[Disponible],
+    capacidad_kg: float = 7000.0,
+    rangos_base: Rangos | None = None,
+) -> dict:
+    """Calcula la mejor composta para el cultivo/planta elegido con los materiales disponibles."""
+    if capacidad_kg <= 0:
+        raise ValueError("capacidad_kg debe ser mayor que cero.")
+    activos = _fusionar_disponibles(disponibles)
+    if not activos:
+        raise ValueError("Agrega al menos un material con cantidad mayor que cero en tu inventario.")
+
+    clave_uso, nota_mapeo = interpretar_uso_cultivo(uso)
+    perfil = USOS_CULTIVO[clave_uso]
+    r_ideal: Rangos = (
+        rangos_base if (clave_uso == "general" and rangos_base is not None) else perfil["rangos_objetivo"]
+    )
+    combo = generar_combinaciones(
+        activos,
+        capacidad_kg,
+        r_ideal,
+        max_recetas=4,
+        preferencias=perfil["preferencias"],
+        limite_estiercol_frac=perfil["max_estiercol_frac"],
+    )
+    uso_fallback = False
+    rangos_aplicados = r_ideal
+    if not combo["recetas"] and r_ideal != Rangos():
+        uso_fallback = True
+        rangos_aplicados = Rangos()
+        combo = generar_combinaciones(
+            activos,
+            capacidad_kg,
+            rangos_aplicados,
+            max_recetas=4,
+            preferencias=perfil["preferencias"],
+            limite_estiercol_frac=None,
+        )
+
+    catalogo = {d.material.clave: d.material for d in activos}
+    principal = combo["recetas"][0] if combo["recetas"] else None
+    # Sin receta dentro de los rangos no hay pila que armar: antes se describía el inventario crudo
+    # como "fórmula optimizada". El diagnóstico dice qué material falta.
+    pasos, plan_control = (
+        _pasos_y_control(clave_uso, principal["resumen"], perfil["notas_especificas"], catalogo=catalogo)
+        if principal
+        else ([], [])
+    )
+    return {
+        "uso_clave": clave_uso,
+        "uso_ingresado": uso,
+        "titulo": perfil["titulo"],
+        "nota_mapeo": nota_mapeo,
+        "uso_fallback_rangos_generales": uso_fallback,
+        "rangos_objetivo": {
+            "cn_min": rangos_aplicados.cn_min,
+            "cn_max": rangos_aplicados.cn_max,
+            "humedad_min": rangos_aplicados.humedad_min,
+            "humedad_max": rangos_aplicados.humedad_max,
+        },
+        "si_cambia_por_planta": perfil["si_cambia_por_planta"],
+        "dosis_referencia": perfil["dosis_referencia"],
+        "notas_especificas": perfil["notas_especificas"],
+        "recetas": combo["recetas"],
+        "planes": combo["planes"],
+        "receta_principal": principal,
+        "diagnostico": combo["diagnostico"],
+        "paso_a_paso": pasos,
+        "plan_control": plan_control,
+        "fuentes": [CORNELL, MMAYA],
+    }
 
 
 def recomendar_combinacion(

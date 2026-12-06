@@ -6,6 +6,8 @@ const fmt = (n, d = 0) =>
   n == null || !Number.isFinite(Number(n))
     ? "—"
     : Number(n).toLocaleString("es-BO", { maximumFractionDigits: d, minimumFractionDigits: d });
+// Límite de un rango tal como se ingresó: 20 o 22,5 (sin redondear 22,5 a 23).
+const fmtLim = (n) => fmt(n, Number.isInteger(Number(n)) ? 0 : 1);
 
 function el(tag, attrs = {}, ...hijos) {
   const e = document.createElement(tag);
@@ -37,21 +39,26 @@ async function api(ruta, opciones) {
     let txt = "";
     try {
       const j = await r.json();
-      txt = j.detail || JSON.stringify(j);
+      // FastAPI devuelve un texto (HTTPException) o una lista de errores de validación (Pydantic).
+      txt = Array.isArray(j.detail)
+        ? j.detail.map((d) => String(d.msg || "").replace(/^Value error, /, "")).join(" ")
+        : j.detail || JSON.stringify(j);
     } catch {
-      txt = await r.text();
+      txt = "";
     }
-    throw new Error(`${ruta}: ${r.status} ${txt}`);
+    throw new Error(r.status >= 500 || !txt ? `El servidor no pudo responder (${r.status}). Intenta de nuevo.` : txt);
   }
   return r.json();
 }
 
+
 const ESTADO = {
   materiales: [],
   matPorClave: {},
+  nombresCustom: {},
   recetaDemo: null,
   ultimaMezcla: null,
-  ultimaRecomendacion: null,
+  ultimoUso: null,
   lab: {
     kg: {},
     balance: null,
@@ -95,7 +102,30 @@ function irAPestana(vista) {
 $$(".pestanas button").forEach((b) => b.addEventListener("click", () => irAPestana(b.dataset.vista)));
 
 /* ==================== 1. MEZCLA (BIO FORMULA) ==================== */
-function filaMaterial({ clave, kg, entrante }) {
+let customCounter = 0;
+const nombreCatalogo = (clave) => ESTADO.matPorClave[clave]?.nombre || ESTADO.nombresCustom[clave] || clave;
+
+function filaMaterial({ clave, kg, entrante, personalizado = false, nombre = "", n_pct = 1.5, cn = 25, humedad_pct = 55 }) {
+  if (personalizado) {
+    customCounter += 1;
+    const cClave = `custom_${customCounter}`;
+    const cBox = el(
+      "div",
+      { class: "custom-box" },
+      el("label", { class: "full" }, "Material (ingresado)", el("input", { type: "text", class: "custom-nombre", value: nombre || "Material local", placeholder: "Ej: borra, rastrojo..." })),
+      el("label", {}, "% N", el("input", { type: "number", class: "custom-n", min: "0", max: "20", step: "any", value: n_pct })),
+      el("label", {}, "C/N", el("input", { type: "number", class: "custom-cn", min: "0", max: "1500", step: "any", value: cn })),
+      el("label", {}, "Hum %", el("input", { type: "number", class: "custom-hum", min: "0", max: "99", step: "any", value: humedad_pct }))
+    );
+    return el(
+      "tr",
+      { "data-custom": cClave },
+      el("td", {}, cBox),
+      el("td", {}, el("input", { type: "number", class: "kg", min: "0", step: "any", value: kg })),
+      el("td", {}, el("input", { type: "checkbox", class: "ent", ...(entrante ? { checked: "" } : {}) })),
+      el("td", {}, el("button", { type: "button", class: "quitar", title: "Quitar", onclick: (e) => e.target.closest("tr").remove() }, "×"))
+    );
+  }
   const select = el(
     "select",
     { class: "mat" },
@@ -106,20 +136,37 @@ function filaMaterial({ clave, kg, entrante }) {
     "tr",
     {},
     el("td", {}, select),
-    el("td", {}, el("input", { type: "number", class: "kg", min: "0", step: "50", value: kg })),
+    el("td", {}, el("input", { type: "number", class: "kg", min: "0", step: "any", value: kg })),
     el("td", {}, el("input", { type: "checkbox", class: "ent", ...(entrante ? { checked: "" } : {}) })),
     el("td", {}, el("button", { type: "button", class: "quitar", title: "Quitar", onclick: (e) => e.target.closest("tr").remove() }, "×"))
   );
 }
 
 function leerFormularioMezcla() {
-  const disponibles = $$("#filas tr").map((tr) => ({
-    clave: $(".mat", tr).value,
-    kg: Number($(".kg", tr).value) || 0,
-    entrante: $(".ent", tr).checked,
-  }));
+  ESTADO.nombresCustom = {};
+  const disponibles = $$("#filas tr").map((tr) => {
+    const customId = tr.getAttribute("data-custom");
+    if (customId) {
+      const nom = ($(".custom-nombre", tr).value || "Material local").trim();
+      ESTADO.nombresCustom[customId] = `${nom} (ingresado)`;
+      return {
+        clave: customId,
+        kg: Number($(".kg", tr).value) || 0,
+        entrante: $(".ent", tr).checked,
+        nombre: nom,
+        n_pct: Number($(".custom-n", tr).value) || 0,
+        cn: Number($(".custom-cn", tr).value) || 0,
+        humedad_pct: Number($(".custom-hum", tr).value) || 0,
+      };
+    }
+    return {
+      clave: $(".mat", tr).value,
+      kg: Number($(".kg", tr).value) || 0,
+      entrante: $(".ent", tr).checked,
+    };
+  });
   const rangos = Object.fromEntries(["cn_min", "cn_max", "humedad_min", "humedad_max"].map((k) => [k, Number($(`#${k}`).value)]));
-  return { disponibles, capacidad_kg: Number($("#capacidad").value), rangos, receta: ESTADO.recetaDemo };
+  return { disponibles, capacidad_kg: Number($("#capacidad").value) || 7000, rangos, receta: ESTADO.recetaDemo };
 }
 
 function medidor(nombre, valor, min, max, escalaMax, unidad = "") {
@@ -160,7 +207,7 @@ function pintarResultadoMezcla(contenedor, r, rangos, entrantes) {
           el(
             "div",
             { class: "item" },
-            el("span", {}, ESTADO.matPorClave[clave]?.nombre || clave),
+            el("span", {}, nombreCatalogo(clave)),
             el("div", { class: `bar ${entrantes.has(clave) ? "entrante" : ""}`, style: `width:${(kg / max) * 100}%` }),
             el("span", { class: "kg" }, `${fmt(kg)} kg (${fmt((100 * kg) / total, 0)}%)`)
           )
@@ -168,6 +215,131 @@ function pintarResultadoMezcla(contenedor, r, rangos, entrantes) {
     ),
     r.limitantes?.length ? el("ul", { class: "limitantes" }, r.limitantes.map((t) => el("li", {}, t))) : ""
   );
+}
+
+function pintarLoteSecuencial(lote, esUltimo, entrantes = new Set()) {
+  const rs = lote.resumen;
+  const max = Math.max(...Object.values(rs.kg), 1);
+  const sobrantes = Object.entries(lote.sobrante_tras_lote || {})
+    .filter(([, v]) => v >= 0.4)
+    .map(([k, v]) => `${nombreCatalogo(k)}: ${fmt(v)} kg`);
+
+  return el(
+    "article",
+    { class: "lote-card" },
+    el(
+      "div",
+      { class: "combo-cab" },
+      el("div", {}, el("strong", {}, `${lote.lote_num}. ${lote.titulo}`)),
+      el("button", {
+        type: "button",
+        class: "btn-accion-chica",
+        onclick: () => enviarMezclaALab(rs.kg, `Receta ${lote.lote_num} (${fmt(rs.total_kg)} kg)`),
+      }, "Simular 3D →")
+    ),
+    el(
+      "div",
+      { class: "combo-badges", style: "margin-top:.3rem" },
+      el("span", { class: "estado ok" }, `${fmt(rs.total_kg)} kg (${fmt(lote.aprovechamiento_paso_pct, 1)} % del stock inicial)`),
+      el("span", { class: "etiqueta" }, `C/N ${fmt(rs.cn, 1)}`),
+      el("span", { class: "etiqueta" }, `Hum. ${fmt(rs.humedad_pct, 1)} %`)
+    ),
+    el(
+      "div",
+      { class: "composicion", style: "margin-top:.45rem" },
+      Object.entries(rs.kg)
+        .filter(([, v]) => v > 0)
+        .map(([k, v]) =>
+          el(
+            "div",
+            { class: "item" },
+            el("span", {}, nombreCatalogo(k)),
+            el("div", { class: `bar ${entrantes.has(k) ? "entrante" : ""}`, style: `width:${(v / max) * 100}%` }),
+            el("span", { class: "kg" }, `${fmt(v)} kg (${fmt(rs.porcentajes[k], 1)}%)`)
+          )
+        )
+    ),
+    el(
+      "div",
+      { class: "lote-sobrante" },
+      el(
+        "span",
+        {},
+        sobrantes.length
+          ? `${esUltimo ? "Sobrante final después de esta receta" : `Sobra para la Receta ${lote.lote_num + 1}`}: `
+          : "Todo el material compostable quedó aprovechado aquí.",
+        sobrantes.length ? el("b", {}, sobrantes.join(" · ")) : null
+      ),
+      el("span", { class: "ayuda-inline" }, `Restante: ${fmt(lote.total_sobrante_tras_lote_kg)} kg`)
+    )
+  );
+}
+
+function pintarPlanElegido(contenedor, plan, entrantes) {
+  const sobraFinal = Object.entries(plan.sobrante_final_kg || {})
+    .filter(([, v]) => v >= 0.4)
+    .map(([k, v]) => `${nombreCatalogo(k)}: ${fmt(v)} kg`);
+  contenedor.replaceChildren(
+    el(
+      "div",
+      { class: "cadena-lotes" },
+      el("p", { class: "ayuda", style: "margin:0" }, plan.descripcion),
+      plan.lotes.map((lote, idx) => pintarLoteSecuencial(lote, idx === plan.lotes.length - 1, entrantes))
+    ),
+    el(
+      "div",
+      { class: "plan-resumen-final" },
+      el(
+        "div",
+        { style: "display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem;margin-bottom:.3rem" },
+        el("strong", {}, `Resumen del plan: ${fmt(plan.total_usado_kg)} de ${fmt(plan.total_inicial_kg)} kg aprovechados (${fmt(plan.aprovechamiento_total_pct, 1)} %) en ${plan.n_recetas} recetas`),
+        el("span", { class: `estado ${plan.total_sobrante_kg < 1 ? "ok" : "no"}` }, plan.total_sobrante_kg < 1 ? "0 kg sin usar" : `Restante: ${fmt(plan.total_sobrante_kg)} kg`)
+      ),
+      sobraFinal.length
+        ? el("p", { class: "ayuda", style: "margin:0 0 .25rem" }, `Saldo no combinado al final: ${sobraFinal.join(" · ")}.`)
+        : null,
+      el("p", { class: "fuente", style: "margin:0" }, plan.nota_sobrante)
+    )
+  );
+}
+
+function pintarPlanesEnContenedor(caja, planes, diagnostico, entrantes, prefijoId) {
+  if (!planes?.length) {
+    const msgs = diagnostico?.length
+      ? diagnostico
+      : ["No se encontró una combinación dentro de los rangos C/N y humedad con los materiales actuales."];
+    caja.replaceChildren(
+      el("p", { class: "aviso", style: "color:var(--alerta)" }, "Con estos materiales todavía no es posible equilibrar la pila:"),
+      el("ul", { class: "limitantes" }, msgs.map((m) => el("li", {}, m)))
+    );
+    return;
+  }
+  const detalle = el("div", { id: `${prefijoId}-detalle` });
+  let idxActivo = 0;
+  const botones = planes.map((p, idx) =>
+    el(
+      "button",
+      {
+        type: "button",
+        class: `plan-btn ${idx === 0 ? "activa" : ""}`,
+        onclick: () => {
+          idxActivo = idx;
+          botones.forEach((b, j) => b.classList.toggle("activa", j === idxActivo));
+          pintarPlanElegido(detalle, planes[idxActivo], entrantes);
+        },
+      },
+      el(
+        "div",
+        { class: "plan-btn-cab" },
+        el("span", {}, `Plan ${p.id} · ${fmt(p.aprovechamiento_total_pct, 1)} %`),
+        p.es_mas_optimo ? el("span", { class: "estado ok" }, "Más óptimo") : el("span", { class: "etiqueta" }, `${p.n_recetas} recetas`)
+      ),
+      el("span", { style: "font-size:.8rem;font-weight:600" }, p.nombre),
+      el("small", {}, `${fmt(p.total_usado_kg)} kg usados · sobra ${fmt(p.total_sobrante_kg)} kg`)
+    )
+  );
+  pintarPlanElegido(detalle, planes[0], entrantes);
+  caja.replaceChildren(el("div", { class: "planes-lista" }, botones), detalle);
 }
 
 async function calcularMezcla(ev) {
@@ -181,11 +353,12 @@ async function calcularMezcla(ev) {
     pintarResultadoMezcla($("#tarjeta-opt .contenido"), res.optimizada, res.rangos, entrantes);
     const caja = $("#mejora");
     if (res.mejora_kg == null || !res.receta_fija?.cumple || res.receta_fija.aceptado_kg <= 0) {
-      caja.replaceChildren("Sin comparación. Hace falta una receta fija válida con cantidad positiva.");
+      caja.replaceChildren("Sin comparación contra receta fija (necesita verduras, cascarilla y tomate con stock positivo). Revisa abajo los planes secuenciales con tus materiales.");
       caja.classList.remove("oculto");
     } else if (res.mejora_kg > 0.5) {
       caja.replaceChildren(
         el("b", {}, `+${fmt(res.mejora_kg)} kg`),
+        res.mejora_pct != null ? ` (+${fmt(res.mejora_pct)} %)` : "",
         " más que la receta fija con los mismos materiales, sin salir de los rangos de la guía.",
       );
       caja.classList.remove("oculto");
@@ -193,49 +366,61 @@ async function calcularMezcla(ev) {
       caja.classList.add("oculto");
     }
     document.dispatchEvent(new CustomEvent("minka:mezcla", { detail: res }));
+    await calcularPorUso({ avisarUsuario: Boolean(ev) });
   } catch (e) {
     avisar(e.message);
   }
 }
 
-async function recomendarCombinacion(ev) {
-  ev?.preventDefault();
-  const tipo = $("#rec-tipo").value;
-  const peso_entrante_kg = Number($("#rec-kg").value) || 1000;
-  const capacidad_kg = Number($("#capacidad").value) || 7000;
+async function calcularPorUso(evOrOpts = {}) {
+  const esSubmit = evOrOpts instanceof Event;
+  if (esSubmit) evOrOpts.preventDefault();
+  const notificar = esSubmit || Boolean(evOrOpts?.avisarUsuario);
+  const uso = ($("#uso-cultivo").value || "").trim() || "general";
+  const datosForm = leerFormularioMezcla();
+  const btn = $("#btn-uso-submit");
+  const txtOriginal = btn?.textContent;
+  if (btn && notificar) {
+    btn.disabled = true;
+    btn.textContent = "Calculando...";
+  }
   try {
-    const rec = await api("/api/mezcla/recomendar", {
+    const res = await api("/api/mezcla/uso", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ tipo, peso_entrante_kg, capacidad_kg }),
+      body: JSON.stringify({
+        uso,
+        disponibles: datosForm.disponibles,
+        capacidad_kg: datosForm.capacidad_kg,
+        rangos: datosForm.rangos,
+      }),
     });
-    ESTADO.ultimaRecomendacion = rec;
-    $("#tarjeta-recomendacion").classList.remove("oculto");
-    $("#rec-titulo").textContent = rec.titulo;
-    const r = rec.resumen;
-    const max = Math.max(...Object.values(r.kg), 1);
+    ESTADO.ultimoUso = res;
+    $("#tarjeta-uso").classList.remove("oculto");
+    $("#uso-titulo").textContent = `Planes en recetas sucesivas · ${res.titulo}`;
+    const entrantes = new Set(datosForm.disponibles.filter((d) => d.entrante).map((d) => d.clave));
+    const rObj = res.rangos_objetivo;
+    const planesContenedor = el("div");
+    pintarPlanesEnContenedor(planesContenedor, res.planes || [], res.diagnostico, entrantes, "uso-planes");
 
-    $("#rec-contenido").replaceChildren(
-      el("div", { class: "cifra" }, fmt(r.total_kg), " ", el("small", {}, `kg mezcla total (C/N ${fmt(r.cn, 1)} · Humedad ${fmt(r.humedad_pct, 1)} %)`)),
-      el("p", { class: "ayuda", style: "margin-top:.5rem" }, rec.por_que_juntos),
+    $("#uso-contenido").replaceChildren(
       el(
         "div",
-        { class: "composicion" },
-        Object.entries(r.kg)
-          .filter(([, v]) => v > 0)
-          .map(([k, v]) =>
-            el(
-              "div",
-              { class: "item" },
-              el("span", {}, ESTADO.matPorClave[k]?.nombre || k),
-              el("div", { class: "bar entrante", style: `width:${(v / max) * 100}%` }),
-              el("span", { class: "kg" }, `${fmt(v)} kg (${fmt(r.porcentajes[k], 1)}%)`)
-            )
-          )
+        { class: "uso-info-box" },
+        res.nota_mapeo ? el("p", { style: "margin:0 0 .35rem;font-weight:600" }, res.nota_mapeo) : null,
+        res.uso_fallback_rangos_generales
+          ? el("p", { style: "margin:0 0 .35rem;color:var(--alerta)" }, "Con tus materiales actuales no se cumple el sub-rango estricto de este cultivo; se aplicaron los rangos generales MMAyA (20–30 C/N).")
+          : null,
+        el("p", { style: "margin:0 0 .35rem" }, el("b", {}, "¿Cambia la composta? "), res.si_cambia_por_planta),
+        el("p", { style: "margin:0 0 .25rem" }, el("b", {}, "Objetivo de pila: "), `C/N ${fmtLim(rObj.cn_min)}–${fmtLim(rObj.cn_max)} · Humedad ${fmtLim(rObj.humedad_min)}–${fmtLim(rObj.humedad_max)} %`),
+        el("p", { style: "margin:0;color:var(--suave)" }, res.dosis_referencia)
       ),
-      el("h4", { style: "margin:.9rem 0 .3rem;font-size:.9rem" }, "Paso a paso de preparación"),
-      el("ol", { class: "pasos-lista" }, rec.paso_a_paso.map((p) => el("li", {}, p))),
-      el("h4", { style: "margin:.9rem 0 .3rem;font-size:.9rem" }, "Plan de control recomendado"),
+      planesContenedor,
+      // Sin receta posible no hay paso a paso ni plan de control: el diagnóstico de arriba dice qué falta.
+      ...(!res.paso_a_paso.length ? [] : [
+      el("h4", { style: "margin:1rem 0 .3rem;font-size:.9rem" }, "Paso a paso de elaboración"),
+      el("ol", { class: "pasos-lista" }, res.paso_a_paso.map((p) => el("li", {}, String(p).replace(/^\d+\.\s*/, "")))),
+      el("h4", { style: "margin:1rem 0 .3rem;font-size:.9rem" }, "Plan de control recomendado"),
       el(
         "div",
         { class: "tabla-scroll" },
@@ -246,22 +431,44 @@ async function recomendarCombinacion(ev) {
           el(
             "tbody",
             {},
-            rec.plan_control.map((c) =>
+            res.plan_control.map((c) =>
               el("tr", {}, el("td", {}, c.etapa), el("td", {}, c.frecuencia), el("td", {}, c.variables), el("td", {}, c.criterio_ok))
             )
           )
         )
-      )
+      ),
+      ])
     );
+    if (notificar) {
+      const topPct = res.planes?.[0]?.aprovechamiento_total_pct;
+      avisar(
+        topPct != null
+          ? `Fórmulas actualizadas para ${res.titulo} (hasta ${fmt(topPct, 1)} % aprovechado)`
+          : `Actualizado para ${res.titulo}`,
+        true
+      );
+      if (esSubmit || evOrOpts?.scroll) {
+        $("#tarjeta-uso").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
   } catch (e) {
     avisar(e.message);
+  } finally {
+    if (btn && txtOriginal) {
+      btn.disabled = false;
+      btn.textContent = txtOriginal;
+    }
   }
 }
 
 async function enviarMezclaALab(kgMap, etiqueta) {
   ESTADO.lab.kg = {};
+  let omitidos = 0;
   ESTADO.materiales.forEach((m) => {
     ESTADO.lab.kg[m.clave] = Number(kgMap[m.clave] || 0);
+  });
+  Object.keys(kgMap).forEach((k) => {
+    if (!ESTADO.matPorClave[k] && Number(kgMap[k]) > 0) omitidos += 1;
   });
   ESTADO.lab.modo = "simulacion";
   $("#lab-modo").value = "simulacion";
@@ -271,39 +478,79 @@ async function enviarMezclaALab(kgMap, etiqueta) {
   pintarIntervencionesLab();
   irAPestana("lab");
   await ejecutarSimulacionLab();
-  avisar(`${etiqueta} cargada en Lab 3D`, true);
+  if (omitidos > 0) {
+    avisar(`${etiqueta} cargada en Lab 3D (se omitieron ${omitidos} materiales personalizados sin cinética calibrada).`, true);
+  } else {
+    avisar(`${etiqueta} cargada en Lab 3D`, true);
+  }
 }
 
 async function iniciarMezcla() {
-  ESTADO.materiales = await api("/api/materiales");
-  ESTADO.matPorClave = Object.fromEntries(ESTADO.materiales.map((m) => [m.clave, m]));
-  const demo = await api("/api/mezcla/demo");
+  const [materiales, usos, demo] = await Promise.all([
+    api("/api/materiales"),
+    api("/api/mezcla/usos"),
+    api("/api/mezcla/demo"),
+  ]);
+  MATERIALES = materiales;
+  ESTADO.materiales = MATERIALES;
+  ESTADO.matPorClave = Object.fromEntries(MATERIALES.map((m) => [m.clave, m]));
   ESTADO.recetaDemo = demo.receta;
   $("#capacidad").value = demo.capacidad_kg;
   $("#filas").replaceChildren(...demo.disponibles.map(filaMaterial));
   $("#agregar").addEventListener("click", () => $("#filas").append(filaMaterial({ clave: ESTADO.materiales[0].clave, kg: 0, entrante: false })));
+  $("#agregar-custom").addEventListener("click", () => $("#filas").append(filaMaterial({ personalizado: true, kg: 100, entrante: false })));
   $("#form-mezcla").addEventListener("submit", calcularMezcla);
-  $("#form-recomendar").addEventListener("submit", recomendarCombinacion);
+  $("#form-uso").addEventListener("submit", calcularPorUso);
 
+  // Combobox único (permite elegir de la lista o escribir directamente)
+  const menu = $("#uso-menu");
+  const btnMenu = $("#btn-uso-menu");
+  const inpUso = $("#uso-cultivo");
+  const cerrarMenu = () => {
+    menu.classList.add("oculto");
+    btnMenu.setAttribute("aria-expanded", "false");
+  };
+  menu.replaceChildren(
+    ...usos.map((u) =>
+      el(
+        "li",
+        { role: "option" },
+        el(
+          "button",
+          {
+            type: "button",
+            onclick: () => {
+              inpUso.value = u.titulo;
+              cerrarMenu();
+              calcularPorUso({ avisarUsuario: true, scroll: true });
+            },
+          },
+          u.titulo
+        )
+      )
+    )
+  );
+  btnMenu.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const abierto = !menu.classList.contains("oculto");
+    menu.classList.toggle("oculto", abierto);
+    btnMenu.setAttribute("aria-expanded", String(!abierto));
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".combo-input-wrap")) cerrarMenu();
+  });
+
+  const SIN_RECETA = "No hay una mezcla dentro de los rangos para simular. Primero ajusta tus materiales.";
   $("#btn-opt-a-lab").addEventListener("click", () => {
-    if (ESTADO.ultimaMezcla?.respuesta?.optimizada?.kg) {
-      enviarMezclaALab(ESTADO.ultimaMezcla.respuesta.optimizada.kg, "Mezcla optimizada");
-    }
+    const opt = ESTADO.ultimaMezcla?.respuesta?.optimizada;
+    if (opt?.kg && opt.total_kg > 0) enviarMezclaALab(opt.kg, "Mezcla optimizada");
+    else avisar(SIN_RECETA);
   });
-  $("#btn-rec-a-lab").addEventListener("click", () => {
-    if (ESTADO.ultimaRecomendacion?.resumen?.kg) {
-      enviarMezclaALab(ESTADO.ultimaRecomendacion.resumen.kg, ESTADO.ultimaRecomendacion.titulo);
-    }
-  });
-  $("#btn-rec-cargar").addEventListener("click", () => {
-    if (!ESTADO.ultimaRecomendacion) return;
-    const kg = ESTADO.ultimaRecomendacion.resumen.kg;
-    const filas = Object.entries(kg)
-      .filter(([, v]) => v > 0)
-      .map(([k, v]) => filaMaterial({ clave: k, kg: v, entrante: ["verduras", "fruta", "poda_verde", "pasto"].includes(k) }));
-    $("#filas").replaceChildren(...filas);
-    calcularMezcla();
-    avisar("Combinación cargada en la tabla principal", true);
+  $("#btn-uso-a-lab").addEventListener("click", () => {
+    const loteTop = ESTADO.ultimoUso?.planes?.[0]?.lotes?.[0]?.resumen?.kg;
+    const kgEnviar = loteTop || ESTADO.ultimoUso?.receta_principal?.resumen?.kg;
+    if (kgEnviar) enviarMezclaALab(kgEnviar, ESTADO.ultimoUso.titulo);
+    else avisar(SIN_RECETA);
   });
 
   await calcularMezcla();
@@ -326,7 +573,7 @@ function pintarSlidersLab() {
       const pct = (100 * val) / total;
       const pctSpan = el("span", { class: "ayuda-inline", id: `lab-pct-${m.clave}` }, `${fmt(pct, 1)} %`);
       const rng = el("input", { type: "range", min: "0", max: String(Math.max(3000, Math.ceil(val))), step: "25", value: String(val) });
-      const num = el("input", { type: "number", min: "0", step: "25", value: String(val) });
+      const num = el("input", { type: "number", min: "0", step: "any", value: String(val) });
 
       const actualizar = (nuevo) => {
         const v = Math.max(0, Number(nuevo) || 0);
@@ -778,7 +1025,7 @@ async function iniciarDoctor() {
   );
 
   const [ctrl, evalRes] = await Promise.all([api("/api/doctor/control"), api("/api/doctor/evaluacion")]);
-  $("#doc-plan-control").replaceChildren(...ctrl.pasos.map((p) => el("li", {}, p)));
+  $("#doc-plan-control").replaceChildren(...ctrl.pasos.map((p) => el("li", {}, String(p).replace(/^\d+\.\s*/, ""))));
   $("#doc-eval-box").replaceChildren(
     el("p", { class: "ayuda" }, `Exactitud sobre ${evalRes.n_casos} casos verificados: Doctor RAG ${evalRes.exactitud_doctor_pct} % vs Reglas simples ${evalRes.exactitud_baseline_pct} % (abstenciones correctas ${evalRes.abstenciones_correctas}).`),
     el(
@@ -1407,6 +1654,11 @@ function cercaDePoligono(lon, lat, poligonos) {
 }
 
 function crearMapa(referencia, contornos) {
+  if (typeof maplibregl === "undefined") {
+    mapaListo = Promise.resolve();
+    avisar("MapLibre no está disponible sin conexión; mostrando lista de sitios.");
+    return;
+  }
   mapa = new maplibregl.Map({
     container: "mapa",
     ...VISTA_INICIAL,
@@ -1605,6 +1857,21 @@ function enlacesFuente(fuentes) {
   return fuentes.map((f) => el("li", {}, `${f.dato}. `, el("a", { href: f.url, target: "_blank", rel: "noopener" }, `${f.medio}, ${f.fecha}`)));
 }
 
+// Abre el reporte de una planta y pone el foco en el material que le falta. No rellena nada:
+// los kg los ingresa quien opera la planta.
+function irAReporte(plantaId, clave) {
+  const panel = $("#c-reportes");
+  const tarjeta = document.querySelector(`.reporte[data-planta="${plantaId}"]`);
+  if (!panel || !tarjeta) return;
+  panel.open = true;
+  tarjeta.scrollIntoView({ behavior: "smooth", block: "center" });
+  tarjeta.classList.remove("resaltar");
+  void tarjeta.offsetWidth;
+  tarjeta.classList.add("resaltar");
+  const campo = tarjeta.querySelector(`input[data-clave="${clave}"]`) || tarjeta.querySelector("input[data-clave]");
+  setTimeout(() => campo?.focus({ preventScroll: true }), 450);
+}
+
 function tarjetaReporte(p) {
   const entradas = {};
   const guardar = async () => {
@@ -1618,10 +1885,10 @@ function tarjetaReporte(p) {
       avisar(e.message);
     }
   };
-  const libre = el("input", { type: "number", min: "0", step: "100", value: p.capacidad_libre_kg, onchange: guardar, "aria-label": `Capacidad libre de ${p.nombre}` });
+  const libre = el("input", { type: "number", min: "0", step: "any", value: p.capacidad_libre_kg, onchange: guardar, "aria-label": `Capacidad libre de ${p.nombre}` });
   return el(
     "div",
-    { class: "reporte" },
+    { class: "reporte", "data-planta": p.id },
     el("div", { class: "reporte-cab" }, el("b", {}, p.nombre), el("span", { class: "chip", id: `rep-${p.id}` }, "")),
     el("p", { class: "fuente" }, `${p.operador}. ${p.metodo}. Recibe: ${p.recibe}.`),
     el("label", { class: "fila-rep" }, el("span", {}, "Capacidad libre hoy (kg)"), libre),
@@ -1631,7 +1898,7 @@ function tarjetaReporte(p) {
       "div",
       { class: "rep-grilla" },
       PARA_MEZCLAR.map((c) => {
-        entradas[c] = el("input", { type: "number", min: "0", step: "50", placeholder: "0", value: p.stock[c] || "", onchange: guardar });
+        entradas[c] = el("input", { type: "number", min: "0", step: "any", placeholder: "0", value: p.stock[c] || "", onchange: guardar, "data-clave": c });
         return el("label", {}, el("span", {}, nombreMaterial(c)), entradas[c]);
       }),
     ),
@@ -1736,6 +2003,7 @@ async function buscarPlanta() {
     pintarResultadoC(r);
     pintarMapaC(r);
   } catch (e) {
+    $("#c-resultado .tatu-busca")?.remove();
     avisar(e.message);
   }
 }
@@ -1803,9 +2071,16 @@ function pintarResultadoC(r) {
               "p",
               {},
               Object.keys(o.necesitaria_kg).length
-                ? `Con ${listaKg(o.necesitaria_kg)} aceptaría ${fmt(o.aceptaria_kg)} kg. Si la planta los tiene, que los reporte abajo.`
+                ? `Con ${listaKg(o.necesitaria_kg)} aceptaría ${fmt(o.aceptaria_kg)} kg. Si la planta los tiene, que los reporte.`
                 : o.explicacion,
             ),
+            Object.keys(o.necesitaria_kg).length
+              ? el(
+                  "button",
+                  { type: "button", class: "btn-reportar", onclick: () => irAReporte(o.planta_id, Object.keys(o.necesitaria_kg)[0]) },
+                  "Registrar lo que tiene esta planta →",
+                )
+              : null,
           ),
         ),
       ),
@@ -1869,26 +2144,76 @@ function pintarMapaC(r) {
         [Math.min(...lons), Math.min(...lats)],
         [Math.max(...lons), Math.max(...lats)],
       ],
-      { padding: { top: 80, bottom: 80, left: 60, right: 320 }, maxZoom: 12, duration: 900 },
+      {
+        // En pantallas angostas el margen de escritorio (320 px para las etiquetas) dejaba el mapa sin área.
+        padding: mapaC.getContainer().clientWidth < 700 ? { top: 70, bottom: 40, left: 30, right: 30 } : { top: 80, bottom: 80, left: 60, right: 320 },
+        maxZoom: 12,
+        duration: 900,
+      },
     );
   }
 }
 
 async function confirmarEntregas(r, boton) {
   boton.disabled = true;
-  for (const o of r.plan) {
-    await api("/api/conecta/entregas", {
-      ...JSON_POST,
-      body: JSON.stringify({ origen: r.lote.origen, material: r.lote.material, kg: o.acepta_kg, planta_id: o.planta_id, planta: o.nombre, distancia_km: o.distancia_km }),
-    });
+  try {
+    for (const o of r.plan) {
+      await api("/api/conecta/entregas", {
+        ...JSON_POST,
+        body: JSON.stringify({
+          origen: r.lote.origen,
+          material: r.lote.material,
+          kg: o.acepta_kg,
+          planta_id: o.planta_id,
+          planta: o.nombre,
+          distancia_km: o.distancia_km,
+          mezcla_kg: o.mezcla_kg,
+        }),
+      });
+    }
+    boton.textContent = r.plan.length > 1 ? "Entregas registradas ✓" : "Entrega registrada ✓";
+    await recargarReportes();
+  } catch (e) {
+    boton.disabled = false;
+    avisar(e.message);
   }
-  boton.textContent = "Entregas registradas ✓";
   pintarEntregas();
 }
 
-async function recibir(e) {
-  await api(`/api/conecta/entregas/${e.id}/recibir`, { ...JSON_POST, body: JSON.stringify({ kg_recibidos: e.kg }) });
-  pintarEntregas();
+// Tras confirmar, la capacidad y el material comprometidos ya no están libres: se muestran actualizados.
+async function recargarReportes() {
+  PLANTAS = (await api("/api/conecta/plantas")).plantas;
+  $("#c-reportes-lista").replaceChildren(...PLANTAS.map(tarjetaReporte));
+  estadoReporte();
+}
+
+// La planta confirma con lo que pesó al recibir (como máximo lo enviado).
+async function recibir(e, campo) {
+  const kg = Number(campo?.value);
+  if (!(kg >= 0) || kg > e.kg) return avisar(`Escribe los kg que pesó la planta, entre 0 y ${fmt(e.kg)}.`);
+  try {
+    await api(`/api/conecta/entregas/${e.id}/recibir`, { ...JSON_POST, body: JSON.stringify({ kg_recibidos: kg }) });
+    pintarEntregas();
+  } catch (err) {
+    avisar(err.message);
+  }
+}
+
+function filaEntrega(e) {
+  const detalle = el("div", {}, el("b", {}, `${fmt(e.kg)} kg de ${nombreMaterial(e.material).toLowerCase()}`), el("small", {}, `${e.origen} → ${e.planta}`));
+  if (e.estado === "recibida") return el("li", {}, detalle, el("span", { class: "estado ok" }, `Recibida · ${fmt(e.kg_recibidos)} kg`));
+  const campo = el("input", { type: "number", min: "0", max: String(e.kg), step: "any", value: String(e.kg), "aria-label": "Kg pesados al recibir" });
+  return el(
+    "li",
+    {},
+    detalle,
+    el(
+      "div",
+      { class: "recibir" },
+      el("label", {}, el("span", {}, "kg pesados"), campo),
+      el("button", { class: "secundario", type: "button", onclick: () => recibir(e, campo) }, "Confirmar recepción"),
+    ),
+  );
 }
 
 async function pintarEntregas() {
@@ -1900,24 +2225,8 @@ async function pintarEntregas() {
   caja.replaceChildren(
     el("h3", {}, "Registro de entregas"),
     el("div", { class: "kpis dos" }, kpi(`${fmt(recibidos)} kg`, "recibidos y confirmados por la planta"), kpi(`${fmt(enCamino)} kg`, "en camino, sin confirmar")),
-    el("p", { class: "fuente" }, "Solo cuenta como desviado lo que la planta confirma. Esto alimenta el certificado del generador y Minka Impacto."),
-    el(
-      "ul",
-      { class: "entregas" },
-      lista
-        .slice()
-        .reverse()
-        .map((e) =>
-          el(
-            "li",
-            {},
-            el("div", {}, el("b", {}, `${fmt(e.kg)} kg de ${nombreMaterial(e.material).toLowerCase()}`), el("small", {}, `${e.origen} → ${e.planta}`)),
-            e.estado === "recibida"
-              ? el("span", { class: "estado ok" }, "Recibida")
-              : el("button", { class: "secundario", type: "button", onclick: () => recibir(e) }, "Marcar recibida"),
-          ),
-        ),
-    ),
+    el("p", { class: "fuente" }, "Solo cuenta como desviado lo que la planta confirma con su pesaje al recibir."),
+    el("ul", { class: "entregas" }, lista.slice().reverse().map(filaEntrega)),
   );
 }
 
@@ -2155,9 +2464,9 @@ async function iniciarImpacto() {
   });
 }
 
-/* ==================== ARRANQUE ==================== */
+/* ==================== ARRANQUE UNIFICADO ==================== */
 const [vistaPedida, sitioInicial] = location.hash.slice(1).split("/");
-const vistaInicial = VISTAS.includes(vistaPedida) ? vistaPedida : "territorio";
+const vistaInicial = VISTAS.includes(vistaPedida) ? vistaPedida : "mezcla";
 irAPestana(vistaInicial);
 if (vistaInicial === "territorio" && sitioInicial) iniciarTerritorio().then(() => abrirSitio(sitioInicial));
 (async () => {

@@ -101,23 +101,29 @@ def _fraccion_biodegradable(kg: dict[str, float]) -> tuple[float, float, float]:
     """Estima (vs_pct, nvs_pct, fs_pct) sobre sólidos totales según tipo de sustrato."""
     seco_rapido = 0.0
     seco_lento = 0.0
+    seco_inerte = 0.0
     for clave, valor in kg.items():
         if valor <= 0 or clave not in MATERIALES:
             continue
         m = MATERIALES[clave]
         seco = float(valor) * m.seco_por_kg
-        if m.categoria == "estructurante_seco":
+        if m.categoria == "cobertura_mineral":
+            seco_inerte += seco
+        elif m.categoria == "estructurante_seco":
             seco_lento += seco
         else:
             seco_rapido += seco
-    total_seco = seco_rapido + seco_lento
+    total_seco = seco_rapido + seco_lento + seco_inerte
     if total_seco <= 0:
         return 50.0, 30.0, 20.0
-    frac_rapida = seco_rapido / total_seco
-    # Fracción volátil biodegradable entre 42 % (muy leñoso) y 72 % (fresco de mercado)
-    vs_pct = round(42.0 + 30.0 * frac_rapida, 2)
-    fs_pct = 18.0
-    nvs_pct = round(100.0 - vs_pct - fs_pct, 2)
+    organico = max(1e-6, seco_rapido + seco_lento)
+    frac_rapida = seco_rapido / organico
+    frac_inerte_extra = (seco_inerte / total_seco) * 100.0
+    # Fracción volátil biodegradable entre 42 % (muy leñoso) y 72 % (fresco de mercado), menos inerte
+    fs_pct = round(min(85.0, 18.0 + 0.82 * frac_inerte_extra), 2)
+    factor_org = max(0.05, (100.0 - fs_pct) / 82.0)
+    vs_pct = round((42.0 + 30.0 * frac_rapida) * factor_org, 2)
+    nvs_pct = round(max(0.0, 100.0 - vs_pct - fs_pct), 2)
     return vs_pct, nvs_pct, fs_pct
 
 
