@@ -805,3 +805,6 @@ button.principal:hover, .boton-principal:hover { transform: translateY(-2px); bo
 .btn-reportar:hover { background: var(--verde); color: var(--crema); }
 .reporte.resaltar { animation: resaltar 2.2s ease-out; }
 @keyframes resaltar { 0%, 30% { box-shadow: 0 0 0 4px var(--maiz); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.entregas .recibir { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; justify-content: flex-end; }
+.entregas .recibir label { display: flex; align-items: center; gap: .3rem; font-size: .78rem; color: var(--suave); }
+.entregas .recibir input { width: 6.5rem; }

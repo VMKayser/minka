@@ -97,3 +97,53 @@ def test_plantas_reales_tienen_fuente():
     for p in plantas:
         assert p.fuentes and all(f["url"].startswith("https://") for f in p.fuentes)
         assert p.capacidad_libre_kg > 0 and not p.stock
+
+
+def test_la_recepcion_no_supera_lo_enviado(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from minka import api
+
+    monkeypatch.setattr(api, "REGISTRO", tmp_path / "registro.json")
+    cliente = TestClient(api.app)
+    e = cliente.post(
+        "/api/conecta/entregas",
+        json={"origen": "Mercado", "material": "verduras", "kg": 100, "planta_id": "jardin-botanico"},
+    ).json()
+    ruta = f"/api/conecta/entregas/{e['id']}/recibir"
+    assert cliente.post(ruta, json={"kg_recibidos": 500}).status_code == 422
+    recibida = cliente.post(ruta, json={"kg_recibidos": 92.5}).json()
+    assert recibida["estado"] == "recibida" and recibida["kg_recibidos"] == 92.5
+
+
+def test_la_entrega_descuenta_lo_comprometido_del_reporte(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from minka import api
+
+    monkeypatch.setattr(api, "REGISTRO", tmp_path / "registro.json")
+    monkeypatch.setattr(api, "REPORTES", {})
+    cliente = TestClient(api.app)
+    reporte = {"capacidad_libre_kg": 3000, "stock": {"poda_arbustos": 700, "residuo_tomate": 300}}
+    assert cliente.put("/api/conecta/plantas/jardin-botanico/reporte", json=reporte).status_code == 200
+    lote = {"material": "verduras", "kg": 1000, "lat": -17.7968, "lon": -63.1815}
+    paso = cliente.post("/api/conecta/asignar", json=lote).json()["plan"][0]
+    assert paso["planta_id"] == "jardin-botanico" and paso["acepta_kg"] == 1000
+    cliente.post(
+        "/api/conecta/entregas",
+        json={
+            "origen": "Mercado",
+            "material": "verduras",
+            "kg": 1000,
+            "planta_id": "jardin-botanico",
+            "mezcla_kg": paso["mezcla_kg"],
+        },
+    )
+    planta = next(
+        p for p in cliente.get("/api/conecta/plantas").json()["plantas"] if p["id"] == "jardin-botanico"
+    )
+    usado = paso["mezcla_kg"]
+    assert planta["capacidad_libre_kg"] == round(3000 - sum(usado.values()), 1)
+    assert planta["stock"]["poda_arbustos"] == round(700 - usado["poda_arbustos"], 1)
+    # El material seco que quedó no alcanza para otro lote igual: no se ofrece dos veces.
+    assert cliente.post("/api/conecta/asignar", json=lote).json()["aceptado_kg"] < 1000
