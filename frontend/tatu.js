@@ -89,7 +89,7 @@
     } else if (r.aceptado_kg > 0.5) {
       decir("conecta", "tatu-preocupado", "<b>Encontré planta para una parte.</b> Lo que sobra no tiene lugar hoy; abajo ves cuánto.");
     } else {
-      decir("conecta", "tatu-preocupado", "<b>Hoy ninguna planta puede recibirlo.</b> Prueba con otra cantidad u otro día.");
+      decir("conecta", "tatu-preocupado", "<b>Con lo que reportaron hoy, ninguna planta puede recibirlo.</b> Abajo te digo qué material le faltaría a cada una.");
     }
   });
 
