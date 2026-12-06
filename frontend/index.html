@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css">
   <link rel="stylesheet" href="/static/styles.css">
   <link rel="icon" href="/static/tatu.svg" type="image/svg+xml">
-  <link rel="preload" href="/static/fuentes/baloo2-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fuentes/jakarta-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/static/fuentes/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
@@ -581,7 +581,7 @@
         <div class="columnas-2">
           <form id="form-impacto" class="panel">
             <h3>Registrar lote verificado (3 niveles sin doble conteo)</h3>
-            <p class="ayuda">Deja vacío (null) lo que aún no mediste. Mismo ID sobrescribe el registro previo.</p>
+            <p class="ayuda">Deja vacío lo que aún no mediste. Si repites un ID de lote, se reemplaza el registro anterior.</p>
             <div class="grid-2">
               <label class="campo">ID de lote *
                 <input id="imp-lote-id" type="text" value="LOTE-SCZ-01" required>
@@ -590,16 +590,16 @@
                 <input id="imp-destino" type="text" value="Parcela agrícola Montero" required>
               </label>
               <label class="campo">Nivel 1 · Estimado (kg)
-                <input id="imp-est" type="number" min="0" step="any" placeholder="null">
+                <input id="imp-est" type="number" min="0" step="any" placeholder="Sin medir">
               </label>
               <label class="campo">Nivel 2 · Recibido báscula (kg)
-                <input id="imp-rec" type="number" min="0" step="any" placeholder="null">
+                <input id="imp-rec" type="number" min="0" step="any" placeholder="Sin medir">
               </label>
               <label class="campo">Nivel 3 · Verificado destino útil (kg)
-                <input id="imp-ver" type="number" min="0" step="any" placeholder="null">
+                <input id="imp-ver" type="number" min="0" step="any" placeholder="Sin medir">
               </label>
               <label class="campo">Línea base comparable (kg)
-                <input id="imp-base" type="number" min="0" step="any" placeholder="null">
+                <input id="imp-base" type="number" min="0" step="any" placeholder="Sin medir">
               </label>
             </div>
             <button type="submit" class="principal">Calcular y guardar lote</button>
