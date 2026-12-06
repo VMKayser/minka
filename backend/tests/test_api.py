@@ -10,6 +10,8 @@ def test_salud_y_pagina():
     assert cliente.get("/").status_code == 200
     assert cliente.get("/static/styles.css").status_code == 200
     assert cliente.get("/static/lab3d.js").status_code == 200
+    assert cliente.get("/static/vision.js").status_code == 200
+    assert cliente.get("/static/dibujo.js").status_code == 200
     assert cliente.get("/static/app.js").status_code == 200
 
 
@@ -19,6 +21,29 @@ def test_mezcla_demo_mejora_sobre_receta_fija():
     assert r["optimizada"]["cumple"]
     assert r["receta_fija"]["cumple"]
     assert r["mejora_kg"] > 0
+    assert len(r["combinaciones"]) >= 1
+    assert len(r["planes"]) >= 1
+
+    custom_resp = cliente.post(
+        "/api/mezcla/combinaciones",
+        json={
+            "disponibles": [
+                {"clave": "fruta", "kg": 400, "entrante": True},
+                {"clave": "hojas_secas", "kg": 500},
+                {
+                    "clave": "custom_1",
+                    "kg": 150,
+                    "nombre": "Borra",
+                    "n_pct": 2.1,
+                    "cn": 20,
+                    "humedad_pct": 60,
+                },
+            ],
+            "capacidad_kg": 3000,
+        },
+    )
+    assert custom_resp.status_code == 200
+    assert custom_resp.json()["recetas"]
 
 
 def test_material_desconocido_es_error_claro():
@@ -115,10 +140,31 @@ def test_conecta_usa_el_reporte_de_la_planta():
 
 
 def test_flujo_completo_formula_lab_doctor_agricultura_impacto():
-    # 1. BIO FORMULA recomienda mezcla para fruta
-    rec = cliente.post("/api/mezcla/recomendar", json={"tipo": "fruta", "peso_entrante_kg": 1000}).json()
-    assert rec["resumen"]["cumple"]
-    kg = rec["resumen"]["kg"]
+    # 1. BIO FORMULA calcula múltiples combinaciones y adapta por cultivo destino
+    stock_usuario = {
+        "disponibles": [
+            {"clave": "fruta", "kg": 600, "entrante": True},
+            {"clave": "residuo_tomate", "kg": 350, "entrante": True},
+            {"clave": "estiercol_bovino", "kg": 400},
+            {"clave": "estiercol_equino", "kg": 350},
+            {"clave": "hojas_secas", "kg": 700},
+            {"clave": "aserrin", "kg": 300},
+            {"clave": "tierra_cobertura", "kg": 250},
+        ],
+        "capacidad_kg": 5000,
+    }
+    combos = cliente.post("/api/mezcla/combinaciones", json=stock_usuario).json()
+    assert len(combos["recetas"]) >= 3
+    assert len(combos["planes"]) >= 2
+
+    uso = cliente.post(
+        "/api/mezcla/uso",
+        json={"uso": "flores en maceta", **stock_usuario},
+    ).json()
+    assert uso["uso_clave"] == "flores"
+    assert len(uso["planes"]) >= 1
+    assert uso["receta_principal"]["resumen"]["cumple"]
+    kg = uso["receta_principal"]["resumen"]["kg"]
 
     # 2. BIO TWIN simula 56 días en 6 capas
     sim = cliente.post("/api/lab/simular", json={"kg": kg, "dias": 56}).json()
@@ -169,6 +215,8 @@ def test_flujo_completo_formula_lab_doctor_agricultura_impacto():
 def test_endpoints_referencia_y_evaluacion_modulos():
     perfiles = cliente.get("/api/mezcla/perfiles").json()
     assert isinstance(perfiles, list) and len(perfiles) >= 5
+    usos = cliente.get("/api/mezcla/usos").json()
+    assert isinstance(usos, list) and len(usos) >= 6
     refs = cliente.get("/api/lab/referencias").json()
     assert "lcms_temperaturas" in refs and "rosa_compostaje" in refs
     cal = cliente.get("/api/lab/calibracion").json()
@@ -196,3 +244,17 @@ def test_la_web_no_queda_en_cache():
     assert cliente.get("/").headers["cache-control"] == "no-cache"
     assert cliente.get("/static/app.js").headers["cache-control"] == "no-cache"
     assert "cache-control" not in cliente.get("/api/materiales").headers
+
+
+def test_mezcla_rechaza_entradas_sin_solucion_posible():
+    c = cliente
+    base = [{"clave": "verduras", "kg": 500, "entrante": True}, {"clave": "hojas_secas", "kg": 500}]
+    r = c.post("/api/mezcla", json={"disponibles": [], "capacidad_kg": 1000})
+    assert r.status_code == 422 and "al menos un material" in r.json()["detail"]
+    r = c.post("/api/mezcla", json={"disponibles": [{"clave": "verduras", "kg": 0}], "capacidad_kg": 1000})
+    assert r.status_code == 422
+    invertido = {"cn_min": 30, "cn_max": 20, "humedad_min": 40, "humedad_max": 60}
+    r = c.post("/api/mezcla", json={"disponibles": base, "capacidad_kg": 1000, "rangos": invertido})
+    assert r.status_code == 422 and "C/N mínimo" in r.json()["detail"][0]["msg"]
+    r = c.post("/api/mezcla/combinaciones", json={"disponibles": [], "capacidad_kg": 1000})
+    assert r.status_code == 200 and r.json()["planes"] == []
