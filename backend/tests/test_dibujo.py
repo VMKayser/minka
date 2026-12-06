@@ -112,6 +112,8 @@ def test_vista_swir_y_serie_espectral_con_compuesto_sintetico(tmp_path, monkeypa
         assert img.status_code == 200
         assert img.headers["content-type"] == "image/jpeg"
         assert img.content[:2] == b"\xff\xd8"
+    img_full = cliente.get(f"/api/territorio/equipo/{SITIO.id}/vista/2024.jpg?modo=swir&completo=1")
+    assert img_full.status_code == 200 and img_full.content[:2] == b"\xff\xd8"
 
     assert cliente.get(f"/api/territorio/equipo/{SITIO.id}/vista/2024.jpg?modo=invalido").status_code == 422
     assert cliente.get(f"/api/territorio/equipo/{SITIO.id}/vista/2020.jpg?modo=swir").status_code == 404
