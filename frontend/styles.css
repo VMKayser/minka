@@ -757,7 +757,7 @@ select, input[type=number], input[type=text], input[type=search], textarea { bor
 @media (max-width: 600px) {
   .pestanas { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: .25rem; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .pestanas::-webkit-scrollbar { display: none; }
-  .pestanas button { flex: none; padding: .3rem .78rem; font-size: .84rem; min-height: 36px; }
+  .pestanas button { flex: none; padding: .3rem .78rem; font-size: .84rem; }
 }
 
 
@@ -1049,6 +1049,12 @@ button.principal:hover, .boton-principal:hover { transform: translateY(-1px); bo
   display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: .45rem; margin-top: .4rem;
 }
 .compare-cell { background: #fff; border-radius: 7px; padding: .35rem .5rem; border: 1px solid #d5e5d8; }
+@media (max-width: 1040px), (pointer: coarse) {
+  .pestanas button, #vista-lab .btn-secundario-chico, .presets-lab .chip-btn,
+  .modo-lab-btn, .slider-ctrl input[type=number] { min-height: 44px; }
+  .slider-ctrl { grid-template-columns: minmax(0, 1fr) 44px 4.6rem 44px; }
+  .slider-ctrl .btn-paso { width: 100%; height: 44px; }
+}
 @media (max-width: 720px) {
   .grid-2, .lista-datos, .combos-grid { grid-template-columns: minmax(0, 1fr); }
   .micro-grid { grid-template-columns: minmax(0, 1fr); }
@@ -1071,7 +1077,7 @@ button.principal:hover, .boton-principal:hover { transform: translateY(-1px); bo
   .grid-3-chico label:nth-child(2) { grid-column: 1 / -1; }
   .composicion .item { grid-template-columns: 1fr auto; gap: .22rem .5rem; }
   .composicion .item .bar { grid-column: 1 / -1; order: 3; }
-  .slider-ctrl { grid-template-columns: 2.2rem 1fr 2.2rem; row-gap: .3rem; }
+  .slider-ctrl { grid-template-columns: 44px minmax(0, 1fr) 44px; row-gap: .3rem; }
   .slider-ctrl input[type=range] { grid-column: 1 / -1; order: -1; }
   .custom-campos { grid-template-columns: 1fr; }
   .vision-caja { grid-template-columns: 1fr; }
