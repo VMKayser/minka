@@ -66,7 +66,7 @@
     <nav class="pestanas" role="tablist" aria-label="Módulos de Minka">
       <button role="tab" data-vista="territorio" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.6-6-10a6 6 0 1 1 12 0c0 4.4-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg><span>Territorio</span></button>
       <button role="tab" data-vista="conecta" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18H13a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h4.8"/></svg><span>Conecta</span></button>
-      <button role="tab" data-vista="mezcla" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7.5c0-2 1.4-3.2 3-3.2M14 7.5c.4-1.6 1.8-2.6 3.4-2.4"/></svg><span>Mezcla</span></button>
+      <button role="tab" class="activa" data-vista="mezcla" aria-selected="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7.5c0-2 1.4-3.2 3-3.2M14 7.5c.4-1.6 1.8-2.6 3.4-2.4"/></svg><span>Mezcla</span></button>
       <button role="tab" data-vista="lab" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.4 15h9.2"/></svg><span>Lab 3D</span></button>
       <button role="tab" data-vista="doctor" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-4.5 4 9 2-4.5h6"/></svg><span>Doctor</span></button>
       <button role="tab" data-vista="agricultura" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9"/><path d="M12 12C12 7.5 8.5 5 4 5c0 4 3.2 7 8 7zM12 10.5c0-4 3-6.5 7.5-6.5 0 4-3 6.5-7.5 6.5z"/></svg><span>Agricultura</span></button>
@@ -80,16 +80,19 @@
       <div class="columnas">
         <div class="pila-izq">
           <form id="form-mezcla" class="panel">
-            <h2>Lo que llegó y lo que hay hoy</h2>
-            <div class="tatu-dice tatu-escena" data-tatu="mezcla"><button type="button" class="tatu-boton" aria-label="Pedir un consejo a Tatú" title="Toca a Tatú para un consejo"><img src="/static/tatu-pala.svg" alt="" width="116" height="61"></button><p><b>¡Armemos la pila!</b> Dime qué llegó hoy y busco la mezcla que más residuo acepta sin salir de los rangos de la guía.</p></div>
-            <p class="ayuda">Marca como <b>entrante</b> el residuo que quieres aceptar. El resto son materiales disponibles para mezclar. Los kg precargados son un <b>escenario de prueba ingresado</b>, no mediciones de una planta: cámbialos por los de tu planta.</p>
+            <h2>Tus materiales disponibles hoy</h2>
+            <div class="tatu-dice tatu-escena" data-tatu="mezcla"><button type="button" class="tatu-boton" aria-label="Pedir un consejo a Tatú" title="Toca a Tatú para un consejo"><img src="/static/tatu-pala.svg" alt="" width="116" height="61"></button><p><b>¡Armemos la pila!</b> Dime qué tienes hoy y armo fórmulas sucesivas sin desperdiciar tu stock ni salir de los rangos de la guía.</p></div>
+            <p class="ayuda">Añade tus materiales y cantidades (o marca como <b>Entrante</b> el residuo fresco prioritario). Los kg precargados son un <b>escenario de prueba</b>: cámbialos por los tuyos.</p>
             <table class="tabla-materiales">
               <thead><tr><th>Material</th><th>kg</th><th>Entrante</th><th></th></tr></thead>
               <tbody id="filas"></tbody>
             </table>
-            <button type="button" id="agregar" class="secundario">+ Agregar material</button>
+            <div class="acciones-fila">
+              <button type="button" id="agregar" class="secundario">+ Agregar material</button>
+              <button type="button" id="agregar-custom" class="secundario">+ Material personalizado</button>
+            </div>
 
-            <label class="campo">Capacidad de la planta (kg/día)
+            <label class="campo">Capacidad de la planta o pila (kg/día)
               <input id="capacidad" type="number" min="1" step="any">
             </label>
 
@@ -103,28 +106,22 @@
               </div>
             </details>
 
-            <button type="submit" class="principal">Calcular mezcla</button>
-            <p class="fuente">Perfiles: Cornell On-Farm Composting Handbook, Tabla A.1. Reemplazar por mediciones locales.</p>
+            <button type="submit" class="principal">Calcular recetas con mis materiales</button>
+            <p class="fuente">Perfiles: Cornell On-Farm Composting Handbook, Tabla A.1 (y MMAyA para cobertura mineral). Lo ingresado manualmente se marca como dato del usuario.</p>
           </form>
 
-          <form id="form-recomendar" class="panel">
-            <h2>Mejor combinación según residuo</h2>
-            <p class="ayuda">¿Qué material quieres compostar hoy? El optimizador calcula qué ingredientes combinan mejor, sus porcentajes y el paso a paso.</p>
-            <div class="grid-2">
-              <label class="campo">Tipo de residuo
-                <select id="rec-tipo">
-                  <option value="general">General (mercado mixto)</option>
-                  <option value="verduras">Verduras de mercado</option>
-                  <option value="fruta">Frutas</option>
-                  <option value="flores">Flores y poda verde</option>
-                  <option value="pasto">Pasto cortado</option>
-                </select>
-              </label>
-              <label class="campo">Cantidad entrante (kg)
-                <input id="rec-kg" type="number" min="50" step="any" value="1000">
-              </label>
+          <form id="form-uso" class="panel">
+            <h2>¿Para qué planta o cultivo la usarás?</h2>
+            <p class="ayuda">Algunas plantas toleran menos estiércol fresco o requieren distinto C/N inicial y maduración. Elige de la lista o escribe directo lo que vas a sembrar y optimizamos con <b>tus materiales de arriba</b>.</p>
+            <div class="campo">
+              <label for="uso-cultivo">Cultivo o uso destino</label>
+              <div class="combo-input-wrap">
+                <input id="uso-cultivo" type="text" value="Uso agrícola general (sin cultivo específico)" placeholder="Elige o escribe: flores, verduras, arroz, frutas..." autocomplete="off">
+                <button type="button" id="btn-uso-menu" class="combo-toggle" title="Ver opciones" aria-label="Mostrar opciones de cultivo" aria-expanded="false">▾</button>
+                <ul id="uso-menu" class="combo-menu oculto" role="listbox"></ul>
+              </div>
             </div>
-            <button type="submit" class="secundario-lleno">Recomendar combinación y guía</button>
+            <button type="submit" id="btn-uso-submit" class="secundario-lleno">Calcular mejor composta con mis materiales</button>
           </form>
         </div>
 
@@ -150,18 +147,15 @@
             <p class="fuente">Cada capa es proporcional a los kg de ese material en la mezcla optimizada (cálculo determinista, sin IA). Los secos van abajo para que entre aire.</p>
           </article>
 
-          <article id="tarjeta-recomendacion" class="tarjeta oculto">
+          <article id="tarjeta-uso" class="tarjeta">
             <div class="tarjeta-cab">
               <div>
-                <h3 id="rec-titulo">Combinación recomendada</h3>
-                <span class="etiqueta">Cálculo determinista · Cornell + MMAyA</span>
+                <h3 id="uso-titulo">Planes de aprovechamiento y receta para tu cultivo</h3>
+                <span class="etiqueta">Cálculo determinista · Cornell + MMAyA + tu inventario</span>
               </div>
-              <div class="acciones-fila">
-                <button type="button" id="btn-rec-cargar" class="btn-secundario-chico">Cargar en inventario</button>
-                <button type="button" id="btn-rec-a-lab" class="btn-accion-chica">Simular en Lab 3D →</button>
-              </div>
+              <button type="button" id="btn-uso-a-lab" class="btn-accion-chica">Simular en Lab 3D →</button>
             </div>
-            <div id="rec-contenido"></div>
+            <div id="uso-contenido"></div>
           </article>
         </div>
       </div>
@@ -260,7 +254,6 @@
         </div>
       </div>
     </section>
-
     <!-- 2. LAB 3D (BIO TWIN) -->
     <section id="vista-lab" class="vista">
       <div class="lab-grid">
@@ -490,7 +483,7 @@
       </div>
     </section>
 
-    <!-- 5. AGRICULTURA (BIO TERRA AGRICULTURA) -->
+    <!-- 6. AGRICULTURA (BIO TERRA AGRICULTURA) -->
     <section id="vista-agricultura" class="vista">
       <div class="columnas-2">
         <div class="pila-izq">
@@ -554,7 +547,7 @@
       </div>
     </section>
 
-    <!-- 6. IMPACTO (BIO IMPACT) -->
+    <!-- 7. IMPACTO (BIO IMPACT) -->
     <section id="vista-impacto" class="vista">
       <div class="impacto-wrap">
         <div class="panel">

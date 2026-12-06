@@ -119,3 +119,93 @@ def test_calcular_correccion_exceso_y_falta_de_humedad():
     ok = calcular_correccion(1000, 52.0)
     assert ok["requiere_ajuste_humedad"] is False
     assert ok["kg_agregar"] == 0.0
+
+
+def test_generar_combinaciones_multiples_aprovecha_varios_materiales():
+    from minka.mezcla import generar_combinaciones
+
+    stock = [
+        Disponible(M["fruta"], 600, entrante=True),
+        Disponible(M["residuo_tomate"], 350, entrante=True),
+        Disponible(M["estiercol_bovino"], 400),
+        Disponible(M["estiercol_equino"], 350),
+        Disponible(M["hojas_secas"], 700),
+        Disponible(M["aserrin"], 300),
+        Disponible(M["tierra_cobertura"], 300),
+    ]
+    res = generar_combinaciones(stock, capacidad_kg=5000, max_recetas=5)
+    recetas = res["recetas"]
+    assert len(recetas) >= 3
+    for r in recetas:
+        rs = r["resumen"]
+        assert rs["cumple"]
+        assert 20 <= rs["cn"] <= 30
+        assert 40 <= rs["humedad_pct"] <= 60
+        assert rs["total_kg"] <= 5000.0
+        # Tierra mineral no excede 8% del lote
+        tierra_kg = rs["kg"].get("tierra_cobertura", 0.0)
+        assert tierra_kg <= 0.085 * rs["total_kg"]
+        for d in stock:
+            assert rs["kg"].get(d.material.clave, 0.0) <= d.kg + 0.2
+    # Verificar que efectivamente son recetas distintas
+    firma0 = recetas[0]["resumen"]["kg"]
+    firma1 = recetas[1]["resumen"]["kg"]
+    assert firma0 != firma1
+
+
+def test_recomendar_para_uso_adapta_segun_planta_con_mismo_stock():
+    from minka.mezcla import interpretar_uso_cultivo, recomendar_para_uso
+
+    uso_fl, nota = interpretar_uso_cultivo("quiero sembrar rosas y claveles en maceta")
+    assert uso_fl == "flores" and nota is not None
+
+    stock = [
+        Disponible(M["verduras"], 600, entrante=True),
+        Disponible(M["fruta"], 400, entrante=True),
+        Disponible(M["residuo_tomate"], 300),
+        Disponible(M["estiercol_bovino"], 600),
+        Disponible(M["gallinaza"], 400),
+        Disponible(M["cascarilla_arroz"], 500),
+        Disponible(M["hojas_secas"], 600),
+        Disponible(M["poda_arbustos"], 500),
+    ]
+    rec_flores = recomendar_para_uso("rosas", stock, capacidad_kg=4000)
+    rec_arroz = recomendar_para_uso("arroz", stock, capacidad_kg=4000)
+    assert rec_flores["uso_clave"] == "flores"
+    assert rec_arroz["uso_clave"] == "arroz"
+    assert rec_flores["recetas"] and rec_arroz["recetas"]
+
+    # Para flores limita fracción total de estiércol <= 20% dentro del rango objetivo
+    p_fl = rec_flores["receta_principal"]["resumen"]
+    est_fl = p_fl["kg"].get("estiercol_bovino", 0.0) + p_fl["kg"].get("gallinaza", 0.0)
+    assert est_fl <= 0.21 * p_fl["total_kg"]
+    assert not any(p.startswith("1. ") for p in rec_flores["paso_a_paso"])
+
+
+def test_generar_planes_secuenciales_usa_lo_que_sobro():
+    from minka.mezcla import generar_planes_secuenciales
+
+    stock = [
+        Disponible(M["residuo_tomate"], 50, entrante=True),
+        Disponible(M["hojas_secas"], 100),
+        Disponible(M["aserrin"], 20),
+    ]
+    planes = generar_planes_secuenciales(stock, capacidad_kg=500, max_planes=4)
+    assert len(planes) >= 2
+    # Ordenados de mayor a menor aprovechamiento total
+    assert planes[0]["es_mas_optimo"] is True
+    assert planes[0]["aprovechamiento_total_pct"] >= planes[-1]["aprovechamiento_total_pct"]
+    for p in planes:
+        disponible = {"residuo_tomate": 50.0, "hojas_secas": 100.0, "aserrin": 20.0}
+        usado_sum = {"residuo_tomate": 0.0, "hojas_secas": 0.0, "aserrin": 0.0}
+        for lote in p["lotes"]:
+            assert lote["resumen"]["cumple"]
+            for k, v in lote["resumen"]["kg"].items():
+                assert v <= disponible[k] + 0.15
+                disponible[k] = round(max(0.0, disponible[k] - v), 1)
+                usado_sum[k] += v
+        for k in usado_sum:
+            assert (
+                usado_sum[k]
+                <= (50.0 if k == "residuo_tomate" else 100.0 if k == "hojas_secas" else 20.0) + 0.2
+            )

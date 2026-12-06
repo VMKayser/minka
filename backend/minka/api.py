@@ -26,12 +26,16 @@ from minka.lab import (
 from minka.mezcla import (
     MATERIALES,
     PERFILES_OBJETIVO,
+    USOS_CULTIVO,
     Disponible,
+    Material,
     Rangos,
     escenario_demo,
+    generar_combinaciones,
     optimizar,
     receta_fija,
     recomendar_combinacion,
+    recomendar_para_uso,
     resumen_mezcla,
 )
 from minka.territorio.agricultura import calcular_dosis_agricola, priorizar_zonas_agricolas
@@ -63,6 +67,42 @@ class DisponibleIn(BaseModel):
     clave: str
     kg: float = Field(ge=0)
     entrante: bool = False
+    nombre: str | None = None
+    n_pct: float | None = Field(default=None, ge=0.0, le=20.0)
+    cn: float | None = Field(default=None, ge=0.0, le=1500.0)
+    humedad_pct: float | None = Field(default=None, ge=0.0, le=99.0)
+
+
+def _construir_disponibles(items: list[DisponibleIn]) -> list[Disponible]:
+    desconocidos: list[str] = []
+    disponibles: list[Disponible] = []
+    for d in items:
+        if d.clave in MATERIALES:
+            mat = MATERIALES[d.clave]
+        elif (
+            d.nombre
+            and d.nombre.strip()
+            and d.n_pct is not None
+            and d.cn is not None
+            and d.humedad_pct is not None
+        ):
+            cat = "estructurante_seco" if d.humedad_pct < 45 else "residuo_humedo"
+            mat = Material(
+                clave=d.clave,
+                nombre=f"{d.nombre.strip()} (ingresado)",
+                n_pct=float(d.n_pct),
+                cn=float(d.cn),
+                humedad_pct=float(d.humedad_pct),
+                fuente="Dato ingresado por el usuario",
+                categoria=cat,
+            )
+        else:
+            desconocidos.append(d.clave)
+            continue
+        disponibles.append(Disponible(mat, d.kg, d.entrante))
+    if desconocidos:
+        raise HTTPException(422, f"Materiales desconocidos: {', '.join(desconocidos)}")
+    return disponibles
 
 
 class RangosIn(BaseModel):
@@ -101,23 +141,24 @@ def mezcla_demo() -> dict:
 
 @app.post("/api/mezcla")
 def mezcla(datos: MezclaIn) -> dict:
-    desconocidos = [d.clave for d in datos.disponibles if d.clave not in MATERIALES]
-    if desconocidos:
-        raise HTTPException(422, f"Materiales desconocidos: {', '.join(desconocidos)}")
-    disponibles = [Disponible(MATERIALES[d.clave], d.kg, d.entrante) for d in datos.disponibles]
+    disponibles = _construir_disponibles(datos.disponibles)
     rangos = Rangos(**datos.rangos.model_dump())
     opt = optimizar(disponibles, datos.capacidad_kg, rangos)
     fija = None
     if datos.receta and all(datos.receta.get(k, 0) > 0 for k in datos.receta):
-        if all(k in {d.clave for d in datos.disponibles} for k in datos.receta):
+        if all(k in {d.material.clave for d in disponibles} for k in datos.receta):
             fija = receta_fija(disponibles, datos.receta, datos.capacidad_kg, rangos)
     base = fija.aceptado_kg if fija and fija.cumple and fija.aceptado_kg > 0 else None
+    combos = generar_combinaciones(disponibles, datos.capacidad_kg, rangos, max_recetas=5)
     return {
         "optimizada": asdict(opt),
         "receta_fija": asdict(fija) if fija else None,
         "rangos": asdict(rangos),
         "mejora_kg": opt.aceptado_kg - base if base is not None else None,
         "mejora_pct": (opt.aceptado_kg / base - 1) * 100 if base is not None else None,
+        "combinaciones": combos["recetas"],
+        "planes": combos["planes"],
+        "diagnostico_combinaciones": combos["diagnostico"],
     }
 
 
@@ -326,7 +367,54 @@ def conecta_recibir(id_entrega: int, recepcion: RecepcionIn) -> dict:
 
 # Imágenes Sentinel-2 por sitio y año (scripts/evaluar_territorio.py). Sin ellas, solo hay contornos.
 app.mount("/imagenes", StaticFiles(directory=RESULTADOS / "imagenes", check_dir=False), name="imagenes")
+
 # ---------- BIO FORMULA (Mezcla ampliada) ----------
+
+
+class CombinacionesIn(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+    disponibles: list[DisponibleIn]
+    capacidad_kg: float = Field(gt=0)
+    rangos: RangosIn = RangosIn()
+    max_recetas: int = Field(default=5, ge=1, le=8)
+
+
+class UsoCultivoIn(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+    uso: str = "general"
+    disponibles: list[DisponibleIn]
+    capacidad_kg: float = Field(default=7000.0, gt=0)
+    rangos: RangosIn | None = None
+
+
+@app.post("/api/mezcla/combinaciones")
+def mezcla_combinaciones(datos: CombinacionesIn) -> dict:
+    disponibles = _construir_disponibles(datos.disponibles)
+    rangos = Rangos(**datos.rangos.model_dump())
+    return generar_combinaciones(disponibles, datos.capacidad_kg, rangos, max_recetas=datos.max_recetas)
+
+
+@app.get("/api/mezcla/usos")
+def mezcla_usos() -> list[dict]:
+    return [
+        {
+            "clave": k,
+            "titulo": v["titulo"],
+            "si_cambia_por_planta": v["si_cambia_por_planta"],
+            "dosis_referencia": v["dosis_referencia"],
+        }
+        for k, v in USOS_CULTIVO.items()
+    ]
+
+
+@app.post("/api/mezcla/uso")
+def mezcla_uso(datos: UsoCultivoIn) -> dict:
+    disponibles = _construir_disponibles(datos.disponibles)
+    r_base = Rangos(**datos.rangos.model_dump()) if datos.rangos else None
+    try:
+        return recomendar_para_uso(datos.uso, disponibles, datos.capacidad_kg, rangos_base=r_base)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 class BalanceIn(BaseModel):
