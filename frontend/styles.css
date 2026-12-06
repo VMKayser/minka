@@ -612,6 +612,8 @@ button.secundario-lleno {
   .columnas, .columnas-2, .territorio, .tarjetas, .lab-grid, .grid-2-desigual, .kpis-4, .grid-2 { grid-template-columns: 1fr; }
   .mapa-contenedor { min-height: 68vh; }
   .canvas-3d { height: 280px; }
+  /* El panel de Conecta medía 420 px fijos y se cortaba en un celular de 390. */
+  .conecta { grid-template-columns: minmax(0, 1fr); height: auto; }
 }
 .aviso-ok { background: var(--verde-claro); color: var(--verde); border: 1px solid #c7dccb; border-radius: 10px; padding: .6rem .8rem; font-size: .82rem; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 
