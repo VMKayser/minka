@@ -11,6 +11,50 @@
   <link rel="preload" href="/static/fuentes/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
+  <div id="bienvenida" aria-hidden="true">
+    <svg class="bv-paisaje" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice">
+      <circle cx="1130" cy="120" r="64" fill="#e9b949" opacity=".9"/>
+      <path d="M0 300 C180 240 320 270 470 238 C640 202 760 250 930 226 C1110 200 1260 236 1440 214 V420 H0 Z" fill="#a9cf93"/>
+      <path d="M0 330 C200 296 360 318 540 292 C720 266 880 306 1060 286 C1220 270 1340 290 1440 280 V420 H0 Z" fill="#76b96b"/>
+      <g class="bv-toborochi" transform="translate(250 300)">
+        <path d="M-14 0 C-30 -40 -26 -70 -12 -92 L-8 -118 H8 L12 -92 C26 -70 30 -40 14 0 Z" fill="#8fa77a" stroke="#3a2618" stroke-width="3"/>
+        <path d="M-4 -116 C-30 -130 -46 -150 -40 -168 M4 -116 C28 -134 46 -150 42 -170 M0 -118 V-176" stroke="#3a2618" stroke-width="3" fill="none"/>
+        <g fill="#f08bb4" stroke="#3a2618" stroke-width="2.5">
+          <circle cx="-40" cy="-176" r="22"/><circle cx="0" cy="-190" r="26"/><circle cx="42" cy="-178" r="22"/><circle cx="-18" cy="-160" r="18"/><circle cx="22" cy="-160" r="18"/>
+        </g>
+        <g fill="#c2356f"><circle cx="-36" cy="-180" r="4"/><circle cx="6" cy="-196" r="4"/><circle cx="40" cy="-182" r="4"/><circle cx="-6" cy="-170" r="3.5"/><circle cx="24" cy="-164" r="3.5"/></g>
+      </g>
+      <g class="bv-toborochi" transform="translate(1250 292) scale(.7)">
+        <path d="M-14 0 C-30 -40 -26 -70 -12 -92 L-8 -118 H8 L12 -92 C26 -70 30 -40 14 0 Z" fill="#8fa77a" stroke="#3a2618" stroke-width="3.5"/>
+        <path d="M-4 -116 C-30 -130 -46 -150 -40 -168 M4 -116 C28 -134 46 -150 42 -170 M0 -118 V-176" stroke="#3a2618" stroke-width="3.5" fill="none"/>
+        <g fill="#f08bb4" stroke="#3a2618" stroke-width="3"><circle cx="-40" cy="-176" r="22"/><circle cx="0" cy="-190" r="26"/><circle cx="42" cy="-178" r="22"/><circle cx="-18" cy="-160" r="18"/><circle cx="22" cy="-160" r="18"/></g>
+      </g>
+      <g>
+        <rect y="352" width="1440" height="12" fill="#6f4423"/>
+        <rect y="364" width="1440" height="11" fill="#b98552"/>
+        <rect y="375" width="1440" height="11" fill="#7d4f2a"/>
+        <rect y="386" width="1440" height="11" fill="#c4935f"/>
+        <rect y="397" width="1440" height="11" fill="#8a5a2b"/>
+        <rect y="408" width="1440" height="12" fill="#3a2618"/>
+      </g>
+      <path d="M0 352 C240 344 480 356 720 348 C960 340 1200 354 1440 346 V356 H0 Z" fill="#5aa35e"/>
+    </svg>
+    <div class="bv-texto">
+      <h1>Minka</h1>
+      <p>del botadero a la parcela</p>
+    </div>
+    <img class="bv-tatu" src="/static/tatu-camina.svg" alt="">
+  </div>
+  <script>
+    (() => {
+      const bv = document.getElementById("bienvenida");
+      if (sessionStorage.getItem("minka-bienvenida") || matchMedia("(prefers-reduced-motion: reduce)").matches) return bv.remove();
+      sessionStorage.setItem("minka-bienvenida", "1");
+      const cerrar = () => bv.isConnected && bv.remove();
+      bv.addEventListener("click", cerrar);
+      setTimeout(cerrar, 3100);
+    })();
+  </script>
   <header class="barra">
     <div class="marca">
       <img class="logo-tatu" src="/static/tatu.svg" alt="Tatú, el armadillo de Minka" width="62" height="46">
@@ -20,13 +64,13 @@
       </div>
     </div>
     <nav class="pestanas" role="tablist" aria-label="Módulos de Minka">
-      <button role="tab" data-vista="territorio" aria-selected="false">Territorio</button>
-      <button role="tab" data-vista="conecta" aria-selected="false">Conecta</button>
-      <button role="tab" data-vista="mezcla" aria-selected="false">Mezcla</button>
-      <button role="tab" data-vista="lab" aria-selected="false">Lab 3D</button>
-      <button role="tab" data-vista="doctor" aria-selected="false">Doctor</button>
-      <button role="tab" data-vista="agricultura" aria-selected="false">Agricultura</button>
-      <button role="tab" data-vista="impacto" aria-selected="false">Impacto</button>
+      <button role="tab" data-vista="territorio" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.6-6-10a6 6 0 1 1 12 0c0 4.4-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg><span>Territorio</span></button>
+      <button role="tab" data-vista="conecta" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18H13a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h4.8"/></svg><span>Conecta</span></button>
+      <button role="tab" data-vista="mezcla" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7.5c0-2 1.4-3.2 3-3.2M14 7.5c.4-1.6 1.8-2.6 3.4-2.4"/></svg><span>Mezcla</span></button>
+      <button role="tab" data-vista="lab" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.4 15h9.2"/></svg><span>Lab 3D</span></button>
+      <button role="tab" data-vista="doctor" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-4.5 4 9 2-4.5h6"/></svg><span>Doctor</span></button>
+      <button role="tab" data-vista="agricultura" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9"/><path d="M12 12C12 7.5 8.5 5 4 5c0 4 3.2 7 8 7zM12 10.5c0-4 3-6.5 7.5-6.5 0 4-3 6.5-7.5 6.5z"/></svg><span>Agricultura</span></button>
+      <button role="tab" data-vista="impacto" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20v-7M11 20V5M17 20v-10M3 20h18"/></svg><span>Impacto</span></button>
     </nav>
   </header>
 
@@ -131,7 +175,7 @@
               <div class="opciones-material" id="c-material"></div>
             </fieldset>
             <label class="campo" for="c-kg">¿Cuántos kg hay?</label>
-            <div class="kg-caja"><input id="c-kg" type="number" min="1" step="50" value="1000" inputmode="numeric"><span>kg</span></div>
+            <div class="kg-caja"><input id="c-kg" type="number" min="1" step="any" value="1000" inputmode="numeric"><span>kg</span></div>
             <div class="rapidos" id="c-rapidos"></div>
             <input type="file" id="c-foto" accept="image/*" capture="environment" hidden>
             <button type="button" class="secundario foto" id="c-boton-foto">📷 Sugerir el tipo con una foto (Minka Visión)</button>
@@ -380,7 +424,7 @@
                 <input id="doc-temp" type="number" min="-5" max="110" step="0.5" placeholder="Ej: 36">
               </label>
               <label class="campo">Masa del lote (kg)
-                <input id="doc-masa" type="number" min="1" step="50" value="1000">
+                <input id="doc-masa" type="number" min="1" step="any" value="1000">
               </label>
               <label class="campo">Material seco disponible
                 <select id="doc-seco">
@@ -459,7 +503,7 @@
                 </select>
               </label>
               <label class="campo">Superficie objetivo (m²)
-                <input id="agr-superficie" type="number" min="1" step="50" value="1000">
+                <input id="agr-superficie" type="number" min="1" step="any" value="1000">
               </label>
               <label class="campo">Compost de tu lote (kg)
                 <input id="agr-compost-kg" type="number" min="0" step="50" value="1200">
@@ -568,5 +612,6 @@
   <script src="/static/vision.js"></script>
   <script src="/static/dibujo.js"></script>
   <script src="/static/app.js"></script>
+  <script src="/static/animacion.js"></script>
 </body>
 </html>
