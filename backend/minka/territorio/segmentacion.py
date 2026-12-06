@@ -100,8 +100,15 @@ def area_ha(m: np.ndarray) -> float:
 
 
 def posproceso(
-    mascara: np.ndarray, centro: tuple[int, int], radio_px: int = 40, min_px: int = 15
+    mascara: np.ndarray,
+    centro: tuple[int, int],
+    radio_px: int = 40,
+    min_px: int = 15,
+    radio_max_px: int | None = None,
 ) -> np.ndarray:
+    if radio_max_px is not None:
+        filas, cols = np.indices(mascara.shape)
+        mascara = mascara & (np.hypot(filas - centro[0], cols - centro[1]) <= radio_max_px)
     m = ndimage.binary_opening(mascara, iterations=1)
     m = ndimage.binary_closing(m, iterations=2)
     m = ndimage.binary_fill_holes(m)
@@ -192,8 +199,8 @@ def probabilidad_rf(modelo, X: np.ndarray) -> np.ndarray:
     return p.reshape(X.shape[1:])
 
 
-def mascara_rf(modelo, chip: Chip, umbral_p: float = 0.5) -> np.ndarray:
-    return posproceso(probabilidad_rf(modelo, chip.X) > umbral_p, chip.centro)
+def mascara_rf(modelo, chip: Chip, umbral_p: float = 0.5, radio_max_px: int | None = None) -> np.ndarray:
+    return posproceso(probabilidad_rf(modelo, chip.X) > umbral_p, chip.centro, radio_max_px=radio_max_px)
 
 
 # ---------- Calidad de la serie estimada ----------
@@ -258,13 +265,13 @@ def _resumen(filas: list[dict], semilla: int = 0) -> dict:
     return res
 
 
-def evaluar(chips: list[Chip], semilla: int = 0) -> dict:
+def evaluar(chips: list[Chip], semilla: int = 0, radio_max_px: int | None = None) -> dict:
     filas = []
     for i, prueba in enumerate(chips):
         entrenamiento = [c for j, c in enumerate(chips) if j != i]
         t = ajustar_umbral(entrenamiento)
         m_u = posproceso(mascara_umbral(prueba.X, *t), prueba.centro)
-        m_r = mascara_rf(entrenar_rf(entrenamiento, semilla), prueba)
+        m_r = mascara_rf(entrenar_rf(entrenamiento, semilla), prueba, radio_max_px=radio_max_px)
         a_ref = area_ha(prueba.referencia)
         filas.append(
             {

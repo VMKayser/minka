@@ -129,3 +129,20 @@ def test_contexto_agrega_cinco_capas_y_respeta_los_huecos():
     assert Xc.shape == (18, 40, 40)
     assert np.isnan(Xc[:, 0, 0]).all()
     assert np.isfinite(Xc[:, 5:35, 5:35]).all()
+
+
+def test_caracteristicas_swir_y_posproceso_acotado():
+    from minka.territorio.indices import caracteristicas_swir
+
+    rng = np.random.default_rng(2)
+    bandas, _ = bandas_sinteticas(rng, n=80)
+    bandas[:, 0, 0] = np.nan
+    xs = caracteristicas_swir(bandas)
+    assert xs.shape == (19, 80, 80)
+    assert np.isnan(xs[:, 0, 0]).all()
+    assert np.isfinite(xs[:, 10:70, 10:70]).all()
+
+    # Una mancha conectada gigante que roza el centro se recorta al radio_max_px
+    m = np.ones((120, 120), bool)
+    r = posproceso(m, (60, 60), radio_px=40, radio_max_px=20)
+    assert r[60, 60] and not r[10, 10] and not r[110, 110]
