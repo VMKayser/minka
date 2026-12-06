@@ -42,14 +42,8 @@ window.MinkaLabCiencia = (() => {
   };
 
   const MODOS_VISUALES = [
-    { id: "realista", nombre: "Vista realista", hint: "Acumulación orgánica real por capas e ingredientes." },
-    { id: "fisico", nombre: "Procesos físicos", hint: "Contracción de volumen, estructura, movimiento del agua y poros." },
-    { id: "quimico", nombre: "Procesos químicos", hint: "Degradación aeróbica, carbono, ciclo de nitrógeno y moléculas." },
-    { id: "microbiologico", nombre: "Actividad microbiológica", hint: "Observación microscópica conceptual por fase y zona." },
-    { id: "temperatura", nombre: "Temperatura", hint: "Mapa térmico interpolado de las 6 capas (°C)." },
-    { id: "humedad", nombre: "Humedad", hint: "Humedad por capa, evaporación y riesgo de saturación." },
-    { id: "oxigenacion", nombre: "Oxigenación", hint: "Ingreso de aire, O₂ por capa y riesgo hipóxico." },
-    { id: "integral", nombre: "Vista integral", hint: "Combina vista orgánica con capas científicas activables." },
+    { id: "realista", nombre: "Vista realista", hint: "Observación física realista de residuos orgánicos y evolución del compost." },
+    { id: "integral", nombre: "Vista integral", hint: "Concentra mapa térmico, flujo O₂, humedad, química y microbiología activables." },
   ];
 
   // Etiquetas legibles de grupos de compuestos bioquímicos (cualitativo, Cornell/MMAyA)
@@ -582,6 +576,7 @@ window.MinkaLabCiencia = (() => {
     contenedor,
     estadoInst,
     modoVisual,
+    overlaysIntegral,
     verMolecular,
     onToggleMolecular,
     mixKg,
@@ -605,6 +600,15 @@ window.MinkaLabCiencia = (() => {
     const ev = analizarEventosInstante(estadoInst);
     const f = estadoInst.frame;
     const pIni = estadoInst.paramIni;
+    const esRealista = modoVisual !== "integral";
+    const ov = {
+      termica: true,
+      oxigeno: true,
+      humedad: false,
+      quimica: true,
+      micro: false,
+      ...(overlaysIntegral || {}),
+    };
 
     const barraEvidencias = el(
       "div",
@@ -654,111 +658,110 @@ window.MinkaLabCiencia = (() => {
     const aguaEvap = f.agua_evaporada_acum_kg ?? 0;
     const aguaRest = f.agua_kg ?? 0;
 
-    let moduloDetalle = null;
-    if (modoVisual === "quimico") {
-      const rut = ev.rutasQuimicas;
-      moduloDetalle = el(
-        "div",
-        { class: "lab-subpanel" },
-        el(
-          "div",
-          { class: "tarjeta-cab", style: "margin-bottom:.45rem" },
-          el("strong", {}, "Transformaciones químicas (C, N y reacción aeróbica general)"),
-          el(
-            "button",
-            {
-              type: "button",
-              class: `combo-chip ${verMolecular ? "activa" : ""}`,
-              onclick: onToggleMolecular,
-            },
-            verMolecular ? "Ocultar vista molecular" : "Abrir vista molecular"
-          )
-        ),
-        el(
-          "div",
-          { class: "quim-grid" },
+    const modulosIntegral = [];
+    if (!esRealista) {
+      if (ov.termica || ov.humedad || ov.oxigeno) {
+        const ts = f.capas_temp_c || [];
+        const hs = f.capas_humedad_pct || [];
+        const os = f.capas_o2_pct || [];
+        modulosIntegral.push(
           el(
             "div",
-            { class: "quim-card" },
-            el("div", { class: "quim-cab" }, el("b", {}, "1. Degradación aeróbica general"), badgeEvidencia("CONCEPTUAL")),
-            el("p", { style: "margin:.25rem 0" }, el("code", {}, "MO + O₂ → CO₂ + H₂O + calor + biomasa + MO residual")),
-            el("small", {}, "Representación conceptual (no ecuación estequiométrica completa). No se inventan masas de CO₂ ni de biomasa nueva.")
-          ),
-          el(
-            "div",
-            { class: "quim-card" },
-            el("div", { class: "quim-cab" }, el("b", {}, "2. Destinos del carbono (C)"), cIni != null ? badgeEvidencia("ESTIMADO") : badgeEvidencia("CONCEPTUAL")),
-            el("p", { style: "margin:.25rem 0" }, `C inicial total en receta (Cornell): ${cIni != null ? `${fmt(cIni, 1)} kg` : "—"} · VS degradados acumulados: ${fmt(vsDeg, 1)} kg (calculado KMSWC).`),
-            el("small", {}, "El C degradado se reparte conceptualmente entre CO₂ respirado y biomasa microbiana; el remanente queda como carbono orgánico residual/humus (no todo el C se convierte directo a CO₂).")
-          ),
-          el(
-            "div",
-            { class: "quim-card" },
-            el("div", { class: "quim-cab" }, el("b", {}, "3. Ciclo del nitrógeno (N)"), badgeEvidencia("CONCEPTUAL")),
-            el("p", { style: "margin:.25rem 0" }, `N inicial en receta: ${nIni != null ? `${fmt(nIni, 2)} kg` : "—"} · C/N inicial: ${fmt(pIni.cn_inicial, 1)}:1.`),
+            { class: "lab-subpanel" },
             el(
-              "ul",
-              { class: "micro-leyenda" },
-              el("li", {}, el("b", {}, "Amonificación: "), "N orgánico → NH₄⁺ ", rut.amonificacion ? "(condiciones activas)" : "(lenta hoy)"),
-              el("li", {}, el("b", {}, "Nitrificación: "), "NH₄⁺ → NO₂⁻ → NO₃⁻ ", rut.nitrificacion ? "(favorecida <40 °C aeróbica)" : "(inhibida sobre >40–45 °C o sin maduración)"),
-              el("li", {}, el("b", {}, "Pérdida por NH₃: "), rut.volatilizacionNh3 ? "Riesgo presente (C/N bajo o calor termófilo)" : "Riesgo bajo con C/N actual")
+              "div",
+              { class: "tarjeta-cab", style: "margin-bottom:.45rem" },
+              el("strong", {}, "Capas físicas, térmicas e hídricas (KMSWC 6 capas — clic para inspeccionar)"),
+              badgeEvidencia("CALCULADO")
             ),
-            el("small", {}, "Concentraciones numéricas de NH₄⁺, NO₂⁻, NO₃⁻ o NH₃: no disponibles sin ensayo químico.")
-          )
-        ),
-        verMolecular ? renderVistaMolecular(rut) : null
-      );
-    } else if (modoVisual === "microbiologico") {
-      moduloDetalle = renderVistaMicroscopica(estadoInst, zonaMicro);
-    } else if (modoVisual === "temperatura" || modoVisual === "humedad" || modoVisual === "oxigenacion") {
-      const ts = f.capas_temp_c || [];
-      const hs = f.capas_humedad_pct || [];
-      const os = f.capas_o2_pct || [];
-      moduloDetalle = el(
-        "div",
-        { class: "lab-subpanel" },
-        el(
-          "div",
-          { class: "tarjeta-cab", style: "margin-bottom:.45rem" },
-          el("strong", {}, "Perfil vertical por capas (Modelo KMSWC 6 capas — clic para inspeccionar capa)"),
-          badgeEvidencia("CALCULADO")
-        ),
-        el(
-          "div",
-          { class: "capas-tabla-wrap" },
-          ...[5, 4, 3, 2, 1, 0].map((idx) =>
             el(
-              "button",
-              {
-                type: "button",
-                class: `capa-fila-btn ${capaSel === idx ? "activa" : ""}`,
-                onclick: () => onSelectCapa(idx),
-              },
-              el("span", {}, el("b", {}, `Capa ${idx + 1}`), idx === 5 ? " (tope)" : idx === 0 ? " (base)" : ""),
-              el("span", {}, `T: ${fmt(ts[idx], 1)} °C`),
-              el("span", {}, `Hum: ${fmt(hs[idx], 1)} %`),
-              el("span", {}, `O₂: ${fmt(os[idx], 1)} %`)
+              "div",
+              { class: "capas-tabla-wrap" },
+              ...[5, 4, 3, 2, 1, 0].map((idx) =>
+                el(
+                  "button",
+                  {
+                    type: "button",
+                    class: `capa-fila-btn ${capaSel === idx ? "activa" : ""}`,
+                    onclick: () => onSelectCapa(idx),
+                  },
+                  el("span", {}, el("b", {}, `Capa ${idx + 1}`), idx === 5 ? " (tope)" : idx === 0 ? " (base)" : ""),
+                  el("span", {}, `T: ${fmt(ts[idx], 1)} °C`),
+                  el("span", {}, `Hum: ${fmt(hs[idx], 1)} %`),
+                  el("span", {}, `O₂: ${fmt(os[idx], 1)} %`)
+                )
+              )
+            ),
+            el(
+              "p",
+              { class: "ayuda", style: "margin:.45rem 0 0" },
+              `Altura est.: ${estadoInst.alturaInicialCm}→${estadoInst.alturaActualCm} cm (−${fmt(estadoInst.reduccionVolPct, 1)} % vol) · Agua evap.: ${fmt(aguaEvap, 0)} kg · Porosidad: ${fmt(estadoInst.factores.factor_porosidad, 2)}.`,
+              ov.humedad && f.humedad_pct > 68 ? " Riesgo de saturación en base (sin cuantificación de lixiviado)." : "",
+              ov.oxigeno ? " Vector O₂ ilustrativo (no CFD)." : ""
             )
           )
-        ),
-        modoVisual === "humedad"
-          ? el("p", { class: "ayuda", style: "margin:.45rem 0 0" }, `Humedad inicial: ${fmt(pIni.humedad_inicial_pct, 1)} % · Actual: ${fmt(f.humedad_pct, 1)} % · Agua restante: ${fmt(aguaRest, 0)} kg · Agua evaporada acum.: ${fmt(aguaEvap, 0)} kg. (No cuantifica volumen de lixiviado drenado).`)
-          : modoVisual === "oxigenacion"
-            ? el("p", { class: "ayuda", style: "margin:.45rem 0 0" }, `Aireación: ${pIni.aireacion} · Factor porosidad actual: ${fmt(estadoInst.factores.factor_porosidad, 2)} · O₂ promedio: ${fmt(f.oxigeno_pct, 1)} %. Flujo visual conceptual sobre datos de las 6 capas (no CFD; no modela concentraciones de CH₄/H₂S).`)
-            : el("p", { class: "ayuda", style: "margin:.45rem 0 0" }, `Amb: ${fmt(f.temp_ambiente_c, 1)} °C · Núcleo promedio: ${fmt(f.temp_c, 1)} °C · Máxima histórica: ${fmt(estadoInst.resultadoFinal?.temp_maxima_c, 1)} °C. Gradiente interpolado entre las 6 capas del modelo.`)
-      );
-    } else if (modoVisual === "fisico") {
-      moduloDetalle = el(
-        "div",
-        { class: "lab-subpanel" },
-        el("div", { class: "tarjeta-cab", style: "margin-bottom:.35rem" }, el("strong", {}, "Variables físicas sincronizadas"), badgeEvidencia("ESTIMADO")),
-        el(
-          "div",
-          { class: "quim-grid" },
-          el("div", { class: "quim-card" }, el("b", {}, "Volumen vs Masa"), el("p", { style: "margin:.2rem 0" }, `Altura est.: ${estadoInst.alturaInicialCm} cm → ${estadoInst.alturaActualCm} cm (−${fmt(estadoInst.reduccionVolPct, 1)} % volumen) · Masa: ${fmt(pIni.total_kg, 0)} → ${fmt(f.masa_humeda_kg, 0)} kg.`), el("small", {}, "La reducción de volumen depende de asentamiento de fibra y degradación; no es equivalente 1:1 a la pérdida de masa.")),
-          el("div", { class: "quim-card" }, el("b", {}, "Agua y porosidad"), el("p", { style: "margin:.2rem 0" }, `Agua inicial: ${fmt(pIni.agua_inicial_kg, 0)} kg · Restante: ${fmt(aguaRest, 0)} kg · Evaporada: ${fmt(aguaEvap, 0)} kg · Factor porosidad: ${fmt(estadoInst.factores.factor_porosidad, 2)}.`), el("small", {}, f.humedad_pct > 68 ? "Riesgo de saturación hídrica en base (sin cuantificación volumétrica de lixiviado)." : "Porosidad disponible para circulación gaseosa."))
-        )
-      );
+        );
+      }
+
+      if (ov.quimica) {
+        const rut = ev.rutasQuimicas;
+        modulosIntegral.push(
+          el(
+            "div",
+            { class: "lab-subpanel" },
+            el(
+              "div",
+              { class: "tarjeta-cab", style: "margin-bottom:.45rem" },
+              el("strong", {}, "Transformaciones químicas (C, N y reacción aeróbica general)"),
+              el(
+                "button",
+                {
+                  type: "button",
+                  class: `combo-chip ${verMolecular ? "activa" : ""}`,
+                  onclick: onToggleMolecular,
+                },
+                verMolecular ? "Ocultar vista molecular" : "Abrir vista molecular"
+              )
+            ),
+            el(
+              "div",
+              { class: "quim-grid" },
+              el(
+                "div",
+                { class: "quim-card" },
+                el("div", { class: "quim-cab" }, el("b", {}, "1. Degradación aeróbica"), badgeEvidencia("CONCEPTUAL")),
+                el("p", { style: "margin:.25rem 0" }, el("code", {}, "MO + O₂ → CO₂ + H₂O + calor + biomasa + humus")),
+                el("small", {}, "Esquema cualitativo; no estima masas de CO₂ ni concentraciones en ppm.")
+              ),
+              el(
+                "div",
+                { class: "quim-card" },
+                el("div", { class: "quim-cab" }, el("b", {}, "2. Carbono (C)"), cIni != null ? badgeEvidencia("ESTIMADO") : badgeEvidencia("CONCEPTUAL")),
+                el("p", { style: "margin:.25rem 0" }, `C inicial: ${cIni != null ? `${fmt(cIni, 1)} kg` : "—"} · VS degradados: ${fmt(vsDeg, 1)} kg (calculado).`),
+                el("small", {}, "Reparto conceptual entre respiración y fracción húmica residual.")
+              ),
+              el(
+                "div",
+                { class: "quim-card" },
+                el("div", { class: "quim-cab" }, el("b", {}, "3. Ciclo del nitrógeno"), badgeEvidencia("CONCEPTUAL")),
+                el("p", { style: "margin:.25rem 0" }, `N inicial: ${nIni != null ? `${fmt(nIni, 2)} kg` : "—"} · C/N ${fmt(pIni.cn_inicial, 1)}:1.`),
+                el(
+                  "ul",
+                  { class: "micro-leyenda" },
+                  el("li", {}, el("b", {}, "Amonificación (NH₄⁺): "), rut.amonificacion ? "Activa" : "Lenta hoy"),
+                  el("li", {}, el("b", {}, "Nitrificación (NO₂⁻ → NO₃⁻): "), rut.nitrificacion ? "Favorecida (<40 °C aeróbica)" : "Inhibida (>40–45 °C o inmadura)"),
+                  el("li", {}, el("b", {}, "Riesgo NH₃: "), rut.volatilizacionNh3 ? "Presente por C/N o calor" : "Bajo")
+                )
+              )
+            ),
+            verMolecular ? renderVistaMolecular(rut) : null
+          )
+        );
+      }
+
+      if (ov.micro) {
+        modulosIntegral.push(renderVistaMicroscopica(estadoInst, zonaMicro));
+      }
     }
 
     // Inspector individual de materiales (Sección 12)
@@ -811,6 +814,28 @@ window.MinkaLabCiencia = (() => {
       );
     }
 
+    if (esRealista) {
+      contenedor.replaceChildren(
+        doctorCard,
+        el(
+          "div",
+          { class: "cientifico-resumen" },
+          el(
+            "div",
+            { class: "tarjeta-cab", style: "margin-bottom:.3rem" },
+            el("strong", {}, ev.tituloFase),
+            el("span", { class: "ayuda-inline" }, `Altura est. ${estadoInst.alturaActualCm} cm (−${fmt(estadoInst.reduccionVolPct, 0)} % vol.)`)
+          ),
+          el("p", { style: "margin:0;font-size:.82rem" }, ev.queCambia),
+          ev.factoresFreno.length
+            ? el("ul", { class: "limitantes", style: "margin:.35rem 0 0" }, ...ev.factoresFreno.map((fr) => el("li", {}, fr)))
+            : null
+        ),
+        inspectorCard
+      );
+      return;
+    }
+
     contenedor.replaceChildren(
       barraEvidencias,
       doctorCard,
@@ -832,7 +857,7 @@ window.MinkaLabCiencia = (() => {
           ? el("ul", { class: "limitantes", style: "margin:.35rem 0 0" }, ...ev.factoresFreno.map((fr) => el("li", {}, fr)))
           : null
       ),
-      moduloDetalle,
+      ...modulosIntegral,
       inspectorCard
     );
   }

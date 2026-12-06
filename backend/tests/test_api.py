@@ -17,6 +17,12 @@ def test_salud_y_pagina():
     assert cliente.get("/static/vision.js").status_code == 200
     assert cliente.get("/static/dibujo.js").status_code == 200
     assert cliente.get("/static/app.js").status_code == 200
+    html = cliente.get("/").text
+    assert 'id="lab-3d-hud"' in html
+    assert 'id="ov-int-micro"' in html
+    ciencia_js = cliente.get("/static/lab_ciencia.js").text
+    assert 'id: "realista"' in ciencia_js and 'id: "integral"' in ciencia_js
+    assert 'id: "temperatura"' not in ciencia_js
 
 
 def test_mezcla_demo_mejora_sobre_receta_fija():

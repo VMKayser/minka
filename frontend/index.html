@@ -388,27 +388,31 @@
 
           <div class="panel visor-3d-panel">
             <div class="visor-barra">
-              <span class="ayuda-inline">Arrastra para rotar la caja de vidrio · Rueda para zoom · Haz clic en materiales o capas para inspeccionar</span>
+              <span class="ayuda-inline">Arrastra para rotar · Rueda para zoom · Clic en un residuo para inspeccionar</span>
               <div class="acciones-fila">
                 <label class="check-inline"><input type="checkbox" id="lab-corte"><span>Corte térmico 6 capas</span></label>
                 <button type="button" id="btn-3d-centrar" class="btn-secundario-chico">Centrar</button>
               </div>
             </div>
-            <div id="lab-modos-bar" class="lab-modos-bar" role="tablist" aria-label="Modos visuales científicos"></div>
+            <div id="lab-modos-bar" class="lab-modos-bar" role="tablist" aria-label="Vistas del biorreactor 3D"></div>
             <div id="lab-overlays-bar" class="lab-overlays-bar oculto">
-              <label id="lab-opacidad-wrap" class="swir-op oculto">
+              <div id="lab-integral-toggles" class="acciones-fila">
+                <label class="check-inline"><input type="checkbox" id="ov-int-termica" checked><span>Mapa térmico</span></label>
+                <label class="check-inline"><input type="checkbox" id="ov-int-oxigeno" checked><span>Flujo O₂</span></label>
+                <label class="check-inline"><input type="checkbox" id="ov-int-humedad"><span>Humedad</span></label>
+                <label class="check-inline"><input type="checkbox" id="ov-int-quimica" checked><span>Compuestos químicos</span></label>
+                <label class="check-inline"><input type="checkbox" id="ov-int-micro"><span>Microbiología conceptual</span></label>
+              </div>
+              <label id="lab-opacidad-wrap" class="swir-op">
                 <span>Opacidad mapa</span>
                 <input id="lab-termica-opacidad" type="range" min="0.2" max="0.9" step="0.05" value="0.58">
                 <span id="lab-termica-opacidad-val">58 %</span>
               </label>
-              <div id="lab-integral-toggles" class="acciones-fila oculto">
-                <label class="check-inline"><input type="checkbox" id="ov-int-termica" checked><span>Mapa térmico</span></label>
-                <label class="check-inline"><input type="checkbox" id="ov-int-oxigeno" checked><span>Flujo O₂</span></label>
-                <label class="check-inline"><input type="checkbox" id="ov-int-humedad"><span>Humedad</span></label>
-                <label class="check-inline"><input type="checkbox" id="ov-int-quimica" checked><span>Compuestos</span></label>
-              </div>
             </div>
-            <canvas id="lab-3d-canvas" class="canvas-3d" tabindex="0" aria-label="Caja de vidrio 3D interactiva con descomposición de compost"></canvas>
+            <div class="visor-canvas-wrap">
+              <canvas id="lab-3d-canvas" class="canvas-3d" tabindex="0" aria-label="Caja de vidrio 3D interactiva con descomposición de compost"></canvas>
+              <canvas id="lab-3d-hud" class="canvas-3d-hud" aria-hidden="true"></canvas>
+            </div>
             <div class="visor-acciones">
               <button type="button" id="btn-lab-por-capas" class="btn-secundario-chico">Poner productos por capas</button>
               <button type="button" id="btn-lab-todos" class="btn-secundario-chico">Poner todos los productos</button>
