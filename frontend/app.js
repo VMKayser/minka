@@ -2883,6 +2883,12 @@ const listaKg = (obj) =>
     .map(([c, kg]) => `${fmt(kg)} kg de ${nombreMaterial(c).toLowerCase()}`)
     .join(" y ");
 
+// Capacidad libre de hoy en palabras; sin capacidad publicada ni reportada no se muestra "0 kg".
+function textoLibre(p) {
+  if (p.capacidad_kg_dia == null && !(p.capacidad_libre_kg > 0)) return "capacidad sin publicar";
+  return `${fmt(p.capacidad_libre_kg)} kg libres hoy`;
+}
+
 function enlacesFuente(fuentes) {
   return fuentes.map((f) => el("li", {}, `${f.dato}. `, el("a", { href: f.url, target: "_blank", rel: "noopener" }, `${f.medio}, ${f.fecha}`)));
 }
@@ -2909,6 +2915,7 @@ function tarjetaReporte(p) {
     try {
       await api(`/api/conecta/plantas/${p.id}/reporte`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ capacidad_libre_kg: Number(libre.value) || 0, stock }) });
       p.stock = stock;
+      p.capacidad_libre_kg = Number(libre.value) || 0;
       estadoReporte();
       buscarPlanta();
     } catch (e) {
@@ -2923,15 +2930,19 @@ function tarjetaReporte(p) {
     el("p", { class: "fuente" }, `${p.operador}. ${p.metodo}. Recibe: ${p.recibe}.`),
     el("label", { class: "fila-rep" }, el("span", {}, "Capacidad libre hoy (kg)"), libre),
     el("p", { class: "fuente" }, p.capacidad_nota),
-    el("div", { class: "rep-titulo" }, "Material para mezclar que tiene hoy (kg)"),
-    el(
-      "div",
-      { class: "rep-grilla" },
-      PARA_MEZCLAR.map((c) => {
-        entradas[c] = el("input", { type: "number", min: "0", step: "any", placeholder: "0", value: p.stock[c] || "", onchange: guardar, "data-clave": c });
-        return el("label", {}, el("span", {}, nombreMaterial(c)), entradas[c]);
-      }),
-    ),
+    p.mezcla === false
+      ? el("p", { class: "fuente" }, "No hace compost: no usa material para mezclar. Solo reporta cuántos kg puede recibir hoy.")
+      : [
+          el("div", { class: "rep-titulo" }, "Material para mezclar que tiene hoy (kg)"),
+          el(
+            "div",
+            { class: "rep-grilla" },
+            PARA_MEZCLAR.map((c) => {
+              entradas[c] = el("input", { type: "number", min: "0", step: "any", placeholder: "0", value: p.stock[c] || "", onchange: guardar, "data-clave": c });
+              return el("label", {}, el("span", {}, nombreMaterial(c)), entradas[c]);
+            }),
+          ),
+        ],
     el("details", { class: "fuentes" }, el("summary", {}, "Fuentes"), el("ul", {}, enlacesFuente(p.fuentes), el("li", {}, `Ubicación: ${p.ubicacion_fuente}`))),
   );
 }
@@ -2939,7 +2950,7 @@ function tarjetaReporte(p) {
 function estadoReporte() {
   let sin = 0;
   for (const p of PLANTAS) {
-    const reporto = Object.values(p.stock || {}).some((v) => v > 0);
+    const reporto = p.mezcla === false ? p.capacidad_libre_kg > 0 : Object.values(p.stock || {}).some((v) => v > 0);
     if (!reporto) sin++;
     const chip = $(`#rep-${p.id}`);
     if (chip) {
@@ -2955,7 +2966,7 @@ function marcadorPlanta(p) {
     "div",
     { class: "marcador-planta", title: `${p.operador}. ${p.capacidad_nota}` },
     el("span", { class: "icono" }),
-    el("span", { class: "texto" }, el("b", {}, p.nombre), el("small", { class: "kg" }, `${fmt(p.capacidad_libre_kg)} kg libres hoy`)),
+    el("span", { class: "texto" }, el("b", {}, p.nombre), el("small", { class: "kg" }, textoLibre(p))),
   );
   marcadoresPlanta[p.id] = e;
   return e;
@@ -3052,7 +3063,9 @@ function pasoPlan(o, i, r) {
       el("div", { class: "paso-nombre" }, el("b", {}, o.nombre), el("small", {}, textoDist(o))),
       el("b", { class: "paso-kg" }, `${fmt(o.acepta_kg)} kg`),
     ),
-    el("p", {}, mezcla.length ? `La planta lo mezcla con ${mezcla.join(" y ")}. ` : "", `Queda en C/N ${fmt(o.cn, 1)} y humedad ${fmt(o.humedad_pct)} %.`),
+    o.cn == null
+      ? el("p", {}, "No hace compost: recibe el residuo sin mezcla.")
+      : el("p", {}, mezcla.length ? `La planta lo mezcla con ${mezcla.join(" y ")}. ` : "", `Queda en C/N ${fmt(o.cn, 1)} y humedad ${fmt(o.humedad_pct)} %.`),
     o.acepta_todo ? null : el("p", { class: "porque" }, `No recibe más porque: ${o.explicacion.split(". ").slice(1).join(". ") || o.explicacion}`),
   );
 }
@@ -3161,8 +3174,8 @@ function pintarMapaC(r) {
     const o = enPlan[id];
     e.classList.toggle("en-plan", Boolean(o));
     e.classList.toggle("no-puede", !o && opcion[id]?.acepta_kg === 0);
-    const libre = PLANTAS.find((p) => p.id === id)?.capacidad_libre_kg;
-    $(".kg", e).textContent = o ? `recibe ${fmt(o.acepta_kg)} kg` : opcion[id]?.acepta_kg === 0 ? `no puede hoy · ${fmt(libre)} kg libres` : "no hace falta";
+    const pl = PLANTAS.find((p) => p.id === id);
+    $(".kg", e).textContent = o ? `recibe ${fmt(o.acepta_kg)} kg` : opcion[id]?.acepta_kg === 0 ? `no puede hoy · ${pl ? textoLibre(pl).replace(" hoy", "") : ""}` : "no hace falta";
   }
   const destinos = r.plan.length ? r.plan : r.opciones;
   const puntos = [origen, ...destinos.flatMap((o) => o.ruta || [[plantas[o.planta_id].lon, plantas[o.planta_id].lat]])];
