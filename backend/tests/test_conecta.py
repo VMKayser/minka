@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from minka.conecta import Lote, Planta, asignar, distancia_km, evaluar_planta
+from minka.conecta import FACTOR_RUTA, Lote, Planta, asignar, distancia_km, evaluar_planta
 from minka.mezcla import MATERIALES, Rangos
 
 LOS_POZOS = (-17.778514, -63.177588)
@@ -13,7 +13,23 @@ def planta(id_, lat, lon, capacidad, **stock):
 
 def test_distancia_usa_factor_de_ruta():
     # 1 grado de latitud ≈ 111 km en línea recta
-    assert distancia_km(0, 0, 1, 0) == pytest.approx(111.2 * 1.3, rel=0.01)
+    assert distancia_km(0, 0, 1, 0) == pytest.approx(111.2 * FACTOR_RUTA, rel=0.01)
+
+
+def test_usa_la_ruta_por_carretera_si_existe():
+    p1, p2 = planta("lejos-recta", -17.80, -63.10, 1000), planta("cerca-recta", -17.80, -63.19, 1000)
+    lote = Lote("aserrin", 100, -17.80, -63.20, origen_id="way/1")
+    # Por carretera, la planta más cercana en línea recta queda más lejos.
+    rutas = {
+        "way/1|lejos-recta": {"km": 5.0, "min": 9.0, "geometria": [[-63.2, -17.8], [-63.1, -17.8]]},
+        "way/1|cerca-recta": {"km": 30.0, "min": 40.0, "geometria": [[-63.2, -17.8], [-63.19, -17.8]]},
+    }
+    r = asignar(lote, [p1, p2], rutas=rutas)
+    assert [o["planta_id"] for o in r["opciones"]] == ["lejos-recta", "cerca-recta"]
+    assert r["opciones"][0]["distancia_fuente"] == "ruta" and r["opciones"][0]["minutos"] == 9.0
+    sin_ruta = asignar(Lote("aserrin", 100, -17.80, -63.20, origen_id="otro"), [p1, p2], rutas=rutas)
+    assert sin_ruta["opciones"][0]["planta_id"] == "cerca-recta"
+    assert sin_ruta["opciones"][0]["distancia_fuente"] == "estimada"
 
 
 def test_planta_sin_material_seco_no_acepta_verduras():

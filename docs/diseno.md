@@ -25,17 +25,23 @@ Meta: que alguien que nunca vio Minka entienda **qué decidir y por qué** en me
 
 ## 3. Identidad visual
 
-**Colores.** Son los tokens de `frontend/styles.css`; no se usan colores sueltos fuera de ellos.
+**Dirección: "Tierra cruceña".** Colores cálidos de compost y terracota, verde monte y un acento rosa toborochi, con letra redondeada y amable. La barra superior es tierra de compost y abajo lleva una franja con las 6 capas de la pila.
+
+**Colores.** Son los tokens de `frontend/styles.css`; no se usan colores sueltos fuera de ellos. Todos los pares de texto pasan AA.
 
 | Token | Valor | Uso |
 |---|---|---|
-| `--verde` | `#2f6b45` | Acción principal, éxito, resultado de Minka |
-| `--verde-claro` | `#e6f0e8` | Fondos de resultados positivos |
+| `--verde` / `--verde-oscuro` | `#2d6a3e` / `#1d4a2a` | Acción principal, éxito, resultado de Minka; sombra del botón principal |
+| `--verde-claro` | `#e5f0e1` | Fondos de resultados positivos |
+| `--cafe` | `#3a2618` | Barra superior, títulos y trazos de la mascota |
 | `--tierra` | `#8a5a2b` | Materiales secos y estructurantes |
+| `--terracota` | `#b84a24` | Acento cálido (texto blanco encima: 5,1:1) |
+| `--toborochi` / `--toborochi-claro` | `#c2356f` / `#fbe3ee` | Acento de marca, con moderación (5,1:1 sobre panel) |
+| `--maiz` | `#e9b949` | Foco del teclado y subrayado de la pestaña activa. No se usa para texto |
 | `--alerta` | `#b4541a` | Lo que limita o falta y los errores. No significa "malo", significa "atención" |
-| `--fondo` / `--panel` | `#f6f4ee` / `#ffffff` | Fondo general y tarjetas |
-| `--texto` / `--suave` | `#1f2a24` / `#5f6b64` | Texto principal y secundario |
-| `--borde` | `#e2ded3` | Bordes y separadores |
+| `--fondo` / `--panel` / `--arena` | `#faf4ea` / `#fffcf6` / `#f3e9da` | Fondo general, tarjetas y globos de ayuda |
+| `--texto` / `--suave` | `#2b1d14` / `#6b5646` | Texto principal y secundario |
+| `--borde` | `#eadcc8` | Bordes y separadores |
 
 **Colores del mapa.** El significado se mantiene igual en toda la app:
 
@@ -45,7 +51,7 @@ Meta: que alguien que nunca vio Minka entienda **qué decidir y por qué** en me
 - **Umbral sin IA:** gris, línea punteada.
 - **Estimado por IA, por validar:** lila, línea discontinua.
 
-**Tipografía.** Fuente del sistema (`system-ui`). Escala:
+**Tipografía.** **Baloo 2** para títulos, cifras y pestañas, y **Nunito** para el texto. Las dos tienen licencia SIL Open Font License 1.1 y van copiadas en `frontend/fuentes/` (con su licencia), así que no dependen de internet. Escala:
 
 | Nivel | Tamaño | Uso |
 |---|---|---|
@@ -56,7 +62,24 @@ Meta: que alguien que nunca vio Minka entienda **qué decidir y por qué** en me
 
 Los números van con `font-variant-numeric: tabular-nums` y alineados a la derecha en las tablas.
 
-**Formas.** Bordes redondeados de 12 px en las tarjetas, 8 px en los campos y 999 px en las etiquetas. Las sombras son suaves y solo para elementos flotantes sobre el mapa.
+**Formas.** Bordes redondeados de 16 px en las tarjetas, 10 px en los campos y 999 px en las etiquetas. Las tarjetas llevan una sombra cálida muy suave. El botón principal tiene una sombra inferior y baja al apretarlo, como un sello.
+
+**Mascota: Tatú, el armadillo.** El tatú voltea la tierra como se voltea una pila de compost. Las 6 bandas de su caparazón son las 6 capas de la pila del Lab, el brote del lomo es "del botadero a la parcela" y la mejilla es rosa toborochi. Archivo: `frontend/tatu.svg` (dibujo propio del proyecto). Reglas:
+
+- Tatú guía y explica (globos `.tatu-dice`, logo, favicon, estados vacíos). Aparece como mucho una vez por pantalla, además del Tatú guía de la barra.
+- En los tres módulos del flujo principal Tatú tiene un oficio (`frontend/tatu.js`): **lupa** en Territorio (`tatu-lupa.svg`), **carretilla** en Conecta (`tatu-carretilla.svg`) y **pala** junto a su pila en Mezcla (`tatu-pala.svg`).
+- Tatú reacciona al resultado: **celebra** (`tatu-feliz.svg`, con hojitas) cuando la mezcla cumple los rangos o todo el lote tiene planta, y **se preocupa** (`tatu-preocupado.svg`) cuando no. Al tocarlo da un consejo de uso. Sus globos son textos fijos: nunca muestran un dato de la API.
+- En Mezcla, la pila se dibuja por capas proporcionales a los kg de la mezcla optimizada, con los secos abajo.
+- Tatú nunca da una cifra por su cuenta ni presenta una estimación de IA como dato: los números siguen en las tarjetas, con su fuente.
+- No va sobre el mapa ni tapa leyendas, atribuciones o resultados.
+
+**Movimiento.** La identidad se mueve, pero el movimiento nunca cambia un dato. Archivos: `frontend/animacion.js`, `frontend/tatu.svg` (quieto: parpadea, mueve la cola y el brote) y `frontend/tatu-camina.svg`.
+
+- Bienvenida de unos 3 s (paisaje con toborochi y Tatú que cruza), una vez por sesión del navegador; se salta con un clic.
+- Tatú guía camina por la franja de la barra hasta la pestaña abierta. Tatú camina en Conecta mientras busca planta.
+- Las tarjetas entran escalonadas, las cifras de resultado cuentan hasta su valor final y la entrega propuesta fluye por la ruta en el mapa. El Lab y la línea de tiempo de Territorio no se animan de más: ya se mueven solos.
+- Fondo con curvas de nivel (`frontend/curvas.svg`) y títulos subrayados a mano en `--maiz`.
+- Si el sistema pide **reducir movimiento**, no hay bienvenida ni animaciones.
 
 ## 4. Componentes
 

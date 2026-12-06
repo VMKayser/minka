@@ -465,7 +465,7 @@ window.MinkaLabVisual = (() => {
 
     drawLine(series.amb, "#5f6b64", [4, 4], false);
     drawLine(series.humedades, "#8a5a2b", [3, 3], true);
-    drawLine(series.temperaturas, "#2f6b45", [], false);
+    drawLine(series.temperaturas, "#2d6a3e", [], false);
 
     // Cursor del día
     const idx = Math.max(0, Math.min(n - 1, Math.round(curDayIdx)));
@@ -481,7 +481,7 @@ window.MinkaLabVisual = (() => {
     if (curT != null) {
       ctx.beginPath();
       ctx.arc(cx, yAt(curT), 5, 0, Math.PI * 2);
-      ctx.fillStyle = "#2f6b45";
+      ctx.fillStyle = "#2d6a3e";
       ctx.fill();
       ctx.strokeStyle = "#fff";
       ctx.lineWidth = 1.5;
@@ -492,7 +492,7 @@ window.MinkaLabVisual = (() => {
     ctx.font = "600 11px system-ui, sans-serif";
     ctx.textAlign = "right";
     ctx.textBaseline = "top";
-    ctx.fillStyle = "#2f6b45";
+    ctx.fillStyle = "#2d6a3e";
     ctx.fillText("— Temp (°C)", w - padR - 140, 4);
     ctx.fillStyle = "#8a5a2b";
     ctx.fillText("-- Humedad (%)", w - padR - 55, 4);
