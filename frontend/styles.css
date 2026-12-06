@@ -796,3 +796,12 @@ button.principal:hover, .boton-principal:hover { transform: translateY(-2px); bo
 .pila-leyenda li { display: flex; align-items: center; gap: .55rem; font-size: .92rem; }
 .pila-leyenda i { width: 16px; height: 16px; border-radius: 5px; border: 2px solid var(--cafe); flex: none; }
 .pila-leyenda b { font-family: var(--fuente-titulo); margin-left: auto; font-variant-numeric: tabular-nums; color: var(--cafe); }
+
+/* Conecta: del faltante al reporte de la planta */
+.btn-reportar {
+  margin-top: .35rem; border: 1.5px solid var(--verde); background: var(--panel); color: var(--verde);
+  border-radius: 999px; padding: .3rem .8rem; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; min-height: 34px;
+}
+.btn-reportar:hover { background: var(--verde); color: var(--crema); }
+.reporte.resaltar { animation: resaltar 2.2s ease-out; }
+@keyframes resaltar { 0%, 30% { box-shadow: 0 0 0 4px var(--maiz); } 100% { box-shadow: 0 0 0 0 transparent; } }

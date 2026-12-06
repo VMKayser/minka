@@ -106,7 +106,7 @@ function filaMaterial({ clave, kg, entrante }) {
     "tr",
     {},
     el("td", {}, select),
-    el("td", {}, el("input", { type: "number", class: "kg", min: "0", step: "50", value: kg })),
+    el("td", {}, el("input", { type: "number", class: "kg", min: "0", step: "any", value: kg })),
     el("td", {}, el("input", { type: "checkbox", class: "ent", ...(entrante ? { checked: "" } : {}) })),
     el("td", {}, el("button", { type: "button", class: "quitar", title: "Quitar", onclick: (e) => e.target.closest("tr").remove() }, "×"))
   );
@@ -326,7 +326,7 @@ function pintarSlidersLab() {
       const pct = (100 * val) / total;
       const pctSpan = el("span", { class: "ayuda-inline", id: `lab-pct-${m.clave}` }, `${fmt(pct, 1)} %`);
       const rng = el("input", { type: "range", min: "0", max: String(Math.max(3000, Math.ceil(val))), step: "25", value: String(val) });
-      const num = el("input", { type: "number", min: "0", step: "25", value: String(val) });
+      const num = el("input", { type: "number", min: "0", step: "any", value: String(val) });
 
       const actualizar = (nuevo) => {
         const v = Math.max(0, Number(nuevo) || 0);
@@ -1560,6 +1560,21 @@ function enlacesFuente(fuentes) {
   return fuentes.map((f) => el("li", {}, `${f.dato}. `, el("a", { href: f.url, target: "_blank", rel: "noopener" }, `${f.medio}, ${f.fecha}`)));
 }
 
+// Abre el reporte de una planta y pone el foco en el material que le falta. No rellena nada:
+// los kg los ingresa quien opera la planta.
+function irAReporte(plantaId, clave) {
+  const panel = $("#c-reportes");
+  const tarjeta = document.querySelector(`.reporte[data-planta="${plantaId}"]`);
+  if (!panel || !tarjeta) return;
+  panel.open = true;
+  tarjeta.scrollIntoView({ behavior: "smooth", block: "center" });
+  tarjeta.classList.remove("resaltar");
+  void tarjeta.offsetWidth;
+  tarjeta.classList.add("resaltar");
+  const campo = tarjeta.querySelector(`input[data-clave="${clave}"]`) || tarjeta.querySelector("input[data-clave]");
+  setTimeout(() => campo?.focus({ preventScroll: true }), 450);
+}
+
 function tarjetaReporte(p) {
   const entradas = {};
   const guardar = async () => {
@@ -1573,10 +1588,10 @@ function tarjetaReporte(p) {
       avisar(e.message);
     }
   };
-  const libre = el("input", { type: "number", min: "0", step: "100", value: p.capacidad_libre_kg, onchange: guardar, "aria-label": `Capacidad libre de ${p.nombre}` });
+  const libre = el("input", { type: "number", min: "0", step: "any", value: p.capacidad_libre_kg, onchange: guardar, "aria-label": `Capacidad libre de ${p.nombre}` });
   return el(
     "div",
-    { class: "reporte" },
+    { class: "reporte", "data-planta": p.id },
     el("div", { class: "reporte-cab" }, el("b", {}, p.nombre), el("span", { class: "chip", id: `rep-${p.id}` }, "")),
     el("p", { class: "fuente" }, `${p.operador}. ${p.metodo}. Recibe: ${p.recibe}.`),
     el("label", { class: "fila-rep" }, el("span", {}, "Capacidad libre hoy (kg)"), libre),
@@ -1586,7 +1601,7 @@ function tarjetaReporte(p) {
       "div",
       { class: "rep-grilla" },
       PARA_MEZCLAR.map((c) => {
-        entradas[c] = el("input", { type: "number", min: "0", step: "50", placeholder: "0", value: p.stock[c] || "", onchange: guardar });
+        entradas[c] = el("input", { type: "number", min: "0", step: "any", placeholder: "0", value: p.stock[c] || "", onchange: guardar, "data-clave": c });
         return el("label", {}, el("span", {}, nombreMaterial(c)), entradas[c]);
       }),
     ),
@@ -1758,9 +1773,16 @@ function pintarResultadoC(r) {
               "p",
               {},
               Object.keys(o.necesitaria_kg).length
-                ? `Con ${listaKg(o.necesitaria_kg)} aceptaría ${fmt(o.aceptaria_kg)} kg. Si la planta los tiene, que los reporte abajo.`
+                ? `Con ${listaKg(o.necesitaria_kg)} aceptaría ${fmt(o.aceptaria_kg)} kg. Si la planta los tiene, que los reporte.`
                 : o.explicacion,
             ),
+            Object.keys(o.necesitaria_kg).length
+              ? el(
+                  "button",
+                  { type: "button", class: "btn-reportar", onclick: () => irAReporte(o.planta_id, Object.keys(o.necesitaria_kg)[0]) },
+                  "Registrar lo que tiene esta planta →",
+                )
+              : null,
           ),
         ),
       ),
