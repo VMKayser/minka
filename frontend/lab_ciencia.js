@@ -816,49 +816,53 @@ window.MinkaLabCiencia = (() => {
 
     if (esRealista) {
       contenedor.replaceChildren(
+        ...[
+          doctorCard,
+          el(
+            "div",
+            { class: "cientifico-resumen" },
+            el(
+              "div",
+              { class: "tarjeta-cab", style: "margin-bottom:.3rem" },
+              el("strong", {}, ev.tituloFase),
+              el("span", { class: "ayuda-inline" }, `Altura est. ${estadoInst.alturaActualCm} cm (−${fmt(estadoInst.reduccionVolPct, 0)} % vol.)`)
+            ),
+            el("p", { style: "margin:0;font-size:.82rem" }, ev.queCambia),
+            ev.factoresFreno.length
+              ? el("ul", { class: "limitantes", style: "margin:.35rem 0 0" }, ...ev.factoresFreno.map((fr) => el("li", {}, fr)))
+              : null
+          ),
+          inspectorCard,
+        ].filter(Boolean)
+      );
+      return;
+    }
+
+    contenedor.replaceChildren(
+      ...[
+        barraEvidencias,
         doctorCard,
         el(
           "div",
           { class: "cientifico-resumen" },
           el(
             "div",
-            { class: "tarjeta-cab", style: "margin-bottom:.3rem" },
+            { class: "tarjeta-cab", style: "margin-bottom:.35rem" },
             el("strong", {}, ev.tituloFase),
-            el("span", { class: "ayuda-inline" }, `Altura est. ${estadoInst.alturaActualCm} cm (−${fmt(estadoInst.reduccionVolPct, 0)} % vol.)`)
+            badgeEvidencia(ev.evidenciaFase)
           ),
-          el("p", { style: "margin:0;font-size:.82rem" }, ev.queCambia),
+          el("p", { style: "margin:0 0 .28rem;font-size:.83rem" }, el("b", {}, "Qué cambia: "), ev.queCambia),
+          el("p", { style: "margin:0 0 .35rem;font-size:.83rem" }, el("b", {}, "Por qué: "), ev.porQue),
+          ev.activos.length
+            ? el("div", { class: "ev-chips" }, el("span", { style: "font-size:.76rem;font-weight:600;color:var(--suave)" }, "Procesos activos: "), ...ev.activos.map((a) => el("span", { class: "ev-pill" }, a)))
+            : null,
           ev.factoresFreno.length
             ? el("ul", { class: "limitantes", style: "margin:.35rem 0 0" }, ...ev.factoresFreno.map((fr) => el("li", {}, fr)))
             : null
         ),
-        inspectorCard
-      );
-      return;
-    }
-
-    contenedor.replaceChildren(
-      barraEvidencias,
-      doctorCard,
-      el(
-        "div",
-        { class: "cientifico-resumen" },
-        el(
-          "div",
-          { class: "tarjeta-cab", style: "margin-bottom:.35rem" },
-          el("strong", {}, ev.tituloFase),
-          badgeEvidencia(ev.evidenciaFase)
-        ),
-        el("p", { style: "margin:0 0 .28rem;font-size:.83rem" }, el("b", {}, "Qué cambia: "), ev.queCambia),
-        el("p", { style: "margin:0 0 .35rem;font-size:.83rem" }, el("b", {}, "Por qué: "), ev.porQue),
-        ev.activos.length
-          ? el("div", { class: "ev-chips" }, el("span", { style: "font-size:.76rem;font-weight:600;color:var(--suave)" }, "Procesos activos: "), ...ev.activos.map((a) => el("span", { class: "ev-pill" }, a)))
-          : null,
-        ev.factoresFreno.length
-          ? el("ul", { class: "limitantes", style: "margin:.35rem 0 0" }, ...ev.factoresFreno.map((fr) => el("li", {}, fr)))
-          : null
-      ),
-      ...modulosIntegral,
-      inspectorCard
+        ...modulosIntegral,
+        inspectorCard,
+      ].filter(Boolean)
     );
   }
 

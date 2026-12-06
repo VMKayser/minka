@@ -1792,7 +1792,8 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
-    if (!Array.isArray(serie) || serie.length < 2) {
+    const frames = Array.isArray(serie) ? serie : Array.isArray(serie?.frames) ? serie.frames : [];
+    if (frames.length < 2) {
       ctx.fillStyle = "#626d5f";
       ctx.font = "600 12px system-ui, sans-serif";
       ctx.textAlign = "center";
@@ -1800,10 +1801,10 @@
       return;
     }
 
-    const pad = { l: 38, r: 16, t: 14, b: 28 };
+    const pad = { l: 38, r: 16, t: 16, b: 28 };
     const gw = W - pad.l - pad.r;
     const gh = H - pad.t - pad.b;
-    const maxDia = Math.max(1, Number(serie[serie.length - 1].dia) || 56);
+    const maxDia = Math.max(1, Number(frames[frames.length - 1].dia) || frames.length - 1);
     const toX = (d) => pad.l + (clamp(d, 0, maxDia) / maxDia) * gw;
     const toY = (v) => pad.t + gh - (clamp(v, 0, 85) / 85) * gh;
 
@@ -1839,7 +1840,7 @@
       ctx.lineWidth = lw || 2;
       if (dash) ctx.setLineDash(dash);
       ctx.beginPath();
-      serie.forEach((f, idx) => {
+      frames.forEach((f, idx) => {
         const x = toX(Number(f.dia) || idx);
         const y = toY(getter(f));
         if (idx === 0) ctx.moveTo(x, y);
@@ -1853,6 +1854,23 @@
     trazar((f) => Number(f.humedad_pct ?? 55), "#3b7a8c", [5, 3], 1.8);
     trazar((f) => Number(f.oxigeno_pct ?? f.o2_pct ?? 18) * 3.5, "#2b6c94", [2, 3], 1.5);
     trazar((f) => Number(f.temp_c ?? 20), "#2d5a3c", null, 2.3);
+
+    // Leyenda compacta superior del gráfico
+    ctx.font = "600 10px system-ui, sans-serif";
+    ctx.textAlign = "left";
+    const items = [
+      ["Temp (°C)", "#2d5a3c"],
+      ["Hum (%)", "#3b7a8c"],
+      ["O₂ (×3,5 %)", "#2b6c94"],
+      ["Amb (°C)", "#8e8878"],
+    ];
+    let lx = pad.l + 6;
+    for (const [lbl, col] of items) {
+      ctx.fillStyle = col;
+      ctx.fillRect(lx, 5, 10, 3);
+      ctx.fillText(lbl, lx + 14, 10);
+      lx += ctx.measureText(lbl).width + 24;
+    }
 
     const xCur = toX(Number(activeDia) || 0);
     ctx.strokeStyle = "#d99326";
