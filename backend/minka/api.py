@@ -24,15 +24,20 @@ from minka.lab import (
     simular_pila,
 )
 from minka.mezcla import (
+    CORNELL,
     MATERIALES,
+    MMAYA,
     PERFILES_OBJETIVO,
+    URL_CORNELL,
+    URL_MMAYA,
     USOS_CULTIVO,
     Disponible,
     Material,
     Rangos,
+    buscar_material_referencia,
     escenario_demo,
     generar_combinaciones,
-    optimizar,
+    optimizar_segura,
     receta_fija,
     recomendar_combinacion,
     recomendar_para_uso,
@@ -40,6 +45,7 @@ from minka.mezcla import (
 )
 from minka.territorio.agricultura import calcular_dosis_agricola, priorizar_zonas_agricolas
 from minka.territorio.dibujo import router as router_dibujo
+from minka.territorio.regiones import listar_regiones_por_departamento
 from minka.territorio.sitios import RAIZ, cargar_sitios, como_geojson
 from minka.vision.router import router as router_vision
 
@@ -154,7 +160,7 @@ def mezcla(datos: MezclaIn) -> dict:
     if not any(d.kg > 0 for d in disponibles):
         raise HTTPException(422, "Agrega al menos un material con cantidad mayor que cero.")
     rangos = Rangos(**datos.rangos.model_dump())
-    opt = optimizar(disponibles, datos.capacidad_kg, rangos)
+    opt = optimizar_segura(disponibles, datos.capacidad_kg, rangos, receta_base=datos.receta)
     fija = None
     if datos.receta and all(datos.receta.get(k, 0) > 0 for k in datos.receta):
         if all(k in {d.material.clave for d in disponibles} for k in datos.receta):
@@ -170,6 +176,10 @@ def mezcla(datos: MezclaIn) -> dict:
         "combinaciones": combos["recetas"],
         "planes": combos["planes"],
         "diagnostico_combinaciones": combos["diagnostico"],
+        "fuentes": [
+            {"nombre": CORNELL, "url": URL_CORNELL, "licencia": "Publicación académica"},
+            {"nombre": MMAYA, "url": URL_MMAYA, "licencia": "Publicación pública oficial"},
+        ],
     }
 
 
@@ -396,6 +406,18 @@ class UsoCultivoIn(BaseModel):
     disponibles: list[DisponibleIn]
     capacidad_kg: float = Field(default=7000.0, gt=0)
     rangos: RangosIn | None = None
+    departamento: str | None = None
+    region: str | None = None
+
+
+@app.get("/api/mezcla/buscar-material")
+def mezcla_buscar_material(q: str = "") -> dict:
+    return buscar_material_referencia(q)
+
+
+@app.get("/api/regiones/bolivia")
+def regiones_bolivia() -> dict:
+    return listar_regiones_por_departamento()
 
 
 @app.post("/api/mezcla/combinaciones")
@@ -423,7 +445,15 @@ def mezcla_uso(datos: UsoCultivoIn) -> dict:
     disponibles = _construir_disponibles(datos.disponibles)
     r_base = Rangos(**datos.rangos.model_dump()) if datos.rangos else None
     try:
-        return recomendar_para_uso(datos.uso, disponibles, datos.capacidad_kg, rangos_base=r_base)
+        return recomendar_para_uso(
+            datos.uso,
+            disponibles,
+            datos.capacidad_kg,
+            rangos_base=r_base,
+            departamento=datos.departamento,
+            region=datos.region,
+            consultar_en_vivo=True,
+        )
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 

@@ -105,26 +105,113 @@ $$(".pestanas button").forEach((b) => b.addEventListener("click", () => irAPesta
 let customCounter = 0;
 const nombreCatalogo = (clave) => ESTADO.matPorClave[clave]?.nombre || ESTADO.nombresCustom[clave] || clave;
 
-function filaMaterial({ clave, kg, entrante, personalizado = false, nombre = "", n_pct = 1.5, cn = 25, humedad_pct = 55 }) {
+function filaMaterial({ clave, kg, entrante, personalizado = false, nombre = "", n_pct = null, cn = null, humedad_pct = null }) {
   if (personalizado) {
     customCounter += 1;
     const cClave = `custom_${customCounter}`;
+    const inpNombre = el("input", { type: "text", class: "custom-nombre", value: nombre, placeholder: "Ej: cáscara de naranja, borra de café, marlo..." });
+    const inpN = el("input", { type: "number", class: "custom-n", min: "0", max: "20", step: "any", value: n_pct ?? "" });
+    const inpCn = el("input", { type: "number", class: "custom-cn", min: "0", max: "1500", step: "any", value: cn ?? "" });
+    const inpHum = el("input", { type: "number", class: "custom-hum", min: "0", max: "99", step: "any", value: humedad_pct ?? "" });
+    const estadoDiv = el("div", { class: "custom-estado" }, "Escribe el nombre y pulsa Buscar para consultar datos reales en Cornell Tabla A.1.");
+    const camposWrap = el(
+      "div",
+      { class: "custom-campos oculto" },
+      el("label", {}, "% N", inpN),
+      el("label", {}, "C/N", inpCn),
+      el("label", {}, "Hum %", inpHum)
+    );
+    const btnManual = el(
+      "button",
+      {
+        type: "button",
+        class: "btn-secundario-chico oculto",
+        onclick: () => {
+          camposWrap.classList.remove("oculto");
+          if (!inpN.value) inpN.value = "1.5";
+          if (!inpCn.value) inpCn.value = "25";
+          if (!inpHum.value) inpHum.value = "55";
+          tr.dataset.origen = "manual";
+        },
+      },
+      "Ingresar valores manualmente"
+    );
+    const btnBuscar = el("button", { type: "button", class: "btn-secundario-chico" }, "Buscar datos");
+    const tr = el("tr", { "data-custom": cClave });
+
+    const buscar = async () => {
+      const q = (inpNombre.value || "").trim();
+      if (!q) {
+        estadoDiv.className = "custom-estado alerta";
+        estadoDiv.textContent = "Escribe el nombre del material antes de buscar.";
+        return;
+      }
+      btnBuscar.disabled = true;
+      btnBuscar.textContent = "Buscando...";
+      try {
+        const res = await api(`/api/mezcla/buscar-material?q=${encodeURIComponent(q)}`);
+        if (res.encontrado && res.completo && res.material) {
+          const m = res.material;
+          inpN.value = m.n_pct;
+          inpCn.value = m.cn;
+          inpHum.value = m.humedad_pct;
+          tr.dataset.origen = "cornell";
+          camposWrap.classList.add("oculto");
+          btnManual.textContent = "Ajustar valores manualmente";
+          btnManual.classList.remove("oculto");
+          estadoDiv.className = "custom-estado ok";
+          estadoDiv.replaceChildren(
+            `${m.nombre_es} (${m.nombre_cornell}): %N ${fmt(m.n_pct, 1)} · C/N ${fmt(m.cn, 1)} · Hum ${fmt(m.humedad_pct, 0)} %. `,
+            el("a", { href: res.url, target: "_blank", rel: "noopener" }, "Fuente Cornell Tabla A.1"),
+            m.nota ? el("small", { style: "display:block;color:var(--suave);font-weight:400" }, m.nota) : null
+          );
+        } else {
+          if (res.material) {
+            if (res.material.n_pct != null) inpN.value = res.material.n_pct;
+            if (res.material.cn != null) inpCn.value = res.material.cn;
+            if (res.material.humedad_pct != null) inpHum.value = res.material.humedad_pct;
+          }
+          tr.dataset.origen = res.encontrado ? "parcial" : "sin_dato";
+          estadoDiv.className = "custom-estado alerta";
+          estadoDiv.replaceChildren(
+            `${res.mensaje} `,
+            res.url ? el("a", { href: res.url, target: "_blank", rel: "noopener" }, "Ver Cornell Tabla A.1") : null
+          );
+          btnManual.textContent = res.encontrado ? "Completar dato faltante manualmente" : "Ingresar valores manualmente";
+          btnManual.classList.remove("oculto");
+          if (res.encontrado) camposWrap.classList.remove("oculto");
+        }
+      } catch (err) {
+        estadoDiv.className = "custom-estado alerta";
+        estadoDiv.textContent = err.message;
+      } finally {
+        btnBuscar.disabled = false;
+        btnBuscar.textContent = "Buscar datos";
+      }
+    };
+    btnBuscar.addEventListener("click", buscar);
+    inpNombre.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        buscar();
+      }
+    });
+
     const cBox = el(
       "div",
       { class: "custom-box" },
-      el("label", { class: "full" }, "Material (ingresado)", el("input", { type: "text", class: "custom-nombre", value: nombre || "Material local", placeholder: "Ej: borra, rastrojo..." })),
-      el("label", {}, "% N", el("input", { type: "number", class: "custom-n", min: "0", max: "20", step: "any", value: n_pct })),
-      el("label", {}, "C/N", el("input", { type: "number", class: "custom-cn", min: "0", max: "1500", step: "any", value: cn })),
-      el("label", {}, "Hum %", el("input", { type: "number", class: "custom-hum", min: "0", max: "99", step: "any", value: humedad_pct }))
+      el("div", { class: "custom-buscar-fila" }, inpNombre, btnBuscar),
+      estadoDiv,
+      btnManual,
+      camposWrap
     );
-    return el(
-      "tr",
-      { "data-custom": cClave },
+    tr.append(
       el("td", {}, cBox),
       el("td", {}, el("input", { type: "number", class: "kg", min: "0", step: "any", value: kg })),
       el("td", {}, el("input", { type: "checkbox", class: "ent", ...(entrante ? { checked: "" } : {}) })),
       el("td", {}, el("button", { type: "button", class: "quitar", title: "Quitar", onclick: (e) => e.target.closest("tr").remove() }, "×"))
     );
+    return tr;
   }
   const select = el(
     "select",
@@ -144,27 +231,40 @@ function filaMaterial({ clave, kg, entrante, personalizado = false, nombre = "",
 
 function leerFormularioMezcla() {
   ESTADO.nombresCustom = {};
-  const disponibles = $$("#filas tr").map((tr) => {
+  const disponibles = [];
+  for (const tr of $$("#filas tr")) {
     const customId = tr.getAttribute("data-custom");
     if (customId) {
-      const nom = ($(".custom-nombre", tr).value || "Material local").trim();
-      ESTADO.nombresCustom[customId] = `${nom} (ingresado)`;
-      return {
+      const nom = ($(".custom-nombre", tr).value || "").trim();
+      const rawN = $(".custom-n", tr).value;
+      const rawCn = $(".custom-cn", tr).value;
+      const rawH = $(".custom-hum", tr).value;
+      const kgVal = Number($(".kg", tr).value) || 0;
+      if (rawN === "" || rawCn === "" || rawH === "") {
+        if (kgVal > 0 && nom) {
+          throw new Error(`Pulsa "Buscar datos" o "Ingresar valores manualmente" para «${nom}» antes de calcular.`);
+        }
+        continue;
+      }
+      const suf = tr.dataset.origen === "cornell" ? "Cornell Tabla A.1" : "ingresado";
+      ESTADO.nombresCustom[customId] = `${nom || "Material local"} (${suf})`;
+      disponibles.push({
         clave: customId,
-        kg: Number($(".kg", tr).value) || 0,
+        kg: kgVal,
         entrante: $(".ent", tr).checked,
-        nombre: nom,
-        n_pct: Number($(".custom-n", tr).value) || 0,
-        cn: Number($(".custom-cn", tr).value) || 0,
-        humedad_pct: Number($(".custom-hum", tr).value) || 0,
-      };
+        nombre: nom || "Material local",
+        n_pct: Number(rawN) || 0,
+        cn: Number(rawCn) || 0,
+        humedad_pct: Number(rawH) || 0,
+      });
+      continue;
     }
-    return {
+    disponibles.push({
       clave: $(".mat", tr).value,
       kg: Number($(".kg", tr).value) || 0,
       entrante: $(".ent", tr).checked,
-    };
-  });
+    });
+  }
   const rangos = Object.fromEntries(["cn_min", "cn_max", "humedad_min", "humedad_max"].map((k) => [k, Number($(`#${k}`).value)]));
   return { disponibles, capacidad_kg: Number($("#capacidad").value) || 7000, rangos, receta: ESTADO.recetaDemo };
 }
@@ -213,7 +313,13 @@ function pintarResultadoMezcla(contenedor, r, rangos, entrantes) {
           )
         )
     ),
-    r.limitantes?.length ? el("ul", { class: "limitantes" }, r.limitantes.map((t) => el("li", {}, t))) : ""
+    r.limitantes?.length
+      ? el(
+          "ul",
+          { class: r.cumple ? "notas-capacidad" : "limitantes" },
+          r.limitantes.map((t) => el("li", {}, t))
+        )
+      : ""
   );
 }
 
@@ -344,8 +450,8 @@ function pintarPlanesEnContenedor(caja, planes, diagnostico, entrantes, prefijoI
 
 async function calcularMezcla(ev) {
   ev?.preventDefault();
-  const datos = leerFormularioMezcla();
   try {
+    const datos = leerFormularioMezcla();
     const res = await api("/api/mezcla", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) });
     ESTADO.ultimaMezcla = { entrada: datos, respuesta: res };
     const entrantes = new Set(datos.disponibles.filter((d) => d.entrante).map((d) => d.clave));
@@ -365,6 +471,16 @@ async function calcularMezcla(ev) {
     } else {
       caja.classList.add("oculto");
     }
+    const fBox = $("#mezcla-fuentes");
+    if (res.fuentes?.length) {
+      fBox.replaceChildren(
+        el("b", {}, "Fuentes verificables de Receta fija y Minka Mezcla: "),
+        ...res.fuentes.map((f, i) =>
+          el("span", {}, i > 0 ? " · " : "", el("a", { href: f.url, target: "_blank", rel: "noopener" }, f.nombre))
+        )
+      );
+      fBox.classList.remove("oculto");
+    }
     document.dispatchEvent(new CustomEvent("minka:mezcla", { detail: res }));
     await calcularPorUso({ avisarUsuario: Boolean(ev) });
   } catch (e) {
@@ -372,12 +488,52 @@ async function calcularMezcla(ev) {
   }
 }
 
+function pintarCajaRegional(info) {
+  if (!info) return null;
+  const c = info.clima || {};
+  const s = info.suelo || {};
+  const cl = info.clasificacion || {};
+  const sueloDetalle =
+    s.arcilla_pct != null
+      ? `${cl.suelo_textura} · compactación ${cl.suelo_compactacion} (${fmt(s.densidad_aparente_kg_dm3, 2)} kg/dm³ · arcilla ${fmt(s.arcilla_pct, 1)}% / arena ${fmt(s.arena_pct, 1)}% / limo ${fmt(s.limo_pct, 1)}%) · SOC ${fmt(s.soc_g_kg, 1)} g/kg · pH ${fmt(s.ph, 1)}`
+      : `${cl.suelo_textura} (sin dato de píxel en SoilGrids)`;
+  return el(
+    "div",
+    { class: "region-info-box" },
+    el(
+      "div",
+      { style: "display:flex;justify-content:space-between;flex-wrap:wrap;gap:.4rem;margin-bottom:.35rem" },
+      el("strong", {}, `Región analizada: ${info.municipio}, ${info.departamento}`),
+      el("span", { class: "etiqueta" }, `${cl.clima_etiqueta} · ${fmt(info.lat, 3)}, ${fmt(info.lon, 3)}`)
+    ),
+    info.nota_busqueda ? el("p", { style: "margin:0 0 .35rem;color:var(--suave);font-size:.78rem" }, info.nota_busqueda) : null,
+    el(
+      "div",
+      { class: "region-grid" },
+      el(
+        "div",
+        { class: "region-dato" },
+        el("strong", {}, "Clima real (NASA POWER)"),
+        `Temp. media ${fmt(c.t2m_c, 1)} °C (extremos ${fmt(c.t2m_min_c, 1)} / ${fmt(c.t2m_max_c, 1)} °C) · Humedad rel. aire ${fmt(c.rh2m_pct, 1)} % · Lluvia ${fmt(c.precip_anual_mm, 0)} mm/año`
+      ),
+      el(
+        "div",
+        { class: "region-dato" },
+        el("strong", {}, "Suelo real (ISRIC SoilGrids v2.0)"),
+        sueloDetalle
+      )
+    ),
+    el("p", { style: "margin:.35rem 0 0" }, el("b", {}, "¿Cómo cambia la mezcla aquí? "), info.explicacion_ajuste)
+  );
+}
+
 async function calcularPorUso(evOrOpts = {}) {
   const esSubmit = evOrOpts instanceof Event;
   if (esSubmit) evOrOpts.preventDefault();
   const notificar = esSubmit || Boolean(evOrOpts?.avisarUsuario);
   const uso = ($("#uso-cultivo").value || "").trim() || "general";
-  const datosForm = leerFormularioMezcla();
+  const departamento = ($("#uso-departamento")?.value || "").trim() || null;
+  const region = ($("#uso-region")?.value || "").trim() || null;
   const btn = $("#btn-uso-submit");
   const txtOriginal = btn?.textContent;
   if (btn && notificar) {
@@ -385,6 +541,7 @@ async function calcularPorUso(evOrOpts = {}) {
     btn.textContent = "Calculando...";
   }
   try {
+    const datosForm = leerFormularioMezcla();
     const res = await api("/api/mezcla/uso", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -393,15 +550,29 @@ async function calcularPorUso(evOrOpts = {}) {
         disponibles: datosForm.disponibles,
         capacidad_kg: datosForm.capacidad_kg,
         rangos: datosForm.rangos,
+        departamento,
+        region,
       }),
     });
     ESTADO.ultimoUso = res;
     $("#tarjeta-uso").classList.remove("oculto");
-    $("#uso-titulo").textContent = `Planes en recetas sucesivas · ${res.titulo}`;
+    const regTit = res.contexto_regional ? ` · ${res.contexto_regional.municipio} (${res.contexto_regional.departamento})` : "";
+    $("#uso-titulo").textContent = `Planes en recetas sucesivas · ${res.titulo}${regTit}`;
     const entrantes = new Set(datosForm.disponibles.filter((d) => d.entrante).map((d) => d.clave));
     const rObj = res.rangos_objetivo;
     const planesContenedor = el("div");
     pintarPlanesEnContenedor(planesContenedor, res.planes || [], res.diagnostico, entrantes, "uso-planes");
+
+    const fuentesUso = res.fuentes_detalladas?.length
+      ? el(
+          "div",
+          { class: "fuentes-links", style: "margin-top:.85rem" },
+          el("b", {}, "Fuentes reales y enlaces: "),
+          ...res.fuentes_detalladas.map((f, idx) =>
+            el("span", {}, idx > 0 ? " · " : "", el("a", { href: f.url, target: "_blank", rel: "noopener" }, `${f.nombre} (${f.licencia})`))
+          )
+        )
+      : null;
 
     $("#uso-contenido").replaceChildren(
       el(
@@ -409,12 +580,13 @@ async function calcularPorUso(evOrOpts = {}) {
         { class: "uso-info-box" },
         res.nota_mapeo ? el("p", { style: "margin:0 0 .35rem;font-weight:600" }, res.nota_mapeo) : null,
         res.uso_fallback_rangos_generales
-          ? el("p", { style: "margin:0 0 .35rem;color:var(--alerta)" }, "Con tus materiales actuales no se cumple el sub-rango estricto de este cultivo; se aplicaron los rangos generales MMAyA (20–30 C/N).")
+          ? el("p", { style: "margin:0 0 .35rem;color:var(--alerta)" }, "Con tus materiales actuales no se cumple el sub-rango estricto; se aplicaron los rangos generales MMAyA (20–30 C/N).")
           : null,
         el("p", { style: "margin:0 0 .35rem" }, el("b", {}, "¿Cambia la composta? "), res.si_cambia_por_planta),
-        el("p", { style: "margin:0 0 .25rem" }, el("b", {}, "Objetivo de pila: "), `C/N ${fmtLim(rObj.cn_min)}–${fmtLim(rObj.cn_max)} · Humedad ${fmtLim(rObj.humedad_min)}–${fmtLim(rObj.humedad_max)} %`),
+        el("p", { style: "margin:0 0 .25rem" }, el("b", {}, "Objetivo de pila aplicado: "), `C/N ${fmtLim(rObj.cn_min)}–${fmtLim(rObj.cn_max)} · Humedad ${fmtLim(rObj.humedad_min)}–${fmtLim(rObj.humedad_max)} %`),
         el("p", { style: "margin:0;color:var(--suave)" }, res.dosis_referencia)
       ),
+      pintarCajaRegional(res.contexto_regional),
       planesContenedor,
       // Sin receta posible no hay paso a paso ni plan de control: el diagnóstico de arriba dice qué falta.
       ...(!res.paso_a_paso.length ? [] : [
@@ -437,14 +609,15 @@ async function calcularPorUso(evOrOpts = {}) {
           )
         )
       ),
-      ])
+      ]),
+      fuentesUso
     );
     if (notificar) {
       const topPct = res.planes?.[0]?.aprovechamiento_total_pct;
       avisar(
         topPct != null
-          ? `Fórmulas actualizadas para ${res.titulo} (hasta ${fmt(topPct, 1)} % aprovechado)`
-          : `Actualizado para ${res.titulo}`,
+          ? `Fórmulas actualizadas para ${res.titulo}${regTit} (hasta ${fmt(topPct, 1)} % aprovechado)`
+          : `Actualizado para ${res.titulo}${regTit}`,
         true
       );
       if (esSubmit || evOrOpts?.scroll) {
@@ -486,10 +659,11 @@ async function enviarMezclaALab(kgMap, etiqueta) {
 }
 
 async function iniciarMezcla() {
-  const [materiales, usos, demo] = await Promise.all([
+  const [materiales, usos, demo, regionesData] = await Promise.all([
     api("/api/materiales"),
     api("/api/mezcla/usos"),
     api("/api/mezcla/demo"),
+    api("/api/regiones/bolivia"),
   ]);
   MATERIALES = materiales;
   ESTADO.materiales = MATERIALES;
@@ -502,7 +676,7 @@ async function iniciarMezcla() {
   $("#form-mezcla").addEventListener("submit", calcularMezcla);
   $("#form-uso").addEventListener("submit", calcularPorUso);
 
-  // Combobox único (permite elegir de la lista o escribir directamente)
+  // Combobox único de cultivo
   const menu = $("#uso-menu");
   const btnMenu = $("#btn-uso-menu");
   const inpUso = $("#uso-cultivo");
@@ -536,8 +710,73 @@ async function iniciarMezcla() {
     menu.classList.toggle("oculto", abierto);
     btnMenu.setAttribute("aria-expanded", String(!abierto));
   });
+
+  // Selector Departamento + Combobox Región / Municipio de Bolivia
+  const selDept = $("#uso-departamento");
+  const inpRegion = $("#uso-region");
+  const btnRegMenu = $("#btn-region-menu");
+  const regMenu = $("#region-menu");
+  const porDept = regionesData.por_departamento || {};
+  selDept.replaceChildren(
+    el("option", { value: "" }, "Sin especificar región (rango base MMAyA)"),
+    ...(regionesData.departamentos || []).map((d) => el("option", { value: d }, `${d} (${(porDept[d] || []).length} municipios)`))
+  );
+  const cerrarRegMenu = () => {
+    regMenu.classList.add("oculto");
+    btnRegMenu.setAttribute("aria-expanded", "false");
+  };
+  const poblarRegiones = () => {
+    const dSel = selDept.value;
+    const lista = dSel ? (porDept[dSel] || []) : Object.values(porDept).flat();
+    const filtro = (inpRegion.value || "").trim().toLowerCase();
+    const filtrada = filtro
+      ? lista.filter((m) => m.municipio.toLowerCase().includes(filtro) || m.departamento.toLowerCase().includes(filtro))
+      : lista;
+    regMenu.replaceChildren(
+      ...filtrada.slice(0, 60).map((m) =>
+        el(
+          "li",
+          { role: "option" },
+          el(
+            "button",
+            {
+              type: "button",
+              onclick: () => {
+                selDept.value = m.departamento;
+                inpRegion.value = m.municipio;
+                cerrarRegMenu();
+                calcularPorUso({ avisarUsuario: true, scroll: true });
+              },
+            },
+            dSel ? m.municipio : `${m.municipio} (${m.departamento})`
+          )
+        )
+      )
+    );
+  };
+  poblarRegiones();
+  selDept.addEventListener("change", () => {
+    inpRegion.value = "";
+    poblarRegiones();
+  });
+  inpRegion.addEventListener("input", () => {
+    poblarRegiones();
+    if (regMenu.children.length) {
+      regMenu.classList.remove("oculto");
+      btnRegMenu.setAttribute("aria-expanded", "true");
+    }
+  });
+  btnRegMenu.addEventListener("click", (e) => {
+    e.stopPropagation();
+    poblarRegiones();
+    const abierto = !regMenu.classList.contains("oculto");
+    regMenu.classList.toggle("oculto", abierto);
+    btnRegMenu.setAttribute("aria-expanded", String(!abierto));
+  });
+
   document.addEventListener("click", (e) => {
-    if (!e.target.closest(".combo-input-wrap")) cerrarMenu();
+    if (!e.target.closest('[data-combo="uso"]')) cerrarMenu();
+    if (!e.target.closest('[data-combo="region"]')) cerrarRegMenu();
   });
 
   const SIN_RECETA = "No hay una mezcla dentro de los rangos para simular. Primero ajusta tus materiales.";

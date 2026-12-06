@@ -246,6 +246,38 @@ def test_la_web_no_queda_en_cache():
     assert "cache-control" not in cliente.get("/api/materiales").headers
 
 
+def test_endpoints_material_personalizado_y_regiones_bolivia():
+    busq = cliente.get("/api/mezcla/buscar-material", params={"q": "cascara de naranja"}).json()
+    assert busq["encontrado"] and busq["completo"]
+    assert busq["material"]["cn"] == 40.0
+
+    inexistente = cliente.get("/api/mezcla/buscar-material", params={"q": "material inventado 999"}).json()
+    assert not inexistente["encontrado"]
+
+    regiones = cliente.get("/api/regiones/bolivia").json()
+    assert len(regiones["departamentos"]) == 9
+    assert any(m["municipio"] == "Sopachuy" for m in regiones["por_departamento"]["Chuquisaca"])
+
+    r_potosi = cliente.post(
+        "/api/mezcla/uso",
+        json={
+            "uso": "rosas",
+            "departamento": "Potosí",
+            "region": "Potosí",
+            "disponibles": [
+                {"clave": "fruta", "kg": 500, "entrante": True},
+                {"clave": "residuo_tomate", "kg": 350},
+                {"clave": "hojas_secas", "kg": 600},
+                {"clave": "poda_arbustos", "kg": 400},
+            ],
+            "capacidad_kg": 4000,
+        },
+    ).json()
+    assert r_potosi["contexto_regional"]["municipio"] == "Potosí"
+    assert r_potosi["rangos_objetivo"]["humedad_max"] <= 56.0
+    assert r_potosi["fuentes_detalladas"]
+
+
 def test_mezcla_rechaza_entradas_sin_solucion_posible():
     c = cliente
     base = [{"clave": "verduras", "kg": 500, "entrante": True}, {"clave": "hojas_secas", "kg": 500}]

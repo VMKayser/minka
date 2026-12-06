@@ -111,14 +111,27 @@
           </form>
 
           <form id="form-uso" class="panel">
-            <h2>¿Para qué planta o cultivo la usarás?</h2>
-            <p class="ayuda">Algunas plantas toleran menos estiércol fresco o requieren distinto C/N inicial y maduración. Elige de la lista o escribe directo lo que vas a sembrar y optimizamos con <b>tus materiales de arriba</b>.</p>
+            <h2>¿Para qué planta, cultivo y región la usarás?</h2>
+            <p class="ayuda">Algunas plantas toleran menos estiércol fresco o requieren distinto C/N, y cada región de Bolivia cambia por clima y tipo de suelo. Elige o escribe cultivo y región para optimizar con <b>tus materiales de arriba</b>.</p>
             <div class="campo">
               <label for="uso-cultivo">Cultivo o uso destino</label>
-              <div class="combo-input-wrap">
+              <div class="combo-input-wrap" data-combo="uso">
                 <input id="uso-cultivo" type="text" value="Uso agrícola general (sin cultivo específico)" placeholder="Elige o escribe: flores, verduras, arroz, frutas..." autocomplete="off">
                 <button type="button" id="btn-uso-menu" class="combo-toggle" title="Ver opciones" aria-label="Mostrar opciones de cultivo" aria-expanded="false">▾</button>
                 <ul id="uso-menu" class="combo-menu oculto" role="listbox"></ul>
+              </div>
+            </div>
+            <label class="campo" for="uso-departamento">Departamento de Bolivia (opcional)
+              <select id="uso-departamento">
+                <option value="">Sin especificar región (rango base MMAyA)</option>
+              </select>
+            </label>
+            <div class="campo">
+              <label for="uso-region">Región o municipio (opcional)</label>
+              <div class="combo-input-wrap" data-combo="region">
+                <input id="uso-region" type="text" placeholder="Ej: San Ignacio de Velasco, Sucre, Potosí, Sopachuy..." autocomplete="off">
+                <button type="button" id="btn-region-menu" class="combo-toggle" title="Ver municipios" aria-label="Mostrar municipios de Bolivia" aria-expanded="false">▾</button>
+                <ul id="region-menu" class="combo-menu oculto" role="listbox"></ul>
               </div>
             </div>
             <button type="submit" id="btn-uso-submit" class="secundario-lleno">Calcular mejor composta con mis materiales</button>
@@ -140,6 +153,8 @@
               <div class="contenido"></div>
             </article>
           </div>
+
+          <div id="mezcla-fuentes" class="fuentes-links oculto"></div>
 
           <article id="tarjeta-pila" class="tarjeta oculto">
             <div class="tarjeta-cab"><h3>Así se arma tu pila <span class="etiqueta">Minka Mezcla</span></h3></div>
