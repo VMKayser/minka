@@ -26,12 +26,15 @@
   };
   const escena = (m) => document.querySelector(`.tatu-escena[data-tatu="${m}"]`);
   const indice = {};
+  // Las poses se mueven una o dos veces y terminan. Una dirección nueva en cada reacción hace que el
+  // navegador vuelva a reproducir la pose en vez de mostrar la imagen ya terminada.
+  let reacciones = 0;
 
   // Solo textos fijos de este archivo: nunca se interpola un dato de la API en el globo.
   function decir(m, pose, html, celebrar = false) {
     const e = escena(m);
     if (!e) return;
-    e.querySelector("img").src = `/static/${pose}.svg`;
+    e.querySelector("img").src = quieto ? `/static/${pose}.svg` : `/static/${pose}.svg?r=${++reacciones}`;
     e.querySelector("p").innerHTML = html;
     e.classList.remove("reacciona");
     void e.offsetWidth;
