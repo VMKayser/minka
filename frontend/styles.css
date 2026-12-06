@@ -623,8 +623,10 @@ button.secundario-lleno {
 .kpi-mini small { font-size: .76rem; color: var(--suave); }
 .visor-3d-panel { padding: .85rem; }
 .visor-barra { display: flex; justify-content: space-between; align-items: center; gap: .6rem; flex-wrap: wrap; margin-bottom: .5rem; }
+.visor-canvas-wrap { position: relative; width: 100%; border-radius: 10px; overflow: hidden; }
 .canvas-3d { width: 100%; height: 495px; display: block; border-radius: 10px; border: 1px solid var(--borde); cursor: grab; touch-action: none; }
 .canvas-3d:active { cursor: grabbing; }
+.canvas-3d-hud { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: block; border-radius: 10px; }
 .timelapse-barra { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin-top: .7rem; }
 .visor-acciones { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; margin-top: .65rem; }
 .timelapse-barra input[type=range] { flex: 1 1 160px; accent-color: var(--verde); cursor: pointer; }
@@ -928,16 +930,17 @@ button.principal:hover, .boton-principal:hover { transform: translateY(-1px); bo
 
 /* ==================== Panel científico BIO TWIN y 8 modos visuales ==================== */
 .lab-modos-bar {
-  display: flex; flex-wrap: wrap; gap: .32rem; margin: .1rem 0 .45rem;
+  display: inline-flex; flex-wrap: wrap; gap: .25rem; margin: .1rem 0 .45rem;
+  background: var(--arena); border: 1px solid var(--borde); border-radius: 999px; padding: .22rem;
 }
 .modo-lab-btn {
-  border: 1px solid var(--borde); background: var(--fondo); color: var(--texto);
-  border-radius: 999px; padding: .28rem .66rem; font-size: .77rem; font-weight: 600;
-  cursor: pointer; min-height: 30px; transition: background .15s, border-color .15s;
+  border: 0; background: transparent; color: var(--suave);
+  border-radius: 999px; padding: .34rem .95rem; font-size: .8rem; font-weight: 700;
+  cursor: pointer; min-height: 32px; transition: background .15s, color .15s, box-shadow .15s;
 }
-.modo-lab-btn:hover { border-color: var(--verde); background: #f2f6ee; }
+.modo-lab-btn:hover { color: var(--cafe); background: rgba(255, 252, 246, .6); }
 .modo-lab-btn.activa {
-  background: var(--verde); color: #fff; border-color: var(--verde); font-weight: 700;
+  background: var(--verde); color: #fff; box-shadow: 0 1px 4px rgba(29, 74, 42, .24);
 }
 .lab-overlays-bar {
   display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .9rem;

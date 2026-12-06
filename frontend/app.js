@@ -89,7 +89,7 @@ const ESTADO = {
     modoVisual: "realista",
     verMolecular: false,
     opacidadTermica: 0.58,
-    overlaysIntegral: { termica: true, oxigeno: true, humedad: false, quimica: true },
+    overlaysIntegral: { termica: true, oxigeno: true, humedad: false, quimica: true, micro: false },
     capaSeleccionada: null,
     materialInspec: null,
     resaltarInspec: false,
@@ -1436,7 +1436,8 @@ function serieActivaLab() {
 }
 
 function actualizarControlesModoLab() {
-  const modo = ESTADO.lab.modoVisual || "realista";
+  const modo = ESTADO.lab.modoVisual === "integral" ? "integral" : "realista";
+  ESTADO.lab.modoVisual = modo;
   $$("#lab-modos-bar .modo-lab-btn").forEach((b) => {
     const act = b.dataset.modo === modo;
     b.classList.toggle("activa", act);
@@ -1444,13 +1445,20 @@ function actualizarControlesModoLab() {
   });
   const barOv = $("#lab-overlays-bar");
   const wrapOp = $("#lab-opacidad-wrap");
-  const wrapInt = $("#lab-integral-toggles");
   if (!barOv) return;
-  const mostrarOp = modo === "temperatura" || modo === "integral";
-  const mostrarInt = modo === "integral";
-  barOv.classList.toggle("oculto", !mostrarOp && !mostrarInt);
-  if (wrapOp) wrapOp.classList.toggle("oculto", !mostrarOp);
-  if (wrapInt) wrapInt.classList.toggle("oculto", !mostrarInt);
+  const esInt = modo === "integral";
+  barOv.classList.toggle("oculto", !esInt);
+  if (wrapOp) wrapOp.classList.toggle("oculto", !esInt || !ESTADO.lab.overlaysIntegral.termica);
+  [
+    ["#ov-int-termica", "termica"],
+    ["#ov-int-oxigeno", "oxigeno"],
+    ["#ov-int-humedad", "humedad"],
+    ["#ov-int-quimica", "quimica"],
+    ["#ov-int-micro", "micro"],
+  ].forEach(([sel, k]) => {
+    const inp = $(sel);
+    if (inp) inp.checked = Boolean(ESTADO.lab.overlaysIntegral[k]);
+  });
 }
 
 function pintarBarraModosLab() {
@@ -1480,21 +1488,23 @@ function pintarBarraModosLab() {
   actualizarControlesModoLab();
 }
 
-function modoLabParaDiagnostico(diag) {
+function activarOverlaysPorDiagnostico(diag) {
   const id = (diag?.diagnostico_id || "").toLowerCase();
   const txt = `${diag?.hipotesis || ""} ${diag?.accion || ""}`.toLowerCase();
-  if (id.includes("hum") || txt.includes("encharc") || txt.includes("humedad")) return "humedad";
-  if (id.includes("oxig") || id.includes("anaer") || id.includes("olor")) return "oxigenacion";
-  if (id.includes("fria") || id.includes("temp") || txt.includes("fría")) return "temperatura";
-  if (id.includes("cn") || txt.includes("amoniaco") || txt.includes("nitrógeno")) return "quimico";
-  return "temperatura";
+  const ov = ESTADO.lab.overlaysIntegral;
+  ov.termica = id.includes("fria") || id.includes("temp") || txt.includes("fría");
+  ov.humedad = id.includes("hum") || txt.includes("encharc") || txt.includes("humedad");
+  ov.oxigeno = id.includes("oxig") || id.includes("anaer") || id.includes("olor") || ov.humedad;
+  ov.quimica = id.includes("cn") || txt.includes("amoniaco") || txt.includes("nitrógeno");
+  ov.micro = false;
+  if (!ov.termica && !ov.humedad && !ov.oxigeno && !ov.quimica) ov.termica = true;
 }
 
 async function irALabDesdeDoctor({ aplicarIntervencion = false } = {}) {
   const diag = ESTADO.doctor.ultimoDiag;
   if (!diag) return;
-  const modoObj = modoLabParaDiagnostico(diag);
-  ESTADO.lab.modoVisual = modoObj;
+  activarOverlaysPorDiagnostico(diag);
+  ESTADO.lab.modoVisual = "integral";
   ESTADO.lab.modo = "simulacion";
   if ($("#lab-modo")) $("#lab-modo").value = "simulacion";
   actualizarControlesModoLab();
@@ -1517,7 +1527,7 @@ async function irALabDesdeDoctor({ aplicarIntervencion = false } = {}) {
     await ejecutarSimulacionLab();
     ESTADO.lab.diaFloat = Number(iv.dia) || 0;
     dibujarLab();
-    avisar(`Intervención aplicada en Día ${iv.dia} en Lab 3D (modo ${modoObj})`, true);
+    avisar(`Intervención aplicada en Día ${iv.dia} en Lab 3D (Vista integral)`, true);
   } else {
     irAPestana("lab");
     if (diag.parametros?.dia_proceso != null && ESTADO.lab.sim?.frames?.length) {
@@ -1548,7 +1558,7 @@ function dibujarLab() {
   const slider = $("#lab-slider-dia");
   const sliderLbl = $("#lab-slider-etiqueta");
   if (!serie || !serie.frames.length) {
-    window.MinkaLabVisual.render3D($("#lab-3d-canvas"), null, ESTADO.lab.cam, 56, 0);
+    window.MinkaLabVisual.render3D($("#lab-3d-canvas"), null, ESTADO.lab.cam, 56, 0, { hudCanvas: $("#lab-3d-hud") });
     window.MinkaLabVisual.renderChart($("#lab-chart-canvas"), null, 0);
     return;
   }
@@ -1600,6 +1610,7 @@ function dibujarLab() {
     maxIdx,
     ESTADO.lab.balance?.total_kg || 2000,
     {
+      hudCanvas: $("#lab-3d-hud"),
       mixKg: ESTADO.lab.kg,
       personalizados: ESTADO.lab.personalizados,
       matPorClave: ESTADO.matPorClave,
@@ -1625,9 +1636,11 @@ function dibujarLab() {
 
   const panelCien = $("#lab-panel-cientifico");
   if (panelCien && window.MinkaLabCiencia?.renderPanelCientifico && estadoInst) {
+    const ovStr = Object.entries(ESTADO.lab.overlaysIntegral).map(([k, v]) => `${k}${v ? 1 : 0}`).join("");
     const panelSig = [
       rawDia < 0 ? `L${Math.round(fillFrac * 20)}` : `D${idx}`,
       ESTADO.lab.modoVisual,
+      ovStr,
       ESTADO.lab.verMolecular ? 1 : 0,
       ESTADO.lab.materialInspec || "",
       ESTADO.lab.resaltarInspec ? 1 : 0,
@@ -1645,6 +1658,7 @@ function dibujarLab() {
       contenedor: panelCien,
       estadoInst,
       modoVisual: ESTADO.lab.modoVisual,
+      overlaysIntegral: ESTADO.lab.overlaysIntegral,
       verMolecular: ESTADO.lab.verMolecular,
       onToggleMolecular: () => {
         ESTADO.lab.verMolecular = !ESTADO.lab.verMolecular;
@@ -1890,9 +1904,11 @@ async function iniciarLab() {
     ["#ov-int-oxigeno", "oxigeno"],
     ["#ov-int-humedad", "humedad"],
     ["#ov-int-quimica", "quimica"],
+    ["#ov-int-micro", "micro"],
   ].forEach(([sel, key]) => {
     $(sel)?.addEventListener("change", (e) => {
       ESTADO.lab.overlaysIntegral[key] = Boolean(e.target.checked);
+      actualizarControlesModoLab();
       dibujarLab();
     });
   });
