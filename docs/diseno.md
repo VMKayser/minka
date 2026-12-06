@@ -70,6 +70,14 @@ Los números van con `font-variant-numeric: tabular-nums` y alineados a la derec
 - Tatú nunca da una cifra por su cuenta ni presenta una estimación de IA como dato: los números siguen en las tarjetas, con su fuente.
 - No va sobre el mapa ni tapa leyendas, atribuciones o resultados.
 
+**Movimiento.** La identidad se mueve, pero el movimiento nunca cambia un dato. Archivos: `frontend/animacion.js`, `frontend/tatu.svg` (quieto: parpadea, mueve la cola y el brote) y `frontend/tatu-camina.svg`.
+
+- Bienvenida de unos 3 s (paisaje con toborochi y Tatú que cruza), una vez por sesión del navegador; se salta con un clic.
+- Tatú guía camina por la franja de la barra hasta la pestaña abierta. Tatú camina en Conecta mientras busca planta.
+- Las tarjetas entran escalonadas, las cifras de resultado cuentan hasta su valor final y la entrega propuesta fluye por la ruta en el mapa. El Lab y la línea de tiempo de Territorio no se animan de más: ya se mueven solos.
+- Fondo con curvas de nivel (`frontend/curvas.svg`) y títulos subrayados a mano en `--maiz`.
+- Si el sistema pide **reducir movimiento**, no hay bienvenida ni animaciones.
+
 ## 4. Componentes
 
 - **Tarjeta de resultado:** título y etiqueta de estado, cifra principal, medidores con rango recomendado, detalle y la lista de "qué limita".
