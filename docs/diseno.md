@@ -51,7 +51,7 @@ Meta: que alguien que nunca vio Minka entienda **qué decidir y por qué** en me
 - **Umbral sin IA:** gris, línea punteada.
 - **Estimado por IA, por validar:** lila, línea discontinua.
 
-**Tipografía.** **Baloo 2** para títulos, cifras y pestañas, y **Nunito** para el texto. Las dos tienen licencia SIL Open Font License 1.1 y van copiadas en `frontend/fuentes/` (con su licencia), así que no dependen de internet. Escala:
+**Tipografía.** **Plus Jakarta Sans** para títulos, cifras y pestañas, y **Nunito** para el texto. Las cifras usan números de ancho fijo y un leve ajuste de letras; las pestañas tienen el mismo peso abiertas o cerradas, para que no cambien de ancho. Las dos tienen licencia SIL Open Font License 1.1 y van copiadas en `frontend/fuentes/` (con su licencia), así que no dependen de internet. Escala:
 
 | Nivel | Tamaño | Uso |
 |---|---|---|
@@ -64,7 +64,7 @@ Los números van con `font-variant-numeric: tabular-nums` y alineados a la derec
 
 **Formas.** Bordes redondeados de 16 px en las tarjetas, 10 px en los campos y 999 px en las etiquetas. Las tarjetas llevan una sombra cálida muy suave. El botón principal tiene una sombra inferior y baja al apretarlo, como un sello.
 
-**Mascota: Tatú, el armadillo.** El tatú voltea la tierra como se voltea una pila de compost. Las 6 bandas de su caparazón son las 6 capas de la pila del Lab, el brote del lomo es "del botadero a la parcela" y la mejilla es rosa toborochi. Archivo: `frontend/tatu.svg` (dibujo propio del proyecto). Reglas:
+**Mascota: Tatú, el armadillo.** El tatú voltea la tierra como se voltea una pila de compost. Las 6 bandas de su caparazón son las 6 capas de la pila del Lab, el brote del lomo es "del botadero a la parcela" y la mejilla es rosa toborochi. Archivos: `frontend/tatu*.svg`, dibujos propios del proyecto que genera `scripts/dibujar_tatu.py` a partir de las mismas piezas: escudos con escamas, 6 bandas, borde festoneado, cabeza con escudo y cola anillada, con trazo de 3 px y luz desde arriba a la izquierda. Para cambiar una pose se edita el script y se vuelve a correr. Reglas:
 
 - Tatú guía y explica (globos `.tatu-dice`, logo, favicon, estados vacíos). Aparece como mucho una vez por pantalla, además del Tatú guía de la barra.
 - En los tres módulos del flujo principal Tatú tiene un oficio (`frontend/tatu.js`): **lupa** en Territorio (`tatu-lupa.svg`), **carretilla** en Conecta (`tatu-carretilla.svg`) y **pala** junto a su pila en Mezcla (`tatu-pala.svg`).
@@ -73,11 +73,14 @@ Los números van con `font-variant-numeric: tabular-nums` y alineados a la derec
 - Tatú nunca da una cifra por su cuenta ni presenta una estimación de IA como dato: los números siguen en las tarjetas, con su fuente.
 - No va sobre el mapa ni tapa leyendas, atribuciones o resultados.
 
-**Movimiento.** La identidad se mueve, pero el movimiento nunca cambia un dato. Archivos: `frontend/animacion.js`, `frontend/tatu.svg` (quieto: parpadea, mueve la cola y el brote) y `frontend/tatu-camina.svg`.
+**Movimiento.** El movimiento tiene un motivo y termina: nunca cambia un dato y nada se repite sin parar en una pantalla quieta. Archivos: `frontend/animacion.js`, `frontend/tatu.js` y las poses de Tatú.
+
+- Curvas: `--ease-salida` (entra rápido y frena suave) para lo que aparece y `--ease-suave` para los saltitos. Sin rebotes que se pasan de largo.
+- Tatú quieto no se mueve; solo parpadea una vez al cargar. Al abrir una pestaña saluda una vez. Sus reacciones (celebrar, preocuparse, lupa, carretilla, pala) se reproducen una o dos veces y terminan.
 
 - Bienvenida de unos 3 s (paisaje con toborochi y Tatú que cruza), una vez por sesión del navegador; se salta con un clic.
 - Tatú guía camina por la franja de la barra hasta la pestaña abierta. Tatú camina en Conecta mientras busca planta.
-- Las tarjetas entran escalonadas, las cifras de resultado cuentan hasta su valor final y la entrega propuesta fluye por la ruta en el mapa. El Lab y la línea de tiempo de Territorio no se animan de más: ya se mueven solos.
+- Las tarjetas entran escalonadas (0,42 s, 8 px), las cifras de resultado cuentan hasta su valor final y la entrega propuesta fluye por la ruta tres vueltas (unos 3 s) después de cada búsqueda y al volver a Conecta; luego queda quieta. El Lab y la línea de tiempo de Territorio no se animan de más: ya se mueven solos.
 - Fondo con curvas de nivel (`frontend/curvas.svg`) y títulos subrayados a mano en `--maiz`.
 - Si el sistema pide **reducir movimiento**, no hay bienvenida ni animaciones.
 

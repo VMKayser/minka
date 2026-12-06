@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css">
   <link rel="stylesheet" href="/static/styles.css">
   <link rel="icon" href="/static/tatu.svg" type="image/svg+xml">
-  <link rel="preload" href="/static/fuentes/baloo2-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fuentes/jakarta-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/static/fuentes/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
@@ -123,7 +123,7 @@
             </div>
             <label class="campo" for="uso-departamento">Departamento de Bolivia (opcional)
               <select id="uso-departamento">
-                <option value="">Sin especificar región (rango base MMAyA)</option>
+                <option value="">Sin ajuste regional</option>
               </select>
             </label>
             <div class="campo">
@@ -277,9 +277,10 @@
           <div class="panel">
             <div class="tarjeta-cab">
               <h2>Proporciones y materiales</h2>
-              <button type="button" id="btn-lab-demo" class="btn-secundario-chico">Restaurar óptima</button>
+              <button type="button" id="btn-lab-demo" class="btn-secundario-chico">Restaurar de Mezcla</button>
             </div>
-            <p class="ayuda">Ajusta los kg de cada material y observa cómo cambia la evolución térmica y el resultado final.</p>
+            <p class="ayuda">Inicia con las proporciones recomendadas en <b>Mezcla</b>. Usa <b>− / +</b>, desliza o escribe kg para aumentar o disminuir cada material.</p>
+            <div id="lab-origen-mezcla" class="origen-mezcla-box"></div>
             <div class="presets-lab">
               <button type="button" class="chip-btn" data-preset="optima">Mezcla óptima</button>
               <button type="button" class="chip-btn" data-preset="humeda">Mala: muy húmeda</button>
@@ -290,13 +291,32 @@
           </div>
 
           <div class="panel">
-            <h2>Condiciones e intervenciones</h2>
+            <div class="tarjeta-cab">
+              <h2>Condiciones, lugar y región</h2>
+              <button type="button" id="btn-lab-region-mezcla" class="btn-secundario-chico oculto">Usar región de Mezcla</button>
+            </div>
             <div class="grid-2">
-              <label class="campo">Clima (NASA POWER)
+              <label class="campo" for="lab-departamento">Departamento
+                <select id="lab-departamento">
+                  <option value="">Santa Cruz (estación diaria)</option>
+                </select>
+              </label>
+              <div class="campo">
+                <label for="lab-region">Región o municipio</label>
+                <div class="combo-input-wrap" data-combo="lab-region">
+                  <input id="lab-region" type="text" placeholder="Ej: Potosí, Sucre, Sopachuy..." autocomplete="off">
+                  <button type="button" id="btn-lab-region-menu" class="combo-toggle" title="Ver municipios" aria-label="Mostrar municipios en Lab 3D" aria-expanded="false">▾</button>
+                  <ul id="lab-region-menu" class="combo-menu oculto" role="listbox"></ul>
+                </div>
+              </div>
+            </div>
+            <div id="lab-region-info" class="lab-region-info oculto"></div>
+            <div class="grid-2">
+              <label class="campo">Clima / época (NASA POWER)
                 <select id="lab-clima">
-                  <option value="santa_cruz_seco">Santa Cruz · época seca</option>
-                  <option value="santa_cruz_lluvioso">Santa Cruz · época lluviosa</option>
-                  <option value="templado_25c">Templado constante (25 °C)</option>
+                  <option value="santa_cruz_seco">Época seca / fría (según región)</option>
+                  <option value="santa_cruz_lluvioso">Época lluviosa / cálida (según región)</option>
+                  <option value="templado_25c">Media anual estable (región / 25 °C)</option>
                 </select>
               </label>
               <label class="campo">Aireación
@@ -336,20 +356,27 @@
         </aside>
 
         <div class="lab-col-der">
-          <div class="panel banda-procedencia">
-            <div>
-              <span id="lab-modo-chip" class="estado ok">Simulación física calibrada (6 capas · 56 días)</span>
-              <span id="lab-nota-origen" class="ayuda-inline"></span>
+          <div class="panel banda-procedencia-col">
+            <div class="banda-procedencia">
+              <div class="lab-titulo-estado">
+                <div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap">
+                  <span id="lab-modo-chip" class="estado ok">Simulación física calibrada (6 capas · 56 días)</span>
+                  <strong id="lab-mezcla-activa" class="lab-mezcla-activa"></strong>
+                </div>
+                <span id="lab-nota-origen" class="ayuda-inline"></span>
+              </div>
+              <div class="acciones-fila">
+                <label class="campo-inline">Modo
+                  <select id="lab-modo">
+                    <option value="simulacion">Simulación hasta maduración</option>
+                    <option value="FC">Experimento real LCMS · FC (35 días)</option>
+                    <option value="FS">Experimento real LCMS · FS (35 días)</option>
+                  </select>
+                </label>
+              </div>
             </div>
-            <div class="acciones-fila">
-              <label class="campo-inline">Modo
-                <select id="lab-modo">
-                  <option value="simulacion">Simulación de tu mezcla (56 días)</option>
-                  <option value="FC">Experimento real LCMS · FC (35 días)</option>
-                  <option value="FS">Experimento real LCMS · FS (35 días)</option>
-                </select>
-              </label>
-            </div>
+            <div id="lab-combinaciones-box" class="lab-combinaciones-box oculto"></div>
+            <div id="lab-tiempo-estimado" class="lab-tiempo-box oculto"></div>
           </div>
 
           <div class="kpis-4">
@@ -361,27 +388,51 @@
 
           <div class="panel visor-3d-panel">
             <div class="visor-barra">
-              <span class="ayuda-inline">Arrastra para rotar · Rueda para zoom · Corte muestra las 6 capas térmicas</span>
+              <span class="ayuda-inline">Arrastra para rotar · Rueda para zoom · Clic en un residuo para inspeccionar</span>
               <div class="acciones-fila">
-                <label class="check-inline"><input type="checkbox" id="lab-corte" checked><span>Corte 6 capas</span></label>
+                <label class="check-inline"><input type="checkbox" id="lab-corte"><span>Corte térmico 6 capas</span></label>
                 <button type="button" id="btn-3d-centrar" class="btn-secundario-chico">Centrar</button>
               </div>
             </div>
-            <canvas id="lab-3d-canvas" class="canvas-3d" tabindex="0" aria-label="Simulador 3D interactivo de pila de compostaje"></canvas>
-            <div class="timelapse-barra">
-              <div class="acciones-fila">
-                <button type="button" id="btn-lab-play" class="btn-accion-chica">Reproducir</button>
-                <button type="button" id="btn-lab-dia0" class="btn-secundario-chico">Día 0</button>
+            <div id="lab-modos-bar" class="lab-modos-bar" role="tablist" aria-label="Vistas del biorreactor 3D"></div>
+            <div id="lab-overlays-bar" class="lab-overlays-bar oculto">
+              <div id="lab-integral-toggles" class="acciones-fila">
+                <label class="check-inline"><input type="checkbox" id="ov-int-termica" checked><span>Mapa térmico</span></label>
+                <label class="check-inline"><input type="checkbox" id="ov-int-oxigeno" checked><span>Flujo O₂</span></label>
+                <label class="check-inline"><input type="checkbox" id="ov-int-humedad"><span>Humedad</span></label>
+                <label class="check-inline"><input type="checkbox" id="ov-int-quimica" checked><span>Compuestos químicos</span></label>
+                <label class="check-inline"><input type="checkbox" id="ov-int-micro"><span>Microbiología conceptual</span></label>
               </div>
-              <input id="lab-slider-dia" type="range" min="0" max="56" step="1" value="0" aria-label="Seleccionar día de simulación">
+              <label id="lab-opacidad-wrap" class="swir-op">
+                <span>Opacidad mapa</span>
+                <input id="lab-termica-opacidad" type="range" min="0.2" max="0.9" step="0.05" value="0.58">
+                <span id="lab-termica-opacidad-val">58 %</span>
+              </label>
+            </div>
+            <div class="visor-canvas-wrap">
+              <canvas id="lab-3d-canvas" class="canvas-3d" tabindex="0" aria-label="Caja de vidrio 3D interactiva con descomposición de compost"></canvas>
+              <canvas id="lab-3d-hud" class="canvas-3d-hud" aria-hidden="true"></canvas>
+            </div>
+            <div class="visor-acciones">
+              <button type="button" id="btn-lab-por-capas" class="btn-secundario-chico">Poner productos por capas</button>
+              <button type="button" id="btn-lab-todos" class="btn-secundario-chico">Poner todos los productos</button>
+              <button type="button" id="btn-lab-play" class="btn-accion-chica">▶ Reproducir timelapse</button>
+            </div>
+            <div class="timelapse-barra">
+              <input id="lab-slider-dia" type="range" min="-10" max="56" step="0.2" value="0" aria-label="Seleccionar momento del compostaje">
+              <span id="lab-slider-etiqueta" class="ayuda-inline" style="min-width:7.6rem">Día 0</span>
               <div class="velocidades" role="group" aria-label="Velocidad de timelapse">
-                <button type="button" class="vel-btn" data-vel="1">1 d/s</button>
-                <button type="button" class="vel-btn" data-vel="15">15 d/s</button>
-                <button type="button" class="vel-btn activa" data-vel="28">1 mes/s</button>
-                <button type="button" class="vel-btn" data-vel="56">2 meses/s</button>
+                <button type="button" class="vel-btn" data-vel="4">4 d/s</button>
+                <button type="button" class="vel-btn activa" data-vel="10">10 d/s</button>
+                <button type="button" class="vel-btn" data-vel="20">20 d/s</button>
+                <button type="button" class="vel-btn" data-vel="40">40 d/s</button>
               </div>
             </div>
           </div>
+
+          <section id="lab-panel-cientifico" class="panel lab-panel-cientifico" aria-live="polite">
+            <p class="ayuda-inline">Iniciando motor científico de análisis por capas, química y microbiología...</p>
+          </section>
 
           <div class="grid-2-desigual">
             <div class="panel">
@@ -394,7 +445,7 @@
 
             <div class="panel" id="lab-resultado-final">
               <div class="tarjeta-cab">
-                <h3>Resultado final (Día 56)</h3>
+                <h3 id="lab-final-titulo">Resultado final</h3>
                 <span id="lab-final-badge" class="estado ok">—</span>
               </div>
               <p id="lab-final-resumen" class="ayuda"></p>
@@ -469,6 +520,7 @@
             <div id="doc-res-cuerpo" class="doc-cuerpo"></div>
             <div id="doc-correccion-box" class="correccion-caja oculto"></div>
             <div class="acciones-fila margen-top">
+              <button type="button" id="btn-doc-ver-lab" class="btn-secundario-chico oculto">Analizar falla en Lab 3D →</button>
               <button type="button" id="btn-doc-simular-fix" class="btn-accion-chica oculto">Simular corrección en Lab 3D →</button>
             </div>
           </article>
@@ -581,7 +633,7 @@
         <div class="columnas-2">
           <form id="form-impacto" class="panel">
             <h3>Registrar lote verificado (3 niveles sin doble conteo)</h3>
-            <p class="ayuda">Deja vacío (null) lo que aún no mediste. Mismo ID sobrescribe el registro previo.</p>
+            <p class="ayuda">Deja vacío lo que aún no mediste. Si repites un ID de lote, se reemplaza el registro anterior.</p>
             <div class="grid-2">
               <label class="campo">ID de lote *
                 <input id="imp-lote-id" type="text" value="LOTE-SCZ-01" required>
@@ -590,16 +642,16 @@
                 <input id="imp-destino" type="text" value="Parcela agrícola Montero" required>
               </label>
               <label class="campo">Nivel 1 · Estimado (kg)
-                <input id="imp-est" type="number" min="0" step="any" placeholder="null">
+                <input id="imp-est" type="number" min="0" step="any" placeholder="Sin medir">
               </label>
               <label class="campo">Nivel 2 · Recibido báscula (kg)
-                <input id="imp-rec" type="number" min="0" step="any" placeholder="null">
+                <input id="imp-rec" type="number" min="0" step="any" placeholder="Sin medir">
               </label>
               <label class="campo">Nivel 3 · Verificado destino útil (kg)
-                <input id="imp-ver" type="number" min="0" step="any" placeholder="null">
+                <input id="imp-ver" type="number" min="0" step="any" placeholder="Sin medir">
               </label>
               <label class="campo">Línea base comparable (kg)
-                <input id="imp-base" type="number" min="0" step="any" placeholder="null">
+                <input id="imp-base" type="number" min="0" step="any" placeholder="Sin medir">
               </label>
             </div>
             <button type="submit" class="principal">Calcular y guardar lote</button>
@@ -625,6 +677,7 @@
   </main>
 
   <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
+  <script src="/static/lab_ciencia.js"></script>
   <script src="/static/lab3d.js"></script>
   <script src="/static/vision.js"></script>
   <script src="/static/dibujo.js"></script>

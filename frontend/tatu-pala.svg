@@ -1,88 +1,79 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-74 0 318 168" role="img" aria-label="Tatú junto a su pila de compost con una pala">
   <style>
-    .ojo { transform-origin: 200px 112px; animation: parpadeo 4.6s infinite; }
-    .brote { transform-origin: 112px 52px; animation: brote 3.2s ease-in-out infinite; }
-    .cola { transform-origin: 46px 118px; animation: cola 2.4s ease-in-out infinite; }
-    @keyframes parpadeo { 0%, 93%, 100% { transform: scaleY(1); } 95.5% { transform: scaleY(.08); } }
-    @keyframes brote { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(6deg); } }
-    @keyframes cola { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-9deg); } }
+    .ojo { transform-box: fill-box; transform-origin: center; animation: parpadeo .32s ease-in-out .9s 1 both; }
+    @keyframes parpadeo { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.1); } }
     @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 
-    .cuerpo { animation: respira 3.2s ease-in-out infinite; }
-    .pala { transform-origin: -6px 86px; animation: palea 2.4s ease-in-out infinite; }
-    .vapor path { animation: vapor 3s ease-in-out infinite; opacity: 0; }
-    .vapor path:nth-child(2) { animation-delay: 1s; } .vapor path:nth-child(3) { animation-delay: 2s; }
-    @keyframes respira { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.6px); } }
-    @keyframes palea { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-7deg); } }
-    @keyframes vapor { 0% { transform: translateY(6px); opacity: 0; } 30% { opacity: .55; } 100% { transform: translateY(-18px); opacity: 0; } }
+    .pala { transform-box: fill-box; transform-origin: 80% 100%; animation: palea 1.1s ease-in-out .2s 2 both; }
+    .vapor path { opacity: 0; animation: vapor 2.4s ease-out .3s 1 both; }
+    .vapor path:nth-child(2) { animation-delay: .7s; } .vapor path:nth-child(3) { animation-delay: 1.1s; }
+    @keyframes palea { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-9deg); } }
+    @keyframes vapor { 0% { transform: translateY(6px); opacity: 0; } 35% { opacity: .6; } 100% { transform: translateY(-16px); opacity: 0; } }
   </style>
-  <defs>
-    <clipPath id="caparazon"><path d="M36 124 C36 74 74 50 112 50 C152 50 188 74 188 124 Z"/></clipPath>
-  </defs>
-  <ellipse class="sombra" cx="124" cy="152" rx="96" ry="7" fill="#3a2618" opacity=".14"/>
-  <g stroke="#3a2618" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+  <defs><clipPath id="domo"><path d="M40 122 C40 74 76 47 114 47 C154 47 190 74 190 122 Z"/></clipPath></defs>
+  <ellipse class="sombra" cx="122" cy="150" rx="92" ry="6.5" fill="#3b2a1e" opacity=".13"/>
+  <g stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
     
-    <g transform="translate(-6 0)">
-      <path d="M-62 148 C-58 106 -30 82 -6 82 C18 82 44 104 50 148 Z" fill="#7d4f2a"/>
-      <path d="M-54 128 C-36 120 -18 124 0 119 C16 115 32 120 46 126" fill="none" stroke="#c4935f" stroke-width="3"/>
-      <path d="M-44 108 C-30 102 -16 105 -4 101 C10 98 22 101 34 106" fill="none" stroke="#5aa35e" stroke-width="3"/>
-      <circle cx="-30" cy="138" r="3" fill="#e9b949" stroke="none"/><circle cx="12" cy="134" r="3" fill="#76b96b" stroke="none"/>
-      <circle cx="-14" cy="96" r="2.6" fill="#b84a24" stroke="none"/><circle cx="26" cy="140" r="2.6" fill="#e9b949" stroke="none"/>
-      <g class="vapor" fill="none" stroke="#b98552" stroke-width="2.4">
-        <path d="M-24 76 C-30 68 -18 62 -24 54"/><path d="M-6 72 C-12 64 0 58 -6 50"/><path d="M12 76 C6 68 18 62 12 54"/>
+    <g>
+      <path d="M-68 148 C-63 108 -38 84 -14 84 C10 84 34 106 40 148 Z" fill="#7d4f2a"/>
+      <path d="M-60 129 C-43 121 -26 125 -9 120 C7 116 22 120 35 126" fill="none" stroke="#c99662" stroke-width="2.4"/>
+      <path d="M-50 109 C-37 103 -24 106 -12 102 C1 99 13 102 24 107" fill="none" stroke="#5aa35e" stroke-width="2.4"/>
+      <circle cx="-38" cy="139" r="2.8" fill="#e9b949" stroke="none"/><circle cx="4" cy="136" r="2.8" fill="#7cbf6e" stroke="none"/>
+      <circle cx="-22" cy="96" r="2.4" fill="#b84a24" stroke="none"/><circle cx="18" cy="141" r="2.4" fill="#e9b949" stroke="none"/>
+      <g class="vapor" fill="none" stroke="#b98552" stroke-width="2.2">
+        <path d="M-32 78 C-38 70 -26 64 -32 56"/><path d="M-14 74 C-20 66 -8 60 -14 52"/><path d="M4 78 C-2 70 10 64 4 56"/>
       </g>
     </g>
     <g class="pala">
-      <path d="M-6 76 L18 22" stroke-width="6.5"/>
-      <path d="M-6 76 L18 22" stroke="#c4935f" stroke-width="2.8"/>
-      <path d="M9 18 L27 26" stroke-width="7"/>
-      <path d="M-16 70 H4 L2 88 H-14 Z" fill="#9aa5a8"/>
+      <path d="M-4 78 L20 24" stroke-width="6.2"/>
+      <path d="M-4 78 L20 24" stroke="#c99662" stroke-width="2.6"/>
+      <path d="M11 20 L29 28" stroke-width="6.5"/>
+      <path d="M-14 72 H6 L4 90 H-12 Z" fill="#a3adb0"/>
     </g>
-    <path d="M-30 92 C-20 82 8 82 18 92 Z" fill="#7d4f2a" transform="translate(-6 0)"/>
     <g class="todo">
-    <g class="pata pb"><path d="M54 118 V140 Q54 146 61 146 H66 Q72 146 72 140 V118 Z" fill="#d49d6c"/></g>
-    <g class="pata pa"><path d="M78 118 V141 Q78 147 85 147 H90 Q96 147 96 141 V118 Z" fill="#e2b083"/></g>
-    <g class="pata pa"><path d="M140 118 V140 Q140 146 147 146 H152 Q158 146 158 140 V118 Z" fill="#d49d6c"/></g>
-    <g class="pata pb"><path d="M162 118 V141 Q162 147 169 147 H174 Q180 147 180 141 V118 Z" fill="#e2b083"/></g>
+    <g class="pata pb lejana"><path d="M58 112 V139 Q58 145 64 145 H70 Q75 145 75 139 V112 Z" fill="#d9a676"/></g>
+    <g class="pata pa lejana"><path d="M152 112 V139 Q152 145 158 145 H164 Q169 145 169 139 V112 Z" fill="#d9a676"/></g>
     <g class="cuerpo">
       <g class="cola">
-        <path d="M42 112 C26 116 14 128 5 144 C16 139 30 131 46 124 Z" fill="#e2b083"/>
-        <path d="M30 120 L34 129 M20 128 L24 136" fill="none" stroke-width="2.5"/>
+        <path d="M46 104 C30 110 15 124 5 143 C19 139 34 129 49 118 Z" fill="#efc49c"/>
+        <path d="M37 112 L41 121 M28 119 L32 127.5 M19 127.5 L23 134" fill="none" stroke-width="1.6"/>
       </g>
-      <g clip-path="url(#caparazon)" stroke="none">
-        <rect x="30" y="40" width="44" height="90" fill="#9c6a3c"/>
-        <rect x="74" y="40" width="13" height="90" fill="#6f4423"/>
-        <rect x="87" y="40" width="13" height="90" fill="#b98552"/>
-        <rect x="100" y="40" width="13" height="90" fill="#7d4f2a"/>
-        <rect x="113" y="40" width="13" height="90" fill="#c4935f"/>
-        <rect x="126" y="40" width="13" height="90" fill="#8a5a2b"/>
-        <rect x="139" y="40" width="13" height="90" fill="#d1a26e"/>
-        <rect x="152" y="40" width="44" height="90" fill="#9c6a3c"/>
-        <g fill="#b07b49">
-          <circle cx="48" cy="104" r="4"/><circle cx="60" cy="92" r="4"/><circle cx="52" cy="80" r="3.5"/>
-          <circle cx="64" cy="70" r="3.5"/><circle cx="62" cy="112" r="3.5"/><circle cx="166" cy="70" r="3.5"/>
-          <circle cx="172" cy="86" r="4"/><circle cx="162" cy="100" r="4"/><circle cx="176" cy="104" r="3.5"/>
-          <circle cx="164" cy="114" r="3.5"/>
-        </g>
-        <rect x="30" y="116" width="170" height="10" fill="#6f4423" opacity=".45"/>
+      <g class="pata pa"><path d="M76 114 V141 Q76 147 82.5 147 H88.5 Q94.5 147 94.5 141 V114 Z" fill="#efc49c"/>
+        <path d="M83 147 v-4.5 M88 147 v-4.5" fill="none" stroke-width="1.5"/></g>
+      <g class="pata pb"><path d="M166 114 V141 Q166 147 172.5 147 H178.5 Q184.5 147 184.5 141 V114 Z" fill="#efc49c"/>
+        <path d="M173.5 147 v-4.5 M178.5 147 v-4.5" fill="none" stroke-width="1.5"/></g>
+      <path d="M40 113 L190 113 L190 120 Q183.75 129 177.50 120 Q171.25 129 165.00 120 Q158.75 129 152.50 120 Q146.25 129 140.00 120 Q133.75 129 127.50 120 Q121.25 129 115.00 120 Q108.75 129 102.50 120 Q96.25 129 90.00 120 Q83.75 129 77.50 120 Q71.25 129 65.00 120 Q58.75 129 52.50 120 Q46.25 129 40.00 120 Z" fill="#7c4c27"/>
+      <g clip-path="url(#domo)" stroke="none">
+        <rect x="30" y="40" width="170" height="90" fill="#b47c46"/>
+        <path d="M86.0 40 L96.5 40 L96.5 42 Q98.5 84 96.5 126 L86.0 126 Q89.1 84 86.0 42 Z" fill="#8e5a30"/><path d="M96.5 40 L107.0 40 L107.0 42 Q108.0 84 107.0 126 L96.5 126 Q98.5 84 96.5 42 Z" fill="#c9965f"/><path d="M107.0 40 L117.5 40 L117.5 42 Q117.5 84 117.5 126 L107.0 126 Q108.0 84 107.0 42 Z" fill="#8e5a30"/><path d="M117.5 40 L128.0 40 L128.0 42 Q126.9 84 128.0 126 L117.5 126 Q117.5 84 117.5 42 Z" fill="#c9965f"/><path d="M128.0 40 L138.5 40 L138.5 42 Q136.3 84 138.5 126 L128.0 126 Q126.9 84 128.0 42 Z" fill="#8e5a30"/><path d="M138.5 40 L149.0 40 L149.0 42 Q145.8 84 149.0 126 L138.5 126 Q136.3 84 138.5 42 Z" fill="#c9965f"/>
+        <path d="M30 104 C70 112 160 112 200 104 V130 H30 Z" fill="#4a2c14" opacity=".2"/>
+        <path d="M56 94 C61 70 84 56 110 53" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".22"/>
       </g>
-      <path d="M74 56 Q71 90 74 124 M87 52 Q85 90 87 124 M100 50 Q99 90 100 124 M113 50 Q113 90 113 124 M126 50 Q127 90 126 124 M139 52 Q141 90 139 124 M152 56 Q155 90 152 124" fill="none" stroke-width="2.4"/>
-      <path d="M36 124 C36 74 74 50 112 50 C152 50 188 74 188 124 Z" fill="none"/>
+      <g clip-path="url(#domo)" fill="none" stroke="#8a5a32" stroke-width="1.4" opacity=".9">
+        <path d="M42.0 60.0 q4.0 4.6 8.0 0 M51.5 60.0 q4.0 4.6 8.0 0 M61.0 60.0 q4.0 4.6 8.0 0 M70.5 60.0 q4.0 4.6 8.0 0 M80.0 60.0 q4.0 4.6 8.0 0 M46.8 71.0 q4.0 4.6 8.0 0 M56.2 71.0 q4.0 4.6 8.0 0 M65.8 71.0 q4.0 4.6 8.0 0 M75.2 71.0 q4.0 4.6 8.0 0 M42.0 82.0 q4.0 4.6 8.0 0 M51.5 82.0 q4.0 4.6 8.0 0 M61.0 82.0 q4.0 4.6 8.0 0 M70.5 82.0 q4.0 4.6 8.0 0 M80.0 82.0 q4.0 4.6 8.0 0 M46.8 93.0 q4.0 4.6 8.0 0 M56.2 93.0 q4.0 4.6 8.0 0 M65.8 93.0 q4.0 4.6 8.0 0 M75.2 93.0 q4.0 4.6 8.0 0 M42.0 104.0 q4.0 4.6 8.0 0 M51.5 104.0 q4.0 4.6 8.0 0 M61.0 104.0 q4.0 4.6 8.0 0 M70.5 104.0 q4.0 4.6 8.0 0 M80.0 104.0 q4.0 4.6 8.0 0"/>
+        <path d="M150.0 60.0 q4.0 4.6 8.0 0 M159.5 60.0 q4.0 4.6 8.0 0 M169.0 60.0 q4.0 4.6 8.0 0 M178.5 60.0 q4.0 4.6 8.0 0 M188.0 60.0 q4.0 4.6 8.0 0 M154.8 71.0 q4.0 4.6 8.0 0 M164.2 71.0 q4.0 4.6 8.0 0 M173.8 71.0 q4.0 4.6 8.0 0 M183.2 71.0 q4.0 4.6 8.0 0 M150.0 82.0 q4.0 4.6 8.0 0 M159.5 82.0 q4.0 4.6 8.0 0 M169.0 82.0 q4.0 4.6 8.0 0 M178.5 82.0 q4.0 4.6 8.0 0 M188.0 82.0 q4.0 4.6 8.0 0 M154.8 93.0 q4.0 4.6 8.0 0 M164.2 93.0 q4.0 4.6 8.0 0 M173.8 93.0 q4.0 4.6 8.0 0 M183.2 93.0 q4.0 4.6 8.0 0 M150.0 104.0 q4.0 4.6 8.0 0 M159.5 104.0 q4.0 4.6 8.0 0 M169.0 104.0 q4.0 4.6 8.0 0 M178.5 104.0 q4.0 4.6 8.0 0 M188.0 104.0 q4.0 4.6 8.0 0"/>
+      </g>
+      <path d="M86.0 44 Q89.1 84 86.0 126 M96.5 44 Q98.5 84 96.5 126 M107.0 44 Q108.0 84 107.0 126 M117.5 44 Q117.5 84 117.5 126 M128.0 44 Q126.9 84 128.0 126 M138.5 44 Q136.3 84 138.5 126 M149.0 44 Q145.8 84 149.0 126" fill="none" stroke-width="1.6" clip-path="url(#domo)"/>
+      <path d="M40 122 C40 74 76 47 114 47 C154 47 190 74 190 122 Z" fill="none" stroke-width="3"/>
       <g class="brote">
-        <path d="M112 50 C112 42 113 36 117 29" fill="none" stroke="#2f6b3a" stroke-width="3"/>
-        <path d="M114 40 C104 30 93 31 90 36 C96 45 107 46 114 40 Z" fill="#5aa35e" stroke="#2f6b3a" stroke-width="2.8"/>
-        <path d="M116 33 C121 20 134 17 140 21 C136 33 125 37 116 33 Z" fill="#76b96b" stroke="#2f6b3a" stroke-width="2.8"/>
+        <path d="M114 47 C114 39 116 33 120 27" fill="none" stroke="#2f6b3a" stroke-width="2.8"/>
+        <path d="M116.5 38 C106 28 95 29 92 34 C98 43 109.5 44 116.5 38 Z" fill="#5aa35e" stroke="#2f6b3a" stroke-width="2.4"/>
+        <path d="M95.5 34.2 C102 35.5 109 37 115 38" fill="none" stroke="#2f6b3a" stroke-width="1.3" opacity=".75"/>
+        <path d="M118.5 30.5 C124 17.5 137.5 14.5 143.5 18.5 C139.5 30.5 128 34.5 118.5 30.5 Z" fill="#7cbf6e" stroke="#2f6b3a" stroke-width="2.4"/>
+        <path d="M140 19.8 C133 23 125 27 119.5 30" fill="none" stroke="#2f6b3a" stroke-width="1.3" opacity=".75"/>
       </g>
       
       <g class="cabeza">
-        <path d="M182 100 C176 88 178 76 186 74 C194 74 196 88 192 100 Z" fill="#e2b083"/>
-        <path d="M184 94 C182 86 184 81 187 81 C190 82 190 89 189 95 Z" fill="#f0a6c2" stroke="none"/>
-        <path d="M174 108 C178 92 200 88 212 100 L238 125 C242 130 238 136 232 135 L206 132 C190 134 174 126 174 108 Z" fill="#e2b083"/>
-        <path d="M182 98 C190 90 204 92 212 100 L222 110 C210 106 196 104 184 106 Z" fill="#c4935f" stroke-width="2.6"/>
-        <g class="ojo" stroke="none"><circle cx="200" cy="112" r="5.2" fill="#2b1d14"/><circle cx="202" cy="110" r="1.8" fill="#fff"/></g>
-        <ellipse cx="208" cy="123" rx="6" ry="3.4" fill="#f08bb4" opacity=".85" stroke="none"/>
-        <circle cx="236" cy="129" r="3" fill="#2b1d14" stroke="none"/>
-        <path d="M215 128 Q219 132 224 129" fill="none" stroke-width="2.4"/>
+        <path d="M191 93 C184 79 185 66 191.5 63.5 C198.5 63.5 201 77 198.5 93 Z" fill="#efc49c" stroke-width="2.6"/>
+        <path d="M192.8 88 C189.6 79 190.4 71.5 193 70.5 C196 71.5 196.4 80 195.6 88 Z" fill="#e996b0" stroke="none"/>
+        <path d="M177 106 C179 91 196 83 210 91 L236.5 115 C241.5 120 240 127.5 233 128.5 L205 130 C189 131 176 122 177 106 Z" fill="#efc49c" stroke-width="3"/>
+        <path d="M184 95.5 C192 88 205 88.5 212 94.5 L219.5 101.5 C208 98.6 196 98.6 186.5 101 Z" fill="#c9965f" stroke-width="2"/>
+        <path d="M191 95.6 q2.5 2.4 5 0 M198 94.6 q2.5 2.4 5 0 M205 96 q2.4 2.3 4.8 0" fill="none" stroke="#8a5a32" stroke-width="1.2"/>
+        <path d="M181 118 C189 125 201 127.5 214 127" fill="none" stroke="#d9a676" stroke-width="2.4" stroke-linecap="round"/>
+        <g class="ojo" stroke="none"><ellipse cx="206" cy="105" rx="3.7" ry="4.3" fill="#22160e"/><circle cx="207.4" cy="103.3" r="1.35" fill="#fff"/></g>
+        <ellipse cx="213.5" cy="117.5" rx="5" ry="2.8" fill="#e996b0" opacity=".55" stroke="none"/>
+        <ellipse cx="235.6" cy="120.6" rx="2.9" ry="2.6" fill="#3b2a1e" stroke="none"/>
+        <path d="M221 125.5 Q224.5 128.2 228.5 126.4" fill="none" stroke-width="1.9"/>
       </g>
       
     </g>
