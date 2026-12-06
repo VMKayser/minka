@@ -128,6 +128,31 @@ button.secundario {
 .composicion .kg { text-align: right; color: var(--suave); font-variant-numeric: tabular-nums; }
 .limitantes { margin: .9rem 0 0; padding-left: 1.1rem; font-size: .82rem; color: var(--alerta); }
 .limitantes li { margin: .2rem 0; }
+.notas-capacidad {
+  margin: .75rem 0 0; padding: .55rem .75rem; list-style: none; border-radius: 8px;
+  background: var(--arena); color: var(--suave); font-size: .8rem; line-height: 1.4;
+}
+.notas-capacidad li { margin: .18rem 0; }
+.custom-box { grid-template-columns: 1fr; }
+.custom-buscar-fila { display: flex; gap: .35rem; align-items: center; }
+.custom-buscar-fila input { flex: 1; }
+.custom-estado { font-size: .75rem; line-height: 1.35; color: var(--suave); }
+.custom-estado.ok { color: var(--verde); font-weight: 600; }
+.custom-estado.alerta { color: var(--alerta); }
+.custom-campos { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .35rem; margin-top: .25rem; }
+.region-info-box {
+  background: var(--arena); border: 1px solid var(--borde); border-radius: 10px;
+  padding: .75rem .9rem; font-size: .83rem; margin-bottom: .75rem;
+}
+.region-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: .5rem; margin: .45rem 0; }
+.region-dato { background: #fff; border: 1px solid var(--borde); border-radius: 8px; padding: .45rem .6rem; font-size: .78rem; }
+.region-dato strong { display: block; color: var(--cafe); margin-bottom: .15rem; }
+.fuentes-links {
+  display: flex; flex-wrap: wrap; gap: .35rem .85rem; align-items: center;
+  padding: .5rem .8rem; border-radius: 10px; background: var(--panel); border: 1px solid var(--borde);
+  font-size: .76rem; color: var(--suave);
+}
+.fuentes-links a { color: var(--verde); font-weight: 600; text-decoration: underline; }
 /* Lista de planes y cadena secuencial de recetas */
 .planes-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .6rem; margin-top: .5rem; }
 .plan-btn {
@@ -833,3 +858,15 @@ button.principal:hover, .boton-principal:hover { transform: translateY(-2px); bo
 .pila-leyenda li { display: flex; align-items: center; gap: .55rem; font-size: .92rem; }
 .pila-leyenda i { width: 16px; height: 16px; border-radius: 5px; border: 2px solid var(--cafe); flex: none; }
 .pila-leyenda b { font-family: var(--fuente-titulo); margin-left: auto; font-variant-numeric: tabular-nums; color: var(--cafe); }
+
+/* Conecta: del faltante al reporte de la planta */
+.btn-reportar {
+  margin-top: .35rem; border: 1.5px solid var(--verde); background: var(--panel); color: var(--verde);
+  border-radius: 999px; padding: .3rem .8rem; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; min-height: 34px;
+}
+.btn-reportar:hover { background: var(--verde); color: var(--crema); }
+.reporte.resaltar { animation: resaltar 2.2s ease-out; }
+@keyframes resaltar { 0%, 30% { box-shadow: 0 0 0 4px var(--maiz); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.entregas .recibir { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; justify-content: flex-end; }
+.entregas .recibir label { display: flex; align-items: center; gap: .3rem; font-size: .78rem; color: var(--suave); }
+.entregas .recibir input { width: 6.5rem; }

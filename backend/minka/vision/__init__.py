@@ -71,12 +71,31 @@ def abrir(datos: bytes | str):
     return Image.open(io.BytesIO(datos)).convert("RGB")
 
 
+def _pesos_locales(open_clip) -> str:
+    """Ruta de los pesos en la caché de Hugging Face, si ya se descargaron; si no, el nombre del modelo.
+
+    Con la ruta local no se consulta la red: sin internet, la carga no espera a que falle la conexión.
+    """
+    try:
+        from huggingface_hub import try_to_load_from_cache
+
+        repo = (open_clip.get_pretrained_cfg(*MODELO).get("hf_hub") or "").strip("/")
+        for archivo in ("open_clip_model.safetensors", "open_clip_pytorch_model.bin"):
+            ruta = try_to_load_from_cache(repo, archivo) if repo else None
+            if isinstance(ruta, str):
+                return ruta
+    except Exception:  # sin huggingface_hub o caché ilegible: se descarga como siempre
+        pass
+    return MODELO[1]
+
+
 @lru_cache(maxsize=1)
 def _clip():
     import open_clip
     import torch
 
-    modelo, _, preparar = open_clip.create_model_and_transforms(MODELO[0], pretrained=MODELO[1])
+    pesos = _pesos_locales(open_clip)
+    modelo, _, preparar = open_clip.create_model_and_transforms(MODELO[0], pretrained=pesos)
     modelo.eval()
     tokenizar = open_clip.get_tokenizer(MODELO[0])
     claves, textos = [], []

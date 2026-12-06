@@ -24,15 +24,20 @@ from minka.lab import (
     simular_pila,
 )
 from minka.mezcla import (
+    CORNELL,
     MATERIALES,
+    MMAYA,
     PERFILES_OBJETIVO,
+    URL_CORNELL,
+    URL_MMAYA,
     USOS_CULTIVO,
     Disponible,
     Material,
     Rangos,
+    buscar_material_referencia,
     escenario_demo,
     generar_combinaciones,
-    optimizar,
+    optimizar_segura,
     receta_fija,
     recomendar_combinacion,
     recomendar_para_uso,
@@ -40,6 +45,7 @@ from minka.mezcla import (
 )
 from minka.territorio.agricultura import calcular_dosis_agricola, priorizar_zonas_agricolas
 from minka.territorio.dibujo import router as router_dibujo
+from minka.territorio.regiones import listar_regiones_por_departamento
 from minka.territorio.sitios import RAIZ, cargar_sitios, como_geojson
 from minka.vision.router import router as router_vision
 
@@ -143,7 +149,7 @@ def mezcla_demo() -> dict:
 def mezcla(datos: MezclaIn) -> dict:
     disponibles = _construir_disponibles(datos.disponibles)
     rangos = Rangos(**datos.rangos.model_dump())
-    opt = optimizar(disponibles, datos.capacidad_kg, rangos)
+    opt = optimizar_segura(disponibles, datos.capacidad_kg, rangos, receta_base=datos.receta)
     fija = None
     if datos.receta and all(datos.receta.get(k, 0) > 0 for k in datos.receta):
         if all(k in {d.material.clave for d in disponibles} for k in datos.receta):
@@ -159,6 +165,10 @@ def mezcla(datos: MezclaIn) -> dict:
         "combinaciones": combos["recetas"],
         "planes": combos["planes"],
         "diagnostico_combinaciones": combos["diagnostico"],
+        "fuentes": [
+            {"nombre": CORNELL, "url": URL_CORNELL, "licencia": "Publicación académica"},
+            {"nombre": MMAYA, "url": URL_MMAYA, "licencia": "Publicación pública oficial"},
+        ],
     }
 
 
@@ -212,6 +222,8 @@ class EntregaIn(BaseModel):
     planta_id: str
     planta: str = ""
     distancia_km: float = 0
+    # Mezcla del plan (residuo + material de la planta): se descuenta del reporte de la planta.
+    mezcla_kg: dict[str, float] = Field(default_factory=dict)
 
 
 class ReporteIn(BaseModel):
@@ -312,10 +324,32 @@ def conecta_entregas() -> list[dict]:
     return ENTREGAS
 
 
+def _descontar_del_reporte(planta, entrega: EntregaIn) -> None:
+    """Lo comprometido en una entrega ya no está libre hoy: se resta de la capacidad y del material
+    que la planta reportó, para no ofrecer dos veces lo mismo. La planta lo corrige al volver a reportar."""
+    mezcla = {k: v for k, v in entrega.mezcla_kg.items() if v > 0} or {entrega.material: entrega.kg}
+    stock = dict(planta.stock)
+    for clave, kg in mezcla.items():
+        propio = kg - entrega.kg if clave == entrega.material else kg  # lo que puso la planta de su stock
+        if propio > 0 and clave in stock:
+            stock[clave] = round(stock[clave] - propio, 1)
+    REPORTES[planta.id] = {
+        "capacidad_libre_kg": round(max(0.0, planta.capacidad_libre_kg - sum(mezcla.values())), 1),
+        "stock": {k: v for k, v in stock.items() if v > 0},
+    }
+
+
 @app.post("/api/conecta/entregas")
 def conecta_registrar(entrega: EntregaIn) -> dict:
     from datetime import datetime
 
+    plantas, _ = plantas_de_hoy()
+    planta = next((p for p in plantas if p.id == entrega.planta_id), None)
+    if planta is None:
+        raise HTTPException(404, "Planta no encontrada")
+    if entrega.material not in MATERIALES or any(k not in MATERIALES for k in entrega.mezcla_kg):
+        raise HTTPException(422, "Material desconocido en la entrega")
+    _descontar_del_reporte(planta, entrega)
     nueva = {
         "id": len(ENTREGAS) + 1,
         **entrega.model_dump(),
@@ -333,6 +367,9 @@ def conecta_recibir(id_entrega: int, recepcion: RecepcionIn) -> dict:
     if not 1 <= id_entrega <= len(ENTREGAS):
         raise HTTPException(404, "Entrega no encontrada")
     entrega = ENTREGAS[id_entrega - 1]
+    if recepcion.kg_recibidos > entrega["kg"] + 1e-6:
+        # Lo recibido alimenta "lo desviado del botadero": no puede superar lo enviado.
+        raise HTTPException(422, f"La planta no puede recibir más de lo enviado ({entrega['kg']:g} kg).")
     entrega.update(estado="recibida", kg_recibidos=recepcion.kg_recibidos)
     _guardar_registro()
     return entrega
@@ -358,6 +395,18 @@ class UsoCultivoIn(BaseModel):
     disponibles: list[DisponibleIn]
     capacidad_kg: float = Field(default=7000.0, gt=0)
     rangos: RangosIn | None = None
+    departamento: str | None = None
+    region: str | None = None
+
+
+@app.get("/api/mezcla/buscar-material")
+def mezcla_buscar_material(q: str = "") -> dict:
+    return buscar_material_referencia(q)
+
+
+@app.get("/api/regiones/bolivia")
+def regiones_bolivia() -> dict:
+    return listar_regiones_por_departamento()
 
 
 @app.post("/api/mezcla/combinaciones")
@@ -385,7 +434,15 @@ def mezcla_uso(datos: UsoCultivoIn) -> dict:
     disponibles = _construir_disponibles(datos.disponibles)
     r_base = Rangos(**datos.rangos.model_dump()) if datos.rangos else None
     try:
-        return recomendar_para_uso(datos.uso, disponibles, datos.capacidad_kg, rangos_base=r_base)
+        return recomendar_para_uso(
+            datos.uso,
+            disponibles,
+            datos.capacidad_kg,
+            rangos_base=r_base,
+            departamento=datos.departamento,
+            region=datos.region,
+            consultar_en_vivo=True,
+        )
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 
