@@ -81,3 +81,29 @@ def con_contexto(X: np.ndarray) -> np.ndarray:
     x = np.concatenate([X, np.stack(extra).astype("float32")])
     x[:, ~np.isfinite(X).all(axis=0)] = np.nan
     return x
+
+
+def caracteristicas_swir(bandas: np.ndarray) -> np.ndarray:
+    """19 características físicas (13 base + índices SWIR y vecindario compacto 7×7).
+
+    Agrega NBR (B08/B12), razón SWIR (B11/B12), medias locales 70 m de BSI/NDVI y texturas locales
+    70 m de BSI y B12. Evita ventanas de 150 m que difuminan botaderos menores a 1 ha.
+    """
+    base = caracteristicas(bandas)
+    b08 = bandas[3].astype("float32")
+    b11 = bandas[4].astype("float32")
+    b12 = bandas[5].astype("float32")
+    bsi, ndvi = base[IDX["BSI"]], base[IDX["NDVI"]]
+    nbr = _nd(b08, b12)
+    swir_ratio = np.clip(b11 / (b12 + 1e-3), 0.0, 5.0).astype("float32")
+    extra = [
+        nbr,
+        swir_ratio,
+        _media_local(bsi, 7),
+        _media_local(ndvi, 7),
+        _desviacion_local(bsi, 7),
+        _desviacion_local(b12, 7),
+    ]
+    x = np.concatenate([base, np.stack(extra).astype("float32")])
+    x[:, ~np.isfinite(bandas).all(axis=0)] = np.nan
+    return x
