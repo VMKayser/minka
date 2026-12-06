@@ -308,7 +308,7 @@
                     <option value="lluvia_fuerte">Lluvia intensa</option>
                   </select>
                 </label>
-                <label>kg / mm <input id="iv-cantidad" type="number" min="0" step="50" value="400"></label>
+                <label>kg / mm <input id="iv-cantidad" type="number" min="0" step="any" value="400"></label>
               </div>
               <div class="acciones-fila">
                 <button type="button" id="btn-iv-agregar" class="btn-secundario-chico">+ Aplicar intervención</button>
@@ -507,7 +507,7 @@
                 <input id="agr-superficie" type="number" min="1" step="any" value="1000">
               </label>
               <label class="campo">Compost de tu lote (kg)
-                <input id="agr-compost-kg" type="number" min="0" step="50" value="1200">
+                <input id="agr-compost-kg" type="number" min="0" step="any" value="1200">
               </label>
               <label class="campo">Zona agrícola Santa Cruz
                 <select id="agr-zona"></select>
@@ -574,16 +574,16 @@
                 <input id="imp-destino" type="text" value="Parcela agrícola Montero" required>
               </label>
               <label class="campo">Nivel 1 · Estimado (kg)
-                <input id="imp-est" type="number" min="0" step="10" placeholder="null">
+                <input id="imp-est" type="number" min="0" step="any" placeholder="null">
               </label>
               <label class="campo">Nivel 2 · Recibido báscula (kg)
-                <input id="imp-rec" type="number" min="0" step="10" placeholder="null">
+                <input id="imp-rec" type="number" min="0" step="any" placeholder="null">
               </label>
               <label class="campo">Nivel 3 · Verificado destino útil (kg)
-                <input id="imp-ver" type="number" min="0" step="10" placeholder="null">
+                <input id="imp-ver" type="number" min="0" step="any" placeholder="null">
               </label>
               <label class="campo">Línea base comparable (kg)
-                <input id="imp-base" type="number" min="0" step="10" placeholder="null">
+                <input id="imp-base" type="number" min="0" step="any" placeholder="null">
               </label>
             </div>
             <button type="submit" class="principal">Calcular y guardar lote</button>

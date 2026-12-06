@@ -565,7 +565,7 @@ function pintarSlidersLab() {
       const pct = (100 * val) / total;
       const pctSpan = el("span", { class: "ayuda-inline", id: `lab-pct-${m.clave}` }, `${fmt(pct, 1)} %`);
       const rng = el("input", { type: "range", min: "0", max: String(Math.max(3000, Math.ceil(val))), step: "25", value: String(val) });
-      const num = el("input", { type: "number", min: "0", step: "25", value: String(val) });
+      const num = el("input", { type: "number", min: "0", step: "any", value: String(val) });
 
       const actualizar = (nuevo) => {
         const v = Math.max(0, Number(nuevo) || 0);
@@ -1804,6 +1804,21 @@ function enlacesFuente(fuentes) {
   return fuentes.map((f) => el("li", {}, `${f.dato}. `, el("a", { href: f.url, target: "_blank", rel: "noopener" }, `${f.medio}, ${f.fecha}`)));
 }
 
+// Abre el reporte de una planta y pone el foco en el material que le falta. No rellena nada:
+// los kg los ingresa quien opera la planta.
+function irAReporte(plantaId, clave) {
+  const panel = $("#c-reportes");
+  const tarjeta = document.querySelector(`.reporte[data-planta="${plantaId}"]`);
+  if (!panel || !tarjeta) return;
+  panel.open = true;
+  tarjeta.scrollIntoView({ behavior: "smooth", block: "center" });
+  tarjeta.classList.remove("resaltar");
+  void tarjeta.offsetWidth;
+  tarjeta.classList.add("resaltar");
+  const campo = tarjeta.querySelector(`input[data-clave="${clave}"]`) || tarjeta.querySelector("input[data-clave]");
+  setTimeout(() => campo?.focus({ preventScroll: true }), 450);
+}
+
 function tarjetaReporte(p) {
   const entradas = {};
   const guardar = async () => {
@@ -1817,10 +1832,10 @@ function tarjetaReporte(p) {
       avisar(e.message);
     }
   };
-  const libre = el("input", { type: "number", min: "0", step: "100", value: p.capacidad_libre_kg, onchange: guardar, "aria-label": `Capacidad libre de ${p.nombre}` });
+  const libre = el("input", { type: "number", min: "0", step: "any", value: p.capacidad_libre_kg, onchange: guardar, "aria-label": `Capacidad libre de ${p.nombre}` });
   return el(
     "div",
-    { class: "reporte" },
+    { class: "reporte", "data-planta": p.id },
     el("div", { class: "reporte-cab" }, el("b", {}, p.nombre), el("span", { class: "chip", id: `rep-${p.id}` }, "")),
     el("p", { class: "fuente" }, `${p.operador}. ${p.metodo}. Recibe: ${p.recibe}.`),
     el("label", { class: "fila-rep" }, el("span", {}, "Capacidad libre hoy (kg)"), libre),
@@ -1830,7 +1845,7 @@ function tarjetaReporte(p) {
       "div",
       { class: "rep-grilla" },
       PARA_MEZCLAR.map((c) => {
-        entradas[c] = el("input", { type: "number", min: "0", step: "50", placeholder: "0", value: p.stock[c] || "", onchange: guardar });
+        entradas[c] = el("input", { type: "number", min: "0", step: "any", placeholder: "0", value: p.stock[c] || "", onchange: guardar, "data-clave": c });
         return el("label", {}, el("span", {}, nombreMaterial(c)), entradas[c]);
       }),
     ),
@@ -1935,6 +1950,7 @@ async function buscarPlanta() {
     pintarResultadoC(r);
     pintarMapaC(r);
   } catch (e) {
+    $("#c-resultado .tatu-busca")?.remove();
     avisar(e.message);
   }
 }
@@ -2002,9 +2018,16 @@ function pintarResultadoC(r) {
               "p",
               {},
               Object.keys(o.necesitaria_kg).length
-                ? `Con ${listaKg(o.necesitaria_kg)} aceptaría ${fmt(o.aceptaria_kg)} kg. Si la planta los tiene, que los reporte abajo.`
+                ? `Con ${listaKg(o.necesitaria_kg)} aceptaría ${fmt(o.aceptaria_kg)} kg. Si la planta los tiene, que los reporte.`
                 : o.explicacion,
             ),
+            Object.keys(o.necesitaria_kg).length
+              ? el(
+                  "button",
+                  { type: "button", class: "btn-reportar", onclick: () => irAReporte(o.planta_id, Object.keys(o.necesitaria_kg)[0]) },
+                  "Registrar lo que tiene esta planta →",
+                )
+              : null,
           ),
         ),
       ),
@@ -2068,26 +2091,76 @@ function pintarMapaC(r) {
         [Math.min(...lons), Math.min(...lats)],
         [Math.max(...lons), Math.max(...lats)],
       ],
-      { padding: { top: 80, bottom: 80, left: 60, right: 320 }, maxZoom: 12, duration: 900 },
+      {
+        // En pantallas angostas el margen de escritorio (320 px para las etiquetas) dejaba el mapa sin área.
+        padding: mapaC.getContainer().clientWidth < 700 ? { top: 70, bottom: 40, left: 30, right: 30 } : { top: 80, bottom: 80, left: 60, right: 320 },
+        maxZoom: 12,
+        duration: 900,
+      },
     );
   }
 }
 
 async function confirmarEntregas(r, boton) {
   boton.disabled = true;
-  for (const o of r.plan) {
-    await api("/api/conecta/entregas", {
-      ...JSON_POST,
-      body: JSON.stringify({ origen: r.lote.origen, material: r.lote.material, kg: o.acepta_kg, planta_id: o.planta_id, planta: o.nombre, distancia_km: o.distancia_km }),
-    });
+  try {
+    for (const o of r.plan) {
+      await api("/api/conecta/entregas", {
+        ...JSON_POST,
+        body: JSON.stringify({
+          origen: r.lote.origen,
+          material: r.lote.material,
+          kg: o.acepta_kg,
+          planta_id: o.planta_id,
+          planta: o.nombre,
+          distancia_km: o.distancia_km,
+          mezcla_kg: o.mezcla_kg,
+        }),
+      });
+    }
+    boton.textContent = r.plan.length > 1 ? "Entregas registradas ✓" : "Entrega registrada ✓";
+    await recargarReportes();
+  } catch (e) {
+    boton.disabled = false;
+    avisar(e.message);
   }
-  boton.textContent = "Entregas registradas ✓";
   pintarEntregas();
 }
 
-async function recibir(e) {
-  await api(`/api/conecta/entregas/${e.id}/recibir`, { ...JSON_POST, body: JSON.stringify({ kg_recibidos: e.kg }) });
-  pintarEntregas();
+// Tras confirmar, la capacidad y el material comprometidos ya no están libres: se muestran actualizados.
+async function recargarReportes() {
+  PLANTAS = (await api("/api/conecta/plantas")).plantas;
+  $("#c-reportes-lista").replaceChildren(...PLANTAS.map(tarjetaReporte));
+  estadoReporte();
+}
+
+// La planta confirma con lo que pesó al recibir (como máximo lo enviado).
+async function recibir(e, campo) {
+  const kg = Number(campo?.value);
+  if (!(kg >= 0) || kg > e.kg) return avisar(`Escribe los kg que pesó la planta, entre 0 y ${fmt(e.kg)}.`);
+  try {
+    await api(`/api/conecta/entregas/${e.id}/recibir`, { ...JSON_POST, body: JSON.stringify({ kg_recibidos: kg }) });
+    pintarEntregas();
+  } catch (err) {
+    avisar(err.message);
+  }
+}
+
+function filaEntrega(e) {
+  const detalle = el("div", {}, el("b", {}, `${fmt(e.kg)} kg de ${nombreMaterial(e.material).toLowerCase()}`), el("small", {}, `${e.origen} → ${e.planta}`));
+  if (e.estado === "recibida") return el("li", {}, detalle, el("span", { class: "estado ok" }, `Recibida · ${fmt(e.kg_recibidos)} kg`));
+  const campo = el("input", { type: "number", min: "0", max: String(e.kg), step: "any", value: String(e.kg), "aria-label": "Kg pesados al recibir" });
+  return el(
+    "li",
+    {},
+    detalle,
+    el(
+      "div",
+      { class: "recibir" },
+      el("label", {}, el("span", {}, "kg pesados"), campo),
+      el("button", { class: "secundario", type: "button", onclick: () => recibir(e, campo) }, "Confirmar recepción"),
+    ),
+  );
 }
 
 async function pintarEntregas() {
@@ -2099,24 +2172,8 @@ async function pintarEntregas() {
   caja.replaceChildren(
     el("h3", {}, "Registro de entregas"),
     el("div", { class: "kpis dos" }, kpi(`${fmt(recibidos)} kg`, "recibidos y confirmados por la planta"), kpi(`${fmt(enCamino)} kg`, "en camino, sin confirmar")),
-    el("p", { class: "fuente" }, "Solo cuenta como desviado lo que la planta confirma. Esto alimenta el certificado del generador y Minka Impacto."),
-    el(
-      "ul",
-      { class: "entregas" },
-      lista
-        .slice()
-        .reverse()
-        .map((e) =>
-          el(
-            "li",
-            {},
-            el("div", {}, el("b", {}, `${fmt(e.kg)} kg de ${nombreMaterial(e.material).toLowerCase()}`), el("small", {}, `${e.origen} → ${e.planta}`)),
-            e.estado === "recibida"
-              ? el("span", { class: "estado ok" }, "Recibida")
-              : el("button", { class: "secundario", type: "button", onclick: () => recibir(e) }, "Marcar recibida"),
-          ),
-        ),
-    ),
+    el("p", { class: "fuente" }, "Solo cuenta como desviado lo que la planta confirma con su pesaje al recibir."),
+    el("ul", { class: "entregas" }, lista.slice().reverse().map(filaEntrega)),
   );
 }
 

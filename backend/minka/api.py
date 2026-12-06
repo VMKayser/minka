@@ -212,6 +212,8 @@ class EntregaIn(BaseModel):
     planta_id: str
     planta: str = ""
     distancia_km: float = 0
+    # Mezcla del plan (residuo + material de la planta): se descuenta del reporte de la planta.
+    mezcla_kg: dict[str, float] = Field(default_factory=dict)
 
 
 class ReporteIn(BaseModel):
@@ -312,10 +314,32 @@ def conecta_entregas() -> list[dict]:
     return ENTREGAS
 
 
+def _descontar_del_reporte(planta, entrega: EntregaIn) -> None:
+    """Lo comprometido en una entrega ya no está libre hoy: se resta de la capacidad y del material
+    que la planta reportó, para no ofrecer dos veces lo mismo. La planta lo corrige al volver a reportar."""
+    mezcla = {k: v for k, v in entrega.mezcla_kg.items() if v > 0} or {entrega.material: entrega.kg}
+    stock = dict(planta.stock)
+    for clave, kg in mezcla.items():
+        propio = kg - entrega.kg if clave == entrega.material else kg  # lo que puso la planta de su stock
+        if propio > 0 and clave in stock:
+            stock[clave] = round(stock[clave] - propio, 1)
+    REPORTES[planta.id] = {
+        "capacidad_libre_kg": round(max(0.0, planta.capacidad_libre_kg - sum(mezcla.values())), 1),
+        "stock": {k: v for k, v in stock.items() if v > 0},
+    }
+
+
 @app.post("/api/conecta/entregas")
 def conecta_registrar(entrega: EntregaIn) -> dict:
     from datetime import datetime
 
+    plantas, _ = plantas_de_hoy()
+    planta = next((p for p in plantas if p.id == entrega.planta_id), None)
+    if planta is None:
+        raise HTTPException(404, "Planta no encontrada")
+    if entrega.material not in MATERIALES or any(k not in MATERIALES for k in entrega.mezcla_kg):
+        raise HTTPException(422, "Material desconocido en la entrega")
+    _descontar_del_reporte(planta, entrega)
     nueva = {
         "id": len(ENTREGAS) + 1,
         **entrega.model_dump(),
@@ -333,6 +357,9 @@ def conecta_recibir(id_entrega: int, recepcion: RecepcionIn) -> dict:
     if not 1 <= id_entrega <= len(ENTREGAS):
         raise HTTPException(404, "Entrega no encontrada")
     entrega = ENTREGAS[id_entrega - 1]
+    if recepcion.kg_recibidos > entrega["kg"] + 1e-6:
+        # Lo recibido alimenta "lo desviado del botadero": no puede superar lo enviado.
+        raise HTTPException(422, f"La planta no puede recibir más de lo enviado ({entrega['kg']:g} kg).")
     entrega.update(estado="recibida", kg_recibidos=recepcion.kg_recibidos)
     _guardar_registro()
     return entrega
