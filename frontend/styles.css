@@ -616,9 +616,10 @@ button.secundario-lleno {
 .kpi-mini small { font-size: .76rem; color: var(--suave); }
 .visor-3d-panel { padding: .85rem; }
 .visor-barra { display: flex; justify-content: space-between; align-items: center; gap: .6rem; flex-wrap: wrap; margin-bottom: .5rem; }
-.canvas-3d { width: 100%; height: 340px; display: block; border-radius: 10px; border: 1px solid var(--borde); cursor: grab; touch-action: none; }
+.canvas-3d { width: 100%; height: 495px; display: block; border-radius: 10px; border: 1px solid var(--borde); cursor: grab; touch-action: none; }
 .canvas-3d:active { cursor: grabbing; }
-.timelapse-barra { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-top: .7rem; }
+.timelapse-barra { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin-top: .7rem; }
+.visor-acciones { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; margin-top: .65rem; }
 .timelapse-barra input[type=range] { flex: 1 1 160px; accent-color: var(--verde); cursor: pointer; }
 .velocidades { display: flex; gap: .3rem; }
 .vel-btn {
@@ -647,7 +648,7 @@ button.secundario-lleno {
 @media (max-width: 960px) {
   .columnas, .columnas-2, .territorio, .tarjetas, .lab-grid, .grid-2-desigual, .kpis-4, .grid-2 { grid-template-columns: 1fr; }
   .mapa-contenedor { min-height: 68vh; }
-  .canvas-3d { height: 280px; }
+  .canvas-3d { height: 360px; }
 }
 .aviso-ok { background: var(--verde-claro); color: var(--verde); border: 1px solid #c7dccb; border-radius: 10px; padding: .6rem .8rem; font-size: .82rem; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 

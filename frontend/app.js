@@ -81,6 +81,7 @@ const ESTADO = {
     diaFloat: 0,
     playing: false,
     stopAtZero: false,
+    fillMode: "capas",
     climaEditadoManual: false,
     speed: 10,
     lastTs: 0,
@@ -1037,7 +1038,7 @@ async function enviarMezclaALab(kgMap, etiqueta, opts = {}) {
   ESTADO.lab.simStale = false;
   irAPestana("lab");
   await ejecutarSimulacionLab();
-  reproducirTimelapseLab({ desdeInicio: true, hastaDia0: true });
+  reproducirTimelapseLab({ desdeInicio: true, hastaDia0: true, fillMode: "capas" });
   avisar(`${etiqueta} cargada en Lab 3D`, true);
 }
 
@@ -1451,11 +1452,11 @@ function dibujarLab() {
   }
 
   const maxIdx = serie.frames.length - 1;
-  slider.min = "-6";
+  slider.min = "-10";
   slider.max = String(maxIdx);
-  const rawDia = Math.max(-6, Math.min(maxIdx, ESTADO.lab.diaFloat));
+  const rawDia = Math.max(-10, Math.min(maxIdx, ESTADO.lab.diaFloat));
   slider.value = String(rawDia);
-  const fillFrac = rawDia < 0 ? Math.max(0.02, (rawDia + 6) / 6) : 1.0;
+  const fillFrac = rawDia < 0 ? Math.max(0.0, (rawDia + 10) / 10) : 1.0;
   const idx = Math.max(0, Math.min(maxIdx, Math.round(rawDia)));
   const f = serie.frames[idx];
 
@@ -1469,9 +1470,11 @@ function dibujarLab() {
   };
   const pctCompost = Math.round(f.progreso_compost_pct ?? (maxIdx > 0 ? (idx / maxIdx) * 100 : 0));
   if (rawDia < 0) {
-    $("#lab-kpi-dia").textContent = "Cargando";
-    $("#lab-kpi-fase").textContent = `Ingresando mezcla (${Math.round(fillFrac * 100)} %)`;
-    if (sliderLbl) sliderLbl.textContent = "Ingresando a caja...";
+    $("#lab-kpi-dia").textContent = "Armando caja";
+    $("#lab-kpi-fase").textContent = ESTADO.lab.fillMode === "capas"
+      ? `Poniendo por capas (${Math.round(fillFrac * 100)} %)`
+      : `Poniendo todos (${Math.round(fillFrac * 100)} %)`;
+    if (sliderLbl) sliderLbl.textContent = `Llenando (${Math.round(fillFrac * 100)} %)`;
   } else {
     $("#lab-kpi-dia").textContent = `Día ${f.dia}`;
     $("#lab-kpi-fase").textContent = faseTxt[f.fase] || f.fase;
@@ -1493,7 +1496,9 @@ function dibujarLab() {
     {
       mixKg: ESTADO.lab.kg,
       personalizados: ESTADO.lab.personalizados,
+      matPorClave: ESTADO.matPorClave,
       fillFrac,
+      fillMode: ESTADO.lab.fillMode,
       diaListoEst: ESTADO.lab.sim?.estimacion_duracion?.dia_listo_estimado,
       estadoFinal: ESTADO.lab.sim?.resultado_final?.estado_final,
       intervenciones: ESTADO.lab.intervenciones,
@@ -1506,7 +1511,7 @@ function detenerTimelapse() {
   ESTADO.lab.playing = false;
   ESTADO.lab.stopAtZero = false;
   ESTADO.lab.lastTs = 0;
-  $("#btn-lab-play").textContent = "▶ Reproducir";
+  $("#btn-lab-play").textContent = "▶ Reproducir timelapse";
 }
 
 function pasoTimelapse(ts) {
@@ -1517,7 +1522,15 @@ function pasoTimelapse(ts) {
   if (!ESTADO.lab.lastTs) ESTADO.lab.lastTs = ts;
   const dt = Math.min(0.08, (ts - ESTADO.lab.lastTs) / 1000);
   ESTADO.lab.lastTs = ts;
-  const vel = ESTADO.lab.diaFloat < 0 ? 4.8 : (ESTADO.lab.speed || 10);
+  let vel = ESTADO.lab.speed || 10;
+  if (ESTADO.lab.diaFloat < 0) {
+    if (ESTADO.lab.fillMode === "capas") {
+      const nCapas = Object.values(ESTADO.lab.kg).filter((v) => Number(v) > 0).length || 3;
+      vel = 10 / Math.max(2.6, nCapas * 1.45);
+    } else {
+      vel = 11.0;
+    }
+  }
   ESTADO.lab.diaFloat += dt * vel;
   if (ESTADO.lab.stopAtZero && ESTADO.lab.diaFloat >= 0) {
     ESTADO.lab.diaFloat = 0;
@@ -1532,16 +1545,17 @@ function pasoTimelapse(ts) {
   if (ESTADO.lab.playing) requestAnimationFrame(pasoTimelapse);
 }
 
-function reproducirTimelapseLab({ desdeInicio = false, hastaDia0 = false } = {}) {
+function reproducirTimelapseLab({ desdeInicio = false, hastaDia0 = false, fillMode = null } = {}) {
   const serie = serieActivaLab();
   if (!serie || serie.frames.length <= 1) return;
+  if (fillMode) ESTADO.lab.fillMode = fillMode;
   if (desdeInicio || ESTADO.lab.diaFloat >= serie.frames.length - 1) {
-    ESTADO.lab.diaFloat = -6;
+    ESTADO.lab.diaFloat = -10;
   }
   ESTADO.lab.stopAtZero = Boolean(hastaDia0);
   ESTADO.lab.playing = true;
   ESTADO.lab.lastTs = 0;
-  $("#btn-lab-play").textContent = "Pausar";
+  $("#btn-lab-play").textContent = hastaDia0 ? "Llenando..." : "Pausar";
   requestAnimationFrame(pasoTimelapse);
 }
 
@@ -1662,12 +1676,18 @@ async function iniciarLab() {
     ejecutarSimulacionLab();
   });
 
+  $("#btn-lab-por-capas").addEventListener("click", () => {
+    reproducirTimelapseLab({ desdeInicio: true, hastaDia0: true, fillMode: "capas" });
+  });
+  $("#btn-lab-todos").addEventListener("click", () => {
+    reproducirTimelapseLab({ desdeInicio: true, hastaDia0: true, fillMode: "todos" });
+  });
   $("#btn-lab-play").addEventListener("click", () => {
     if (ESTADO.lab.playing) return detenerTimelapse();
-    reproducirTimelapseLab({ desdeInicio: ESTADO.lab.diaFloat === 0 || ESTADO.lab.diaFloat >= ((serieActivaLab()?.frames?.length || 1) - 1) });
-  });
-  $("#btn-lab-dia0").addEventListener("click", () => {
-    reproducirTimelapseLab({ desdeInicio: true, hastaDia0: true });
+    const maxIdx = (serieActivaLab()?.frames?.length || 1) - 1;
+    const alFinal = ESTADO.lab.diaFloat >= maxIdx;
+    if (alFinal) ESTADO.lab.diaFloat = 0;
+    reproducirTimelapseLab({ desdeInicio: ESTADO.lab.diaFloat < 0 });
   });
   $("#lab-slider-dia").addEventListener("input", (e) => {
     detenerTimelapse();

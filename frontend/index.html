@@ -395,13 +395,14 @@
               </div>
             </div>
             <canvas id="lab-3d-canvas" class="canvas-3d" tabindex="0" aria-label="Caja de vidrio 3D interactiva con descomposición de compost"></canvas>
+            <div class="visor-acciones">
+              <button type="button" id="btn-lab-por-capas" class="btn-secundario-chico">Poner productos por capas</button>
+              <button type="button" id="btn-lab-todos" class="btn-secundario-chico">Poner todos los productos</button>
+              <button type="button" id="btn-lab-play" class="btn-accion-chica">▶ Reproducir timelapse</button>
+            </div>
             <div class="timelapse-barra">
-              <div class="acciones-fila">
-                <button type="button" id="btn-lab-play" class="btn-accion-chica">▶ Reproducir</button>
-                <button type="button" id="btn-lab-dia0" class="btn-secundario-chico">Llenar caja</button>
-              </div>
-              <input id="lab-slider-dia" type="range" min="-6" max="56" step="0.25" value="0" aria-label="Seleccionar momento del compostaje">
-              <span id="lab-slider-etiqueta" class="ayuda-inline" style="min-width:6.8rem">Día 0</span>
+              <input id="lab-slider-dia" type="range" min="-10" max="56" step="0.2" value="0" aria-label="Seleccionar momento del compostaje">
+              <span id="lab-slider-etiqueta" class="ayuda-inline" style="min-width:7.6rem">Día 0</span>
               <div class="velocidades" role="group" aria-label="Velocidad de timelapse">
                 <button type="button" class="vel-btn" data-vel="4">4 d/s</button>
                 <button type="button" class="vel-btn activa" data-vel="10">10 d/s</button>
