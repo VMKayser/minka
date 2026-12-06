@@ -190,3 +190,9 @@ def test_endpoints_referencia_y_evaluacion_modulos():
         },
     ).json()
     assert esc["desvio_adicional_kg_dia"] == 380.0
+
+
+def test_la_web_no_queda_en_cache():
+    assert cliente.get("/").headers["cache-control"] == "no-cache"
+    assert cliente.get("/static/app.js").headers["cache-control"] == "no-cache"
+    assert "cache-control" not in cliente.get("/api/materiales").headers
