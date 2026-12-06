@@ -24,15 +24,21 @@ from minka.lab import (
     simular_pila,
 )
 from minka.mezcla import (
+    CORNELL,
     MATERIALES,
+    MMAYA,
     PERFILES_OBJETIVO,
+    URL_CORNELL,
+    URL_MMAYA,
     USOS_CULTIVO,
     Disponible,
     Material,
     Rangos,
+    buscar_material_referencia,
     escenario_demo,
     generar_combinaciones,
-    optimizar,
+    optimizar_segura,
+    perfil_bioquimico_material,
     receta_fija,
     recomendar_combinacion,
     recomendar_para_uso,
@@ -40,6 +46,7 @@ from minka.mezcla import (
 )
 from minka.territorio.agricultura import calcular_dosis_agricola, priorizar_zonas_agricolas
 from minka.territorio.dibujo import router as router_dibujo
+from minka.territorio.regiones import listar_regiones_por_departamento
 from minka.territorio.sitios import RAIZ, cargar_sitios, como_geojson
 from minka.vision.router import router as router_vision
 
@@ -73,6 +80,54 @@ class DisponibleIn(BaseModel):
     humedad_pct: float | None = Field(default=None, ge=0.0, le=99.0)
 
 
+class PersonalizadoIn(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+    clave: str
+    nombre: str
+    n_pct: float = Field(ge=0.0, le=20.0)
+    cn: float = Field(ge=0.0, le=1500.0)
+    humedad_pct: float = Field(ge=0.0, le=99.0)
+    origen: str | None = None
+
+
+def _material_desde_custom(
+    clave: str,
+    nombre: str,
+    n_pct: float,
+    cn: float,
+    humedad_pct: float,
+    origen: str | None = None,
+) -> Material:
+    cat = "estructurante_seco" if humedad_pct < 45 else "residuo_humedo"
+    nom_limpio = nombre.strip()
+    etiqueta = nom_limpio if "(" in nom_limpio else f"{nom_limpio} ({origen or 'ingresado'})"
+    fuente = (
+        "Cornell On-Farm Composting Handbook, Tabla A.1"
+        if origen == "Cornell Tabla A.1"
+        else "Dato ingresado por el usuario"
+    )
+    return Material(
+        clave=clave,
+        nombre=etiqueta,
+        n_pct=float(n_pct),
+        cn=float(cn),
+        humedad_pct=float(humedad_pct),
+        fuente=fuente,
+        categoria=cat,
+    )
+
+
+def _catalogo_con_personalizados(
+    customs: list[PersonalizadoIn],
+) -> tuple[dict[str, Material], dict[str, Material]]:
+    extra = {
+        c.clave: _material_desde_custom(c.clave, c.nombre, c.n_pct, c.cn, c.humedad_pct, c.origen)
+        for c in customs
+        if c.nombre.strip()
+    }
+    return {**MATERIALES, **extra}, extra
+
+
 def _construir_disponibles(items: list[DisponibleIn]) -> list[Disponible]:
     desconocidos: list[str] = []
     disponibles: list[Disponible] = []
@@ -86,16 +141,7 @@ def _construir_disponibles(items: list[DisponibleIn]) -> list[Disponible]:
             and d.cn is not None
             and d.humedad_pct is not None
         ):
-            cat = "estructurante_seco" if d.humedad_pct < 45 else "residuo_humedo"
-            mat = Material(
-                clave=d.clave,
-                nombre=f"{d.nombre.strip()} (ingresado)",
-                n_pct=float(d.n_pct),
-                cn=float(d.cn),
-                humedad_pct=float(d.humedad_pct),
-                fuente="Dato ingresado por el usuario",
-                categoria=cat,
-            )
+            mat = _material_desde_custom(d.clave, d.nombre, d.n_pct, d.cn, d.humedad_pct)
         else:
             desconocidos.append(d.clave)
             continue
@@ -135,7 +181,7 @@ def salud() -> dict:
 
 @app.get("/api/materiales")
 def materiales() -> list[dict]:
-    return [asdict(m) for m in MATERIALES.values()]
+    return [{**asdict(m), "perfil_quimico": perfil_bioquimico_material(m)} for m in MATERIALES.values()]
 
 
 @app.get("/api/mezcla/demo")
@@ -154,7 +200,7 @@ def mezcla(datos: MezclaIn) -> dict:
     if not any(d.kg > 0 for d in disponibles):
         raise HTTPException(422, "Agrega al menos un material con cantidad mayor que cero.")
     rangos = Rangos(**datos.rangos.model_dump())
-    opt = optimizar(disponibles, datos.capacidad_kg, rangos)
+    opt = optimizar_segura(disponibles, datos.capacidad_kg, rangos, receta_base=datos.receta)
     fija = None
     if datos.receta and all(datos.receta.get(k, 0) > 0 for k in datos.receta):
         if all(k in {d.material.clave for d in disponibles} for k in datos.receta):
@@ -170,6 +216,10 @@ def mezcla(datos: MezclaIn) -> dict:
         "combinaciones": combos["recetas"],
         "planes": combos["planes"],
         "diagnostico_combinaciones": combos["diagnostico"],
+        "fuentes": [
+            {"nombre": CORNELL, "url": URL_CORNELL, "licencia": "Publicación académica"},
+            {"nombre": MMAYA, "url": URL_MMAYA, "licencia": "Publicación pública oficial"},
+        ],
     }
 
 
@@ -396,6 +446,18 @@ class UsoCultivoIn(BaseModel):
     disponibles: list[DisponibleIn]
     capacidad_kg: float = Field(default=7000.0, gt=0)
     rangos: RangosIn | None = None
+    departamento: str | None = None
+    region: str | None = None
+
+
+@app.get("/api/mezcla/buscar-material")
+def mezcla_buscar_material(q: str = "") -> dict:
+    return buscar_material_referencia(q)
+
+
+@app.get("/api/regiones/bolivia")
+def regiones_bolivia() -> dict:
+    return listar_regiones_por_departamento()
 
 
 @app.post("/api/mezcla/combinaciones")
@@ -423,7 +485,15 @@ def mezcla_uso(datos: UsoCultivoIn) -> dict:
     disponibles = _construir_disponibles(datos.disponibles)
     r_base = Rangos(**datos.rangos.model_dump()) if datos.rangos else None
     try:
-        return recomendar_para_uso(datos.uso, disponibles, datos.capacidad_kg, rangos_base=r_base)
+        return recomendar_para_uso(
+            datos.uso,
+            disponibles,
+            datos.capacidad_kg,
+            rangos_base=r_base,
+            departamento=datos.departamento,
+            region=datos.region,
+            consultar_en_vivo=True,
+        )
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 
@@ -431,6 +501,7 @@ def mezcla_uso(datos: UsoCultivoIn) -> dict:
 class BalanceIn(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
     kg: dict[str, float]
+    personalizados: list[PersonalizadoIn] = Field(default_factory=list)
 
 
 class RecomendarIn(BaseModel):
@@ -451,12 +522,13 @@ def mezcla_perfiles() -> list[dict]:
 
 @app.post("/api/mezcla/balance")
 def mezcla_balance(datos: BalanceIn) -> dict:
-    desconocidos = [k for k in datos.kg if k not in MATERIALES]
+    catalogo, _ = _catalogo_con_personalizados(datos.personalizados)
+    desconocidos = [k for k in datos.kg if k not in catalogo]
     if desconocidos:
         raise HTTPException(422, f"Materiales desconocidos: {', '.join(desconocidos)}")
     if any(v < 0 for v in datos.kg.values()):
         raise HTTPException(422, "Los kilogramos deben ser mayores o iguales a cero.")
-    return resumen_mezcla(datos.kg)
+    return resumen_mezcla(datos.kg, catalogo=catalogo)
 
 
 @app.post("/api/mezcla/recomendar")
@@ -477,7 +549,7 @@ def mezcla_recomendar(datos: RecomendarIn) -> dict:
 
 class IntervencionIn(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
-    dia: int = Field(ge=0, le=90)
+    dia: int = Field(ge=0, le=120)
     tipo: Literal["volteo", "agregar_agua", "agregar_seco", "lluvia_fuerte", "ajustar_aireacion"]
     cantidad: float = Field(default=0.0, ge=0.0)
     material_clave: str = "cascarilla_arroz"
@@ -486,11 +558,15 @@ class IntervencionIn(BaseModel):
 class SimularIn(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
     kg: dict[str, float]
-    dias: int = Field(default=56, ge=7, le=90)
+    dias: int = Field(default=56, ge=7, le=120)
     aireacion: Literal["pasiva_baja", "normal", "forzada"] = "normal"
     clima: Literal["templado_25c", "santa_cruz_seco", "santa_cruz_lluvioso"] = "santa_cruz_seco"
     protegida_lluvia: bool = True
     intervenciones: list[IntervencionIn] = Field(default_factory=list)
+    personalizados: list[PersonalizadoIn] = Field(default_factory=list)
+    departamento: str | None = None
+    region: str | None = None
+    auto_duracion: bool = False
 
 
 @app.get("/api/lab/referencias")
@@ -505,7 +581,8 @@ def lab_calibracion() -> dict:
 
 @app.post("/api/lab/simular")
 def lab_simular(datos: SimularIn) -> dict:
-    desconocidos = [k for k in datos.kg if k not in MATERIALES]
+    catalogo, extra = _catalogo_con_personalizados(datos.personalizados)
+    desconocidos = [k for k in datos.kg if k not in catalogo]
     if desconocidos:
         raise HTTPException(422, f"Materiales desconocidos: {', '.join(desconocidos)}")
     if any(v < 0 for v in datos.kg.values()):
@@ -526,6 +603,11 @@ def lab_simular(datos: SimularIn) -> dict:
                 )
                 for iv in datos.intervenciones
             ),
+            personalizados=tuple(extra.values()),
+            departamento=datos.departamento,
+            region=datos.region,
+            consultar_clima_en_vivo=True,
+            auto_duracion=datos.auto_duracion,
         )
         return simular_pila(esc)
     except ValueError as exc:

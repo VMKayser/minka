@@ -5,6 +5,15 @@
 (() => {
   const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  /* Los mapas ocupan la ventana menos el encabezado real (con un valor fijo, la página se pasaba
+   * 16 px de la ventana y al tocar un botadero se desplazaba y cortaba el encabezado). */
+  const cabecera = document.querySelector("header.barra");
+  if (cabecera) {
+    const fijarAlto = () => document.documentElement.style.setProperty("--alto-cabecera", `${cabecera.offsetHeight}px`);
+    fijarAlto();
+    new ResizeObserver(fijarAlto).observe(cabecera);
+  }
+
   /* Pestañas: indicador que se desliza hasta la activa */
   const nav = document.querySelector(".pestanas");
   if (nav) {
@@ -116,14 +125,18 @@
     true,
   );
 
-  /* Conecta: la entrega propuesta "fluye" por la ruta */
+  /* Conecta: la entrega propuesta "fluye" por la ruta tres vueltas para mostrar el sentido y se queda
+   * quieta. Antes repintaba el mapa 14 veces por segundo sin parar mientras la pestaña estaba abierta. */
   if (quieto) return;
   const PASOS = [
     [0, 4, 3], [0.5, 4, 2.5], [1, 4, 2], [1.5, 4, 1.5], [2, 4, 1], [2.5, 4, 0.5], [3, 4, 0],
     [0, 0.5, 3, 3.5], [0, 1, 3, 3], [0, 1.5, 3, 2.5], [0, 2, 3, 2], [0, 2.5, 3, 1.5], [0, 3, 3, 1], [0, 3.5, 3, 0.5],
   ];
-  let paso = 0;
-  setInterval(() => {
+  const VUELTAS = 3;
+  const MS_PASO = 70;
+  let cuadro = 0;
+  const conectaVisible = () => !document.hidden && document.getElementById("vista-conecta")?.classList.contains("activa");
+  function fluir() {
     if (typeof mapaC === "undefined" || !mapaC?.getLayer?.("rutas")) return;
     if (!mapaC.getLayer("rutas-flujo")) {
       mapaC.addLayer({
@@ -134,8 +147,28 @@
         paint: { "line-color": "#faf4ea", "line-width": 2.2, "line-opacity": 0.9, "line-dasharray": PASOS[0] },
       });
     }
-    if (document.hidden || !document.getElementById("vista-conecta")?.classList.contains("activa")) return;
-    paso = (paso + 1) % PASOS.length;
-    mapaC.setPaintProperty("rutas-flujo", "line-dasharray", PASOS[paso]);
-  }, 70);
+    cancelAnimationFrame(cuadro);
+    let inicio = null;
+    let ultimo = -1;
+    const total = VUELTAS * PASOS.length;
+    const avanzar = (t) => {
+      if (!conectaVisible()) return;
+      inicio ??= t;
+      const n = Math.min(total, Math.floor((t - inicio) / MS_PASO));
+      if (n !== ultimo) {
+        ultimo = n;
+        mapaC.setPaintProperty("rutas-flujo", "line-dasharray", PASOS[n % PASOS.length]);
+      }
+      if (n < total) cuadro = requestAnimationFrame(avanzar);
+    };
+    cuadro = requestAnimationFrame(avanzar);
+  }
+  // El mapa se pinta después del resultado: espera un momento para que la ruta ya esté cargada.
+  document.addEventListener("minka:conecta", () => setTimeout(fluir, 350));
+  const vistaC = document.getElementById("vista-conecta");
+  if (vistaC) {
+    new MutationObserver(() => {
+      if (vistaC.classList.contains("activa")) setTimeout(fluir, 350);
+    }).observe(vistaC, { attributes: true, attributeFilter: ["class"] });
+  }
 })();

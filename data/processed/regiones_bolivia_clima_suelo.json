@@ -1,0 +1,980 @@
+{
+  "generado": "2026-12-06T00:07:57",
+  "fuentes": [
+    {
+      "nombre": "NASA POWER Agroclimatology (acceso abierto)",
+      "url": "https://power.larc.nasa.gov/",
+      "licencia": "Acceso abierto"
+    },
+    {
+      "nombre": "ISRIC SoilGrids v2.0 (250 m, CC BY 4.0)",
+      "url": "https://docs.isric.org/globaldata/soilgrids/",
+      "licencia": "CC BY 4.0"
+    },
+    {
+      "nombre": "Inventario Nacional de Botaderos (MMAyA / Helvetas, 2025)",
+      "url": "https://www.helvetas.org/Publications-PDFs/Latin-America/Bolivia/basura_cero/Publicaciones%202026/0312inventario%20de%20Botaderos_web.pdf",
+      "licencia": "Publicación pública oficial"
+    }
+  ],
+  "nota": "Climatología multianual real de NASA POWER y propiedades edafológicas a 0-5 cm (respaldo 5-15 cm) de ISRIC SoilGrids v2.0 (250 m). Estimación territorial orientativa; no sustituye análisis de laboratorio.",
+  "regiones": [
+    {
+      "departamento": "Santa Cruz",
+      "municipio": "Santa Cruz de la Sierra",
+      "poblacion": 1600000,
+      "lat": -17.7833,
+      "lon": -63.1821,
+      "clima": {
+        "t2m_c": 24.49,
+        "t2m_min_c": 3.47,
+        "t2m_max_c": 40.09,
+        "t2m_mes_frio_c": 20.77,
+        "t2m_mes_calido_c": 27.24,
+        "rh2m_pct": 65.5,
+        "precip_mm_dia": 3.12,
+        "precip_anual_mm": 1138.8,
+        "precip_mes_seco_mm": 37.1,
+        "precip_mes_lluvioso_mm": 166.0,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-63.1821&latitude=-17.7833&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": null,
+        "arena_pct": null,
+        "limo_pct": null,
+        "densidad_aparente_kg_dm3": null,
+        "soc_g_kg": null,
+        "ph": null,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-63.1821&lat=-17.7833&property=soc&property=phh2o&property=bdod&property=clay&property=sand&depth=0-5cm&depth=5-15cm&depth=15-30cm&value=mean&value=Q0.05&value=Q0.95"
+      }
+    },
+    {
+      "departamento": "Santa Cruz",
+      "municipio": "San Ignacio de Velasco",
+      "poblacion": 67610,
+      "lat": -16.398139,
+      "lon": -61.005579,
+      "clima": {
+        "t2m_c": 25.62,
+        "t2m_min_c": 5.34,
+        "t2m_max_c": 41.65,
+        "t2m_mes_frio_c": 23.11,
+        "t2m_mes_calido_c": 28.17,
+        "rh2m_pct": 64.1,
+        "precip_mm_dia": 2.44,
+        "precip_anual_mm": 890.6,
+        "precip_mes_seco_mm": 12.2,
+        "precip_mes_lluvioso_mm": 156.3,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-61.0056&latitude=-16.3981&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 23.7,
+        "arena_pct": 51.3,
+        "limo_pct": 25.0,
+        "densidad_aparente_kg_dm3": 1.24,
+        "soc_g_kg": 21.4,
+        "ph": 5.6,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-61.00558&lat=-16.39814&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "Santa Cruz",
+      "municipio": "Warnes",
+      "poblacion": 150803,
+      "lat": -17.466907,
+      "lon": -63.217793,
+      "clima": {
+        "t2m_c": 25.19,
+        "t2m_min_c": 3.79,
+        "t2m_max_c": 41.71,
+        "t2m_mes_frio_c": 21.54,
+        "t2m_mes_calido_c": 28.06,
+        "rh2m_pct": 67.0,
+        "precip_mm_dia": 3.33,
+        "precip_anual_mm": 1215.5,
+        "precip_mes_seco_mm": 38.6,
+        "precip_mes_lluvioso_mm": 173.3,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-63.2178&latitude=-17.4669&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 27.6,
+        "arena_pct": 52.3,
+        "limo_pct": 20.1,
+        "densidad_aparente_kg_dm3": 1.29,
+        "soc_g_kg": 34.7,
+        "ph": 5.7,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-63.21779&lat=-17.46691&property=soc&property=phh2o&property=bdod&property=clay&property=sand&depth=0-5cm&depth=5-15cm&depth=15-30cm&value=mean&value=Q0.05&value=Q0.95"
+      }
+    },
+    {
+      "departamento": "Santa Cruz",
+      "municipio": "Montero",
+      "poblacion": 127544,
+      "lat": -17.302835,
+      "lon": -63.195592,
+      "clima": {
+        "t2m_c": 25.19,
+        "t2m_min_c": 3.79,
+        "t2m_max_c": 41.71,
+        "t2m_mes_frio_c": 21.54,
+        "t2m_mes_calido_c": 28.06,
+        "rh2m_pct": 67.0,
+        "precip_mm_dia": 3.33,
+        "precip_anual_mm": 1215.5,
+        "precip_mes_seco_mm": 38.6,
+        "precip_mes_lluvioso_mm": 173.3,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-63.1956&latitude=-17.3028&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 23.8,
+        "arena_pct": 53.9,
+        "limo_pct": 22.3,
+        "densidad_aparente_kg_dm3": 1.27,
+        "soc_g_kg": 32.8,
+        "ph": 5.8,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-63.19559&lat=-17.30284&property=soc&property=phh2o&property=bdod&property=clay&property=sand&depth=0-5cm&depth=5-15cm&depth=15-30cm&value=mean&value=Q0.05&value=Q0.95"
+      }
+    },
+    {
+      "departamento": "Santa Cruz",
+      "municipio": "Cotoca",
+      "poblacion": 106292,
+      "lat": -17.752377,
+      "lon": -63.011093,
+      "clima": {
+        "t2m_c": 24.49,
+        "t2m_min_c": 3.47,
+        "t2m_max_c": 40.09,
+        "t2m_mes_frio_c": 20.77,
+        "t2m_mes_calido_c": 27.24,
+        "rh2m_pct": 65.5,
+        "precip_mm_dia": 3.12,
+        "precip_anual_mm": 1138.8,
+        "precip_mes_seco_mm": 37.1,
+        "precip_mes_lluvioso_mm": 166.0,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-63.0111&latitude=-17.7524&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 28.6,
+        "arena_pct": 49.8,
+        "limo_pct": 21.6,
+        "densidad_aparente_kg_dm3": 1.29,
+        "soc_g_kg": 35.3,
+        "ph": 6.1,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-63.01109&lat=-17.75238&property=soc&property=phh2o&property=bdod&property=clay&property=sand&depth=0-5cm&depth=5-15cm&depth=15-30cm&value=mean&value=Q0.05&value=Q0.95"
+      }
+    },
+    {
+      "departamento": "Santa Cruz",
+      "municipio": "La Guardia",
+      "poblacion": 147622,
+      "lat": -17.941114,
+      "lon": -63.321205,
+      "clima": {
+        "t2m_c": 24.49,
+        "t2m_min_c": 3.47,
+        "t2m_max_c": 40.09,
+        "t2m_mes_frio_c": 20.77,
+        "t2m_mes_calido_c": 27.24,
+        "rh2m_pct": 65.5,
+        "precip_mm_dia": 3.12,
+        "precip_anual_mm": 1138.8,
+        "precip_mes_seco_mm": 37.1,
+        "precip_mes_lluvioso_mm": 166.0,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-63.3212&latitude=-17.9411&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 27.2,
+        "arena_pct": 51.3,
+        "limo_pct": 21.5,
+        "densidad_aparente_kg_dm3": 1.23,
+        "soc_g_kg": 40.0,
+        "ph": 5.5,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-63.3212&lat=-17.94111&property=soc&property=phh2o&property=bdod&property=clay&property=sand&depth=0-5cm&depth=5-15cm&depth=15-30cm&value=mean&value=Q0.05&value=Q0.95"
+      }
+    },
+    {
+      "departamento": "Santa Cruz",
+      "municipio": "Camiri",
+      "poblacion": 32656,
+      "lat": -20.069582,
+      "lon": -63.529465,
+      "clima": {
+        "t2m_c": 21.13,
+        "t2m_min_c": -1.28,
+        "t2m_max_c": 41.67,
+        "t2m_mes_frio_c": 17.12,
+        "t2m_mes_calido_c": 24.12,
+        "rh2m_pct": 61.8,
+        "precip_mm_dia": 1.9,
+        "precip_anual_mm": 693.5,
+        "precip_mes_seco_mm": 4.6,
+        "precip_mes_lluvioso_mm": 136.8,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-63.5295&latitude=-20.0696&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 29.7,
+        "arena_pct": 47.8,
+        "limo_pct": 22.5,
+        "densidad_aparente_kg_dm3": 1.24,
+        "soc_g_kg": 25.9,
+        "ph": 6.2,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-63.52947&lat=-20.06958&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "Santa Cruz",
+      "municipio": "San José de Chiquitos",
+      "poblacion": 40961,
+      "lat": -17.846305,
+      "lon": -60.696931,
+      "clima": {
+        "t2m_c": 25.82,
+        "t2m_min_c": 2.62,
+        "t2m_max_c": 42.94,
+        "t2m_mes_frio_c": 22.2,
+        "t2m_mes_calido_c": 28.58,
+        "rh2m_pct": 62.0,
+        "precip_mm_dia": 2.6,
+        "precip_anual_mm": 949.0,
+        "precip_mes_seco_mm": 23.4,
+        "precip_mes_lluvioso_mm": 145.9,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-60.6969&latitude=-17.8463&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 29.1,
+        "arena_pct": 55.2,
+        "limo_pct": 15.7,
+        "densidad_aparente_kg_dm3": 1.25,
+        "soc_g_kg": 32.8,
+        "ph": 5.8,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-60.69693&lat=-17.84631&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "Chuquisaca",
+      "municipio": "Sucre",
+      "poblacion": 296125,
+      "lat": -19.035403,
+      "lon": -65.199916,
+      "clima": {
+        "t2m_c": 14.23,
+        "t2m_min_c": -3.94,
+        "t2m_max_c": 32.58,
+        "t2m_mes_frio_c": 11.36,
+        "t2m_mes_calido_c": 16.4,
+        "rh2m_pct": 65.8,
+        "precip_mm_dia": 1.57,
+        "precip_anual_mm": 573.1,
+        "precip_mes_seco_mm": 6.7,
+        "precip_mes_lluvioso_mm": 117.3,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-65.1999&latitude=-19.0354&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 22.5,
+        "arena_pct": 42.4,
+        "limo_pct": 35.1,
+        "densidad_aparente_kg_dm3": 1.31,
+        "soc_g_kg": 23.4,
+        "ph": 7.1,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-65.19992&lat=-19.0354&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "Chuquisaca",
+      "municipio": "Sopachuy",
+      "poblacion": 6886,
+      "lat": -19.40843,
+      "lon": -64.512196,
+      "clima": {
+        "t2m_c": 15.61,
+        "t2m_min_c": -4.83,
+        "t2m_max_c": 35.5,
+        "t2m_mes_frio_c": 12.86,
+        "t2m_mes_calido_c": 17.77,
+        "rh2m_pct": 67.3,
+        "precip_mm_dia": 1.82,
+        "precip_anual_mm": 664.3,
+        "precip_mes_seco_mm": 7.3,
+        "precip_mes_lluvioso_mm": 129.8,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-64.5122&latitude=-19.4084&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 30.2,
+        "arena_pct": 40.1,
+        "limo_pct": 29.6,
+        "densidad_aparente_kg_dm3": 1.31,
+        "soc_g_kg": 21.4,
+        "ph": 6.8,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-64.5122&lat=-19.40843&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "Chuquisaca",
+      "municipio": "Monteagudo",
+      "poblacion": 24487,
+      "lat": -19.825184,
+      "lon": -63.995375,
+      "clima": {
+        "t2m_c": 21.13,
+        "t2m_min_c": -1.28,
+        "t2m_max_c": 41.67,
+        "t2m_mes_frio_c": 17.12,
+        "t2m_mes_calido_c": 24.12,
+        "rh2m_pct": 61.8,
+        "precip_mm_dia": 1.9,
+        "precip_anual_mm": 693.5,
+        "precip_mes_seco_mm": 4.6,
+        "precip_mes_lluvioso_mm": 136.8,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-63.9954&latitude=-19.8252&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 31.4,
+        "arena_pct": 40.1,
+        "limo_pct": 28.5,
+        "densidad_aparente_kg_dm3": 1.23,
+        "soc_g_kg": 30.2,
+        "ph": 5.9,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-63.99538&lat=-19.82518&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "Potosí",
+      "municipio": "Potosí",
+      "poblacion": 218336,
+      "lat": -19.552647,
+      "lon": -65.734603,
+      "clima": {
+        "t2m_c": 9.3,
+        "t2m_min_c": -8.24,
+        "t2m_max_c": 26.66,
+        "t2m_mes_frio_c": 5.99,
+        "t2m_mes_calido_c": 11.7,
+        "rh2m_pct": 57.5,
+        "precip_mm_dia": 1.34,
+        "precip_anual_mm": 489.1,
+        "precip_mes_seco_mm": 3.6,
+        "precip_mes_lluvioso_mm": 106.1,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-65.7346&latitude=-19.5526&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 27.1,
+        "arena_pct": 47.3,
+        "limo_pct": 25.6,
+        "densidad_aparente_kg_dm3": 1.27,
+        "soc_g_kg": 14.9,
+        "ph": 6.7,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-65.7346&lat=-19.55265&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "Potosí",
+      "municipio": "Uyuni",
+      "poblacion": 35118,
+      "lat": -20.502933,
+      "lon": -66.822446,
+      "clima": {
+        "t2m_c": 7.18,
+        "t2m_min_c": -12.21,
+        "t2m_max_c": 24.96,
+        "t2m_mes_frio_c": 1.93,
+        "t2m_mes_calido_c": 11.62,
+        "rh2m_pct": 43.9,
+        "precip_mm_dia": 0.97,
+        "precip_anual_mm": 354.1,
+        "precip_mes_seco_mm": 1.5,
+        "precip_mes_lluvioso_mm": 90.0,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-66.8224&latitude=-20.5029&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 15.7,
+        "arena_pct": 63.9,
+        "limo_pct": 20.5,
+        "densidad_aparente_kg_dm3": 1.35,
+        "soc_g_kg": 34.2,
+        "ph": 7.7,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-66.82245&lat=-20.50293&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "Potosí",
+      "municipio": "Tupiza",
+      "poblacion": 45531,
+      "lat": -21.463803,
+      "lon": -65.725145,
+      "clima": {
+        "t2m_c": 10.72,
+        "t2m_min_c": -8.54,
+        "t2m_max_c": 30.13,
+        "t2m_mes_frio_c": 6.23,
+        "t2m_mes_calido_c": 13.95,
+        "rh2m_pct": 50.1,
+        "precip_mm_dia": 1.29,
+        "precip_anual_mm": 470.9,
+        "precip_mes_seco_mm": 0.6,
+        "precip_mes_lluvioso_mm": 111.0,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-65.7251&latitude=-21.4638&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 19.7,
+        "arena_pct": 51.1,
+        "limo_pct": 29.2,
+        "densidad_aparente_kg_dm3": 1.29,
+        "soc_g_kg": 12.1,
+        "ph": 7.0,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-65.72514&lat=-21.4638&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "Potosí",
+      "municipio": "Villazón",
+      "poblacion": 49312,
+      "lat": -22.071276,
+      "lon": -65.580722,
+      "clima": {
+        "t2m_c": 9.07,
+        "t2m_min_c": -9.26,
+        "t2m_max_c": 28.75,
+        "t2m_mes_frio_c": 4.45,
+        "t2m_mes_calido_c": 12.44,
+        "rh2m_pct": 51.7,
+        "precip_mm_dia": 1.34,
+        "precip_anual_mm": 489.1,
+        "precip_mes_seco_mm": 1.2,
+        "precip_mes_lluvioso_mm": 112.2,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-65.5807&latitude=-22.0713&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 15.4,
+        "arena_pct": 66.1,
+        "limo_pct": 18.5,
+        "densidad_aparente_kg_dm3": 1.38,
+        "soc_g_kg": 9.6,
+        "ph": 6.9,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-65.58072&lat=-22.07128&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "Potosí",
+      "municipio": "Llallagua",
+      "poblacion": 41571,
+      "lat": -18.410754,
+      "lon": -66.5911,
+      "clima": {
+        "t2m_c": 7.93,
+        "t2m_min_c": -7.85,
+        "t2m_max_c": 23.75,
+        "t2m_mes_frio_c": 3.82,
+        "t2m_mes_calido_c": 10.77,
+        "rh2m_pct": 55.5,
+        "precip_mm_dia": 1.29,
+        "precip_anual_mm": 470.9,
+        "precip_mes_seco_mm": 5.2,
+        "precip_mes_lluvioso_mm": 98.5,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-66.5911&latitude=-18.4108&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 23.0,
+        "arena_pct": 45.9,
+        "limo_pct": 31.0,
+        "densidad_aparente_kg_dm3": 1.2,
+        "soc_g_kg": 22.6,
+        "ph": 6.4,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-66.5911&lat=-18.41075&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "La Paz",
+      "municipio": "Achocalla",
+      "poblacion": 46068,
+      "lat": -16.610556,
+      "lon": -68.113611,
+      "clima": {
+        "t2m_c": 7.64,
+        "t2m_min_c": -7.31,
+        "t2m_max_c": 22.74,
+        "t2m_mes_frio_c": 5.12,
+        "t2m_mes_calido_c": 9.37,
+        "rh2m_pct": 74.6,
+        "precip_mm_dia": 1.77,
+        "precip_anual_mm": 646.0,
+        "precip_mes_seco_mm": 8.8,
+        "precip_mes_lluvioso_mm": 133.2,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-68.1136&latitude=-16.6106&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": null,
+        "arena_pct": null,
+        "limo_pct": null,
+        "densidad_aparente_kg_dm3": null,
+        "soc_g_kg": null,
+        "ph": null,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-68.11361&lat=-16.61056&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "La Paz",
+      "municipio": "Caranavi",
+      "poblacion": 59034,
+      "lat": -15.830033,
+      "lon": -67.548617,
+      "clima": {
+        "t2m_c": 18.98,
+        "t2m_min_c": 6.17,
+        "t2m_max_c": 31.46,
+        "t2m_mes_frio_c": 17.1,
+        "t2m_mes_calido_c": 20.69,
+        "rh2m_pct": 78.9,
+        "precip_mm_dia": 2.94,
+        "precip_anual_mm": 1073.1,
+        "precip_mes_seco_mm": 34.0,
+        "precip_mes_lluvioso_mm": 184.8,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-67.5486&latitude=-15.83&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 28.7,
+        "arena_pct": 43.9,
+        "limo_pct": 27.4,
+        "densidad_aparente_kg_dm3": 1.12,
+        "soc_g_kg": 55.7,
+        "ph": 5.2,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-67.54862&lat=-15.83003&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "La Paz",
+      "municipio": "Achacachi",
+      "poblacion": 47064,
+      "lat": -16.043089,
+      "lon": -68.700186,
+      "clima": {
+        "t2m_c": 7.99,
+        "t2m_min_c": -2.75,
+        "t2m_max_c": 20.31,
+        "t2m_mes_frio_c": 6.16,
+        "t2m_mes_calido_c": 9.35,
+        "rh2m_pct": 75.3,
+        "precip_mm_dia": 2.21,
+        "precip_anual_mm": 806.6,
+        "precip_mes_seco_mm": 19.5,
+        "precip_mes_lluvioso_mm": 149.0,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-68.7002&latitude=-16.0431&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 29.2,
+        "arena_pct": 31.8,
+        "limo_pct": 39.0,
+        "densidad_aparente_kg_dm3": 1.19,
+        "soc_g_kg": 24.6,
+        "ph": 7.0,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-68.70019&lat=-16.04309&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "La Paz",
+      "municipio": "Copacabana",
+      "poblacion": 17431,
+      "lat": -16.147715,
+      "lon": -69.014432,
+      "clima": {
+        "t2m_c": 7.99,
+        "t2m_min_c": -2.75,
+        "t2m_max_c": 20.31,
+        "t2m_mes_frio_c": 6.16,
+        "t2m_mes_calido_c": 9.35,
+        "rh2m_pct": 75.3,
+        "precip_mm_dia": 2.21,
+        "precip_anual_mm": 806.6,
+        "precip_mes_seco_mm": 19.5,
+        "precip_mes_lluvioso_mm": 149.0,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-69.0144&latitude=-16.1477&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 23.9,
+        "arena_pct": 44.3,
+        "limo_pct": 31.8,
+        "densidad_aparente_kg_dm3": 1.17,
+        "soc_g_kg": 54.5,
+        "ph": 6.5,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-69.01443&lat=-16.14772&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "La Paz",
+      "municipio": "Coroico",
+      "poblacion": 27531,
+      "lat": -16.18505,
+      "lon": -67.731503,
+      "clima": {
+        "t2m_c": 18.98,
+        "t2m_min_c": 6.17,
+        "t2m_max_c": 31.46,
+        "t2m_mes_frio_c": 17.1,
+        "t2m_mes_calido_c": 20.69,
+        "rh2m_pct": 78.9,
+        "precip_mm_dia": 2.94,
+        "precip_anual_mm": 1073.1,
+        "precip_mes_seco_mm": 34.0,
+        "precip_mes_lluvioso_mm": 184.8,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-67.7315&latitude=-16.1851&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 26.4,
+        "arena_pct": 39.2,
+        "limo_pct": 34.4,
+        "densidad_aparente_kg_dm3": 1.14,
+        "soc_g_kg": 52.6,
+        "ph": 5.5,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-67.7315&lat=-16.18505&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "La Paz",
+      "municipio": "Sorata",
+      "poblacion": 30020,
+      "lat": -15.810939,
+      "lon": -68.633952,
+      "clima": {
+        "t2m_c": 7.99,
+        "t2m_min_c": -2.75,
+        "t2m_max_c": 20.31,
+        "t2m_mes_frio_c": 6.16,
+        "t2m_mes_calido_c": 9.35,
+        "rh2m_pct": 75.3,
+        "precip_mm_dia": 2.21,
+        "precip_anual_mm": 806.6,
+        "precip_mes_seco_mm": 19.5,
+        "precip_mes_lluvioso_mm": 149.0,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-68.634&latitude=-15.8109&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 28.3,
+        "arena_pct": 41.3,
+        "limo_pct": 30.3,
+        "densidad_aparente_kg_dm3": 1.18,
+        "soc_g_kg": 45.9,
+        "ph": 6.0,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-68.63395&lat=-15.81094&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "Cochabamba",
+      "municipio": "Quillacollo",
+      "poblacion": 165830,
+      "lat": -17.423261,
+      "lon": -66.251695,
+      "clima": {
+        "t2m_c": 13.22,
+        "t2m_min_c": -4.34,
+        "t2m_max_c": 30.12,
+        "t2m_mes_frio_c": 10.49,
+        "t2m_mes_calido_c": 15.5,
+        "rh2m_pct": 60.2,
+        "precip_mm_dia": 1.36,
+        "precip_anual_mm": 496.4,
+        "precip_mes_seco_mm": 5.2,
+        "precip_mes_lluvioso_mm": 104.3,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-66.2517&latitude=-17.4233&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 22.8,
+        "arena_pct": 33.4,
+        "limo_pct": 43.8,
+        "densidad_aparente_kg_dm3": 1.33,
+        "soc_g_kg": 22.4,
+        "ph": 7.1,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-66.25169&lat=-17.42326&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "Cochabamba",
+      "municipio": "Punata",
+      "poblacion": 34813,
+      "lat": -17.59014,
+      "lon": -65.874173,
+      "clima": {
+        "t2m_c": 11.39,
+        "t2m_min_c": -3.56,
+        "t2m_max_c": 24.66,
+        "t2m_mes_frio_c": 8.78,
+        "t2m_mes_calido_c": 13.22,
+        "rh2m_pct": 79.8,
+        "precip_mm_dia": 1.49,
+        "precip_anual_mm": 543.9,
+        "precip_mes_seco_mm": 5.2,
+        "precip_mes_lluvioso_mm": 114.0,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-65.8742&latitude=-17.5901&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 29.3,
+        "arena_pct": 36.4,
+        "limo_pct": 34.3,
+        "densidad_aparente_kg_dm3": 1.3,
+        "soc_g_kg": 28.6,
+        "ph": 6.2,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-65.87417&lat=-17.59014&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "Cochabamba",
+      "municipio": "Villa Tunari",
+      "poblacion": 95588,
+      "lat": -16.966947,
+      "lon": -65.426544,
+      "clima": {
+        "t2m_c": 20.44,
+        "t2m_min_c": 5.36,
+        "t2m_max_c": 34.7,
+        "t2m_mes_frio_c": 18.13,
+        "t2m_mes_calido_c": 22.39,
+        "rh2m_pct": 71.5,
+        "precip_mm_dia": 1.7,
+        "precip_anual_mm": 620.5,
+        "precip_mes_seco_mm": 7.0,
+        "precip_mes_lluvioso_mm": 126.5,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-65.4265&latitude=-16.9669&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 32.8,
+        "arena_pct": 10.9,
+        "limo_pct": 56.3,
+        "densidad_aparente_kg_dm3": 1.14,
+        "soc_g_kg": 60.2,
+        "ph": 5.1,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-65.42654&lat=-16.96695&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "Oruro",
+      "municipio": "Oruro",
+      "poblacion": 297497,
+      "lat": -17.96926,
+      "lon": -67.114931,
+      "clima": {
+        "t2m_c": 7.75,
+        "t2m_min_c": -8.41,
+        "t2m_max_c": 24.02,
+        "t2m_mes_frio_c": 3.96,
+        "t2m_mes_calido_c": 10.46,
+        "rh2m_pct": 60.3,
+        "precip_mm_dia": 1.32,
+        "precip_anual_mm": 481.8,
+        "precip_mes_seco_mm": 5.5,
+        "precip_mes_lluvioso_mm": 98.2,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-67.1149&latitude=-17.9693&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": null,
+        "arena_pct": null,
+        "limo_pct": null,
+        "densidad_aparente_kg_dm3": null,
+        "soc_g_kg": null,
+        "ph": null,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-67.11493&lat=-17.96926&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "Oruro",
+      "municipio": "Challapata",
+      "poblacion": 35339,
+      "lat": -18.9279,
+      "lon": -66.556016,
+      "clima": {
+        "t2m_c": 6.53,
+        "t2m_min_c": -9.45,
+        "t2m_max_c": 23.27,
+        "t2m_mes_frio_c": 2.73,
+        "t2m_mes_calido_c": 9.25,
+        "rh2m_pct": 57.3,
+        "precip_mm_dia": 1.31,
+        "precip_anual_mm": 478.2,
+        "precip_mes_seco_mm": 4.0,
+        "precip_mes_lluvioso_mm": 101.8,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-66.556&latitude=-18.9279&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 19.3,
+        "arena_pct": 57.7,
+        "limo_pct": 23.0,
+        "densidad_aparente_kg_dm3": 1.22,
+        "soc_g_kg": 13.6,
+        "ph": 6.5,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-66.55602&lat=-18.9279&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "Tarija",
+      "municipio": "Tarija",
+      "poblacion": 238942,
+      "lat": -21.529859,
+      "lon": -64.690179,
+      "clima": {
+        "t2m_c": 11.79,
+        "t2m_min_c": -8.38,
+        "t2m_max_c": 31.25,
+        "t2m_mes_frio_c": 7.67,
+        "t2m_mes_calido_c": 14.67,
+        "rh2m_pct": 61.1,
+        "precip_mm_dia": 1.54,
+        "precip_anual_mm": 562.1,
+        "precip_mes_seco_mm": 1.8,
+        "precip_mes_lluvioso_mm": 124.0,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-64.6902&latitude=-21.5299&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 27.1,
+        "arena_pct": 43.5,
+        "limo_pct": 29.4,
+        "densidad_aparente_kg_dm3": 1.3,
+        "soc_g_kg": 18.6,
+        "ph": 6.9,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-64.69018&lat=-21.52986&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "Tarija",
+      "municipio": "Bermejo",
+      "poblacion": 36967,
+      "lat": -22.72922,
+      "lon": -64.303865,
+      "clima": {
+        "t2m_c": 22.09,
+        "t2m_min_c": -1.64,
+        "t2m_max_c": 43.99,
+        "t2m_mes_frio_c": 17.2,
+        "t2m_mes_calido_c": 25.71,
+        "rh2m_pct": 58.0,
+        "precip_mm_dia": 2.41,
+        "precip_anual_mm": 879.7,
+        "precip_mes_seco_mm": 3.6,
+        "precip_mes_lluvioso_mm": 188.8,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-64.3039&latitude=-22.7292&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 22.9,
+        "arena_pct": 47.3,
+        "limo_pct": 29.8,
+        "densidad_aparente_kg_dm3": 1.26,
+        "soc_g_kg": 22.3,
+        "ph": 5.8,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-64.30387&lat=-22.72922&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "Beni",
+      "municipio": "Trinidad",
+      "poblacion": 124357,
+      "lat": -14.822194,
+      "lon": -64.829294,
+      "clima": {
+        "t2m_c": 26.22,
+        "t2m_min_c": 7.56,
+        "t2m_max_c": 41.95,
+        "t2m_mes_frio_c": 23.97,
+        "t2m_mes_calido_c": 28.76,
+        "rh2m_pct": 75.1,
+        "precip_mm_dia": 5.14,
+        "precip_anual_mm": 1876.1,
+        "precip_mes_seco_mm": 33.7,
+        "precip_mes_lluvioso_mm": 300.0,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-64.8293&latitude=-14.8222&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 28.4,
+        "arena_pct": 28.4,
+        "limo_pct": 43.3,
+        "densidad_aparente_kg_dm3": 1.24,
+        "soc_g_kg": 32.6,
+        "ph": 5.3,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-64.82929&lat=-14.82219&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "Beni",
+      "municipio": "San Ignacio de Moxos",
+      "poblacion": 21578,
+      "lat": -14.993828,
+      "lon": -65.575129,
+      "clima": {
+        "t2m_c": 25.83,
+        "t2m_min_c": 7.38,
+        "t2m_max_c": 41.35,
+        "t2m_mes_frio_c": 23.5,
+        "t2m_mes_calido_c": 28.29,
+        "rh2m_pct": 77.5,
+        "precip_mm_dia": 5.36,
+        "precip_anual_mm": 1956.4,
+        "precip_mes_seco_mm": 38.9,
+        "precip_mes_lluvioso_mm": 314.0,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-65.5751&latitude=-14.9938&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 26.7,
+        "arena_pct": 23.0,
+        "limo_pct": 50.4,
+        "densidad_aparente_kg_dm3": 1.19,
+        "soc_g_kg": 30.4,
+        "ph": 5.6,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-65.57513&lat=-14.99383&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "Pando",
+      "municipio": "Cobija",
+      "poblacion": 54386,
+      "lat": -11.066721,
+      "lon": -68.780343,
+      "clima": {
+        "t2m_c": 25.62,
+        "t2m_min_c": 10.04,
+        "t2m_max_c": 40.59,
+        "t2m_mes_frio_c": 23.97,
+        "t2m_mes_calido_c": 28.08,
+        "rh2m_pct": 81.3,
+        "precip_mm_dia": 4.44,
+        "precip_anual_mm": 1620.6,
+        "precip_mes_seco_mm": 22.2,
+        "precip_mes_lluvioso_mm": 276.9,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-68.7803&latitude=-11.0667&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 16.0,
+        "arena_pct": 41.7,
+        "limo_pct": 42.3,
+        "densidad_aparente_kg_dm3": 1.19,
+        "soc_g_kg": 23.8,
+        "ph": 4.5,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-68.78034&lat=-11.06672&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    },
+    {
+      "departamento": "Pando",
+      "municipio": "Porvenir",
+      "poblacion": 8970,
+      "lat": -11.239525,
+      "lon": -68.703933,
+      "clima": {
+        "t2m_c": 25.62,
+        "t2m_min_c": 10.04,
+        "t2m_max_c": 40.59,
+        "t2m_mes_frio_c": 23.97,
+        "t2m_mes_calido_c": 28.08,
+        "rh2m_pct": 81.3,
+        "precip_mm_dia": 4.44,
+        "precip_anual_mm": 1620.6,
+        "precip_mes_seco_mm": 22.2,
+        "precip_mes_lluvioso_mm": 276.9,
+        "url_fuente": "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2M_MIN,T2M_MAX,RH2M,PRECTOTCORR&community=AG&longitude=-68.7039&latitude=-11.2395&format=JSON"
+      },
+      "suelo": {
+        "arcilla_pct": 14.7,
+        "arena_pct": 42.9,
+        "limo_pct": 42.4,
+        "densidad_aparente_kg_dm3": 1.17,
+        "soc_g_kg": 26.2,
+        "ph": 4.7,
+        "url_fuente": "https://rest.isric.org/soilgrids/v2.0/properties/query?lon=-68.70393&lat=-11.23953&property=soc&property=phh2o&property=bdod&property=clay&property=sand&property=silt&depth=0-5cm&depth=5-15cm&value=mean"
+      }
+    }
+  ]
+}

@@ -10,9 +10,19 @@ def test_salud_y_pagina():
     assert cliente.get("/").status_code == 200
     assert cliente.get("/static/styles.css").status_code == 200
     assert cliente.get("/static/lab3d.js").status_code == 200
+    assert cliente.get("/static/lab_ciencia.js").status_code == 200
+    mats = cliente.get("/api/materiales").json()
+    assert mats and "perfil_quimico" in mats[0]
+    assert "clase_degradacion_conceptual" in mats[0]["perfil_quimico"]
     assert cliente.get("/static/vision.js").status_code == 200
     assert cliente.get("/static/dibujo.js").status_code == 200
     assert cliente.get("/static/app.js").status_code == 200
+    html = cliente.get("/").text
+    assert 'id="lab-3d-hud"' in html
+    assert 'id="ov-int-micro"' in html
+    ciencia_js = cliente.get("/static/lab_ciencia.js").text
+    assert 'id: "realista"' in ciencia_js and 'id: "integral"' in ciencia_js
+    assert 'id: "temperatura"' not in ciencia_js
 
 
 def test_mezcla_demo_mejora_sobre_receta_fija():
@@ -170,6 +180,10 @@ def test_flujo_completo_formula_lab_doctor_agricultura_impacto():
     sim = cliente.post("/api/lab/simular", json={"kg": kg, "dias": 56}).json()
     assert len(sim["frames"]) == 57
     assert sim["resultado_final"]["estado_final"] == "compost_estabilizado_estimado"
+    assert sim["parametros_iniciales"]["carbono_inicial_kg"] > 0
+    assert sim["parametros_iniciales"]["nitrogeno_inicial_kg"] > 0
+    assert "factores_cineticos" in sim["frames"][5]
+    assert "agua_evaporada_acum_kg" in sim["frames"][5]
 
     # 3. BIO DOCTOR diagnostica un síntoma con humedad excesiva y calcula corrección
     doc = cliente.post(
@@ -246,6 +260,38 @@ def test_la_web_no_queda_en_cache():
     assert "cache-control" not in cliente.get("/api/materiales").headers
 
 
+def test_endpoints_material_personalizado_y_regiones_bolivia():
+    busq = cliente.get("/api/mezcla/buscar-material", params={"q": "cascara de naranja"}).json()
+    assert busq["encontrado"] and busq["completo"]
+    assert busq["material"]["cn"] == 40.0
+
+    inexistente = cliente.get("/api/mezcla/buscar-material", params={"q": "material inventado 999"}).json()
+    assert not inexistente["encontrado"]
+
+    regiones = cliente.get("/api/regiones/bolivia").json()
+    assert len(regiones["departamentos"]) == 9
+    assert any(m["municipio"] == "Sopachuy" for m in regiones["por_departamento"]["Chuquisaca"])
+
+    r_potosi = cliente.post(
+        "/api/mezcla/uso",
+        json={
+            "uso": "rosas",
+            "departamento": "Potosí",
+            "region": "Potosí",
+            "disponibles": [
+                {"clave": "fruta", "kg": 500, "entrante": True},
+                {"clave": "residuo_tomate", "kg": 350},
+                {"clave": "hojas_secas", "kg": 600},
+                {"clave": "poda_arbustos", "kg": 400},
+            ],
+            "capacidad_kg": 4000,
+        },
+    ).json()
+    assert r_potosi["contexto_regional"]["municipio"] == "Potosí"
+    assert r_potosi["rangos_objetivo"]["humedad_max"] <= 56.0
+    assert r_potosi["fuentes_detalladas"]
+
+
 def test_mezcla_rechaza_entradas_sin_solucion_posible():
     c = cliente
     base = [{"clave": "verduras", "kg": 500, "entrante": True}, {"clave": "hojas_secas", "kg": 500}]
@@ -258,3 +304,37 @@ def test_mezcla_rechaza_entradas_sin_solucion_posible():
     assert r.status_code == 422 and "C/N mínimo" in r.json()["detail"][0]["msg"]
     r = c.post("/api/mezcla/combinaciones", json={"disponibles": [], "capacidad_kg": 1000})
     assert r.status_code == 200 and r.json()["planes"] == []
+
+
+def test_lab_acepta_material_personalizado_y_region_bolivia():
+    pers = [
+        {
+            "clave": "custom_1",
+            "nombre": "Frutas y cáscaras (cáscara de naranja)",
+            "n_pct": 1.4,
+            "cn": 40.0,
+            "humedad_pct": 80.0,
+            "origen": "Cornell Tabla A.1",
+        }
+    ]
+    kg = {"custom_1": 500, "hojas_secas": 600, "residuo_tomate": 400}
+    bal = cliente.post("/api/mezcla/balance", json={"kg": kg, "personalizados": pers}).json()
+    assert bal["total_kg"] == 1500
+
+    sim = cliente.post(
+        "/api/lab/simular",
+        json={
+            "kg": kg,
+            "personalizados": pers,
+            "dias": 14,
+            "clima": "santa_cruz_seco",
+            "departamento": "Potosí",
+            "region": "Potosí",
+            "auto_duracion": True,
+        },
+    ).json()
+    ed = sim.get("estimacion_duracion")
+    assert ed and ed["dias_simulados"] >= 35
+    assert sim["contexto_regional"]["municipio"] == "Potosí"
+    assert sim["parametros_iniciales"]["region"] == "Potosí"
+    assert sim["frames"][0]["temp_ambiente_c"] < 14.0

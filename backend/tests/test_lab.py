@@ -1,3 +1,5 @@
+import pytest
+
 from minka.lab import (
     EscenarioSimulacion,
     Intervencion,
@@ -83,3 +85,80 @@ def test_referencia_kmswc_y_calibracion_sin_red():
     assert len(ev["folds"]) == 2
     assert ev["resumen_promedio"]["mae_calibrado_c"] < ev["resumen_promedio"]["mae_kmswc_sin_calibrar_c"]
     assert ev["resumen_promedio"]["mae_calibrado_c"] < ev["resumen_promedio"]["mae_ambiente_c"]
+
+
+def test_simular_pila_con_region_bolivia_y_material_personalizado():
+    from minka.mezcla import Material
+
+    naranja = Material(
+        clave="custom_naranja",
+        nombre="Cáscara de naranja (Cornell Tabla A.1)",
+        n_pct=1.4,
+        cn=40.0,
+        humedad_pct=80.0,
+        fuente="Cornell",
+        categoria="residuo_humedo",
+    )
+    kg = {"custom_naranja": 500.0, "hojas_secas": 600.0, "residuo_tomate": 400.0}
+    sim_pot = simular_pila(
+        EscenarioSimulacion(
+            kg=kg,
+            dias=14,
+            clima="santa_cruz_seco",
+            personalizados=(naranja,),
+            departamento="Potosí",
+            region="Potosí",
+        )
+    )
+    sim_scz = simular_pila(
+        EscenarioSimulacion(
+            kg=kg,
+            dias=14,
+            clima="santa_cruz_seco",
+            personalizados=(naranja,),
+            departamento="Santa Cruz",
+            region="San Ignacio de Velasco",
+        )
+    )
+    assert sim_pot["contexto_regional"]["municipio"] == "Potosí"
+    assert sim_pot["frames"][0]["temp_ambiente_c"] < 14.0
+    avg_pot = sum(f["temp_ambiente_c"] for f in sim_pot["frames"]) / len(sim_pot["frames"])
+    avg_scz = sum(f["temp_ambiente_c"] for f in sim_scz["frames"]) / len(sim_scz["frames"])
+    assert avg_pot < 11.0
+    assert avg_scz > avg_pot + 10.0
+    assert sim_pot["parametros_iniciales"]["total_kg"] == pytest.approx(1500.0, abs=0.5)
+
+
+def test_auto_duracion_estima_dias_hasta_maduracion():
+    kg_opt = {"verduras": 2538.0, "cascarilla_arroz": 800.0, "hojas_secas": 1000.0, "residuo_tomate": 800.0}
+    scz = simular_pila(EscenarioSimulacion(kg=kg_opt, clima="santa_cruz_seco", auto_duracion=True))
+    sop = simular_pila(
+        EscenarioSimulacion(
+            kg=kg_opt,
+            clima="templado_25c",
+            departamento="Chuquisaca",
+            region="Sopachuy",
+            auto_duracion=True,
+        )
+    )
+    mala = simular_pila(
+        EscenarioSimulacion(
+            kg={"verduras": 2300.0, "cascarilla_arroz": 100.0},
+            aireacion="pasiva_baja",
+            auto_duracion=True,
+        )
+    )
+    assert scz["estimacion_duracion"]["dia_listo_estimado"] is not None
+    assert sop["estimacion_duracion"]["dia_listo_estimado"] is not None
+    assert sop["estimacion_duracion"]["dia_listo_estimado"] > scz["estimacion_duracion"]["dia_listo_estimado"]
+    assert sop["frames"][-1]["progreso_compost_pct"] >= 95.0
+    assert mala["estimacion_duracion"]["dia_listo_estimado"] is None
+    # Verificar variables cinéticas e instantáneas calculadas en cada frame
+    f_pico = max(scz["frames"], key=lambda f: f["temp_c"])
+    assert scz["parametros_iniciales"]["carbono_inicial_kg"] > 0
+    assert scz["parametros_iniciales"]["nitrogeno_inicial_kg"] > 0
+    assert f_pico["tasa_degradacion_kg_dia"] > 0
+    assert f_pico["agua_evaporada_acum_kg"] > 0
+    assert 0.0 <= f_pico["factores_cineticos"]["f_oxigeno"] <= 1.0
+    # Diferencia física real entre mezcla seca y húmeda en factores cinéticos
+    assert mala["frames"][-1]["factores_cineticos"]["factor_porosidad"] < 1.0

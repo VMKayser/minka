@@ -9,6 +9,7 @@ from minka.mezcla import (
     optimizar,
     propiedades,
     receta_fija,
+    recomendar_para_uso,
 )
 
 M = MATERIALES
@@ -211,6 +212,57 @@ def test_generar_planes_secuenciales_usa_lo_que_sobro():
             )
 
 
+def test_busqueda_material_cornell_y_faltantes_honestos():
+    from minka.mezcla import buscar_material_referencia
+
+    naranja = buscar_material_referencia("cáscara de naranja")
+    assert naranja["encontrado"] is True and naranja["completo"] is True
+    assert naranja["material"]["nombre_cornell"] == "Fruit wastes"
+    assert naranja["material"]["humedad_pct"] == 80.0
+    assert "cornell" in naranja["url"].lower()
+
+    cafe = buscar_material_referencia("borra de café")
+    assert cafe["encontrado"] is True and cafe["completo"] is False
+    assert set(cafe["faltantes"]) == {"n_pct", "humedad_pct"}
+
+    raro = buscar_material_referencia("residuo inexistente xyz")
+    assert raro["encontrado"] is False and raro["completo"] is False
+
+
+def test_ajuste_regional_bolivia_cambia_por_clima_y_suelo():
+    stock = [
+        Disponible(M["verduras"], 600, entrante=True),
+        Disponible(M["fruta"], 400, entrante=True),
+        Disponible(M["residuo_tomate"], 350),
+        Disponible(M["cascarilla_arroz"], 500),
+        Disponible(M["hojas_secas"], 600),
+        Disponible(M["poda_arbustos"], 400),
+    ]
+    potosi = recomendar_para_uso(
+        "verduras", stock, 4000, departamento="Potosí", region="Potosí", consultar_en_vivo=False
+    )
+    scz = recomendar_para_uso(
+        "verduras",
+        stock,
+        4000,
+        departamento="Santa Cruz",
+        region="San Ignacio de Velasco",
+        consultar_en_vivo=False,
+    )
+    sop = recomendar_para_uso(
+        "frutas", stock, 4000, departamento="Chuquisaca", region="sopachui", consultar_en_vivo=False
+    )
+    # Potosí (frío/seco) ajusta humedad máx <= 56 y C/N <= 28
+    assert potosi["contexto_regional"]["clasificacion"]["clima_termico"] == "frío"
+    assert potosi["rangos_objetivo"]["humedad_max"] <= 56.0
+    # San Ignacio de Velasco (cálido, suelo arenoso y ácido) detecta arena >= 50 % y pH ácido
+    assert scz["contexto_regional"]["clasificacion"]["clima_termico"] == "cálido"
+    assert "arenoso" in scz["contexto_regional"]["clasificacion"]["suelo_textura"]
+    # Sopachuy empareja incluso escrito "sopachui"
+    assert sop["contexto_regional"]["municipio"] == "Sopachuy"
+    assert any(f["url"].startswith("https://") for f in potosi["fuentes_detalladas"])
+
+
 def test_filas_repetidas_del_mismo_material_se_suman():
     # Antes la última fila pisaba a la anterior: mostraba 300 kg de verduras y contaba 800 aceptados.
     partida = [
@@ -252,8 +304,6 @@ def test_los_textos_usan_formato_boliviano():
 
 def test_sin_receta_posible_no_hay_paso_a_paso():
     # Antes describía el inventario crudo (fuera de rango) como "fórmula optimizada".
-    from minka.mezcla import recomendar_para_uso
-
     sin_solucion = [Disponible(M["verduras"], 5000, entrante=True), Disponible(M["hojas_secas"], 1000)]
     r = recomendar_para_uso("general", sin_solucion, 7000)
     assert r["receta_principal"] is None

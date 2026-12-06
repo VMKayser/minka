@@ -304,7 +304,7 @@ Los tokens usados para desarrollar el proyecto (investigación, debate y documen
 | Swisscontact y El Mundo (2026), ver [Conecta](#conecta) | Plantas de compostaje reales y su capacidad | Publicaciones públicas |
 | [UMSA: cascarilla de arroz](https://www.umsa.bo/documents/3265709/5394859/Carla+Lizett+Kaune+Sarabia+031.pdf/82dd9eee-028c-043b-885a-b0f5ba1d65a8) | Producción y quema de cascarilla | Publicación académica |
 
-**Identidad visual:** tipografías Baloo 2 y Nunito (SIL Open Font License 1.1, copiadas con su licencia en `frontend/fuentes/`). La mascota Tatú (`frontend/tatu.svg`) es un dibujo propio del proyecto.
+**Identidad visual:** tipografías Plus Jakarta Sans y Nunito (SIL Open Font License 1.1, copiadas con su licencia en `frontend/fuentes/`). La mascota Tatú (`frontend/tatu*.svg`) es un dibujo propio del proyecto, generado con `scripts/dibujar_tatu.py`.
 
 **No usamos:** polígonos dibujados sobre Google Maps o Earth (sus términos lo prohíben) ni datasets sin licencia (UC-Food-Waste y Compost-Dataset en GitHub).
 

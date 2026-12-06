@@ -14,14 +14,25 @@ planta. No usa IA: es un balance de masas exacto y auditable.
 
 from __future__ import annotations
 
+import json
+import re
+import unicodedata
 from dataclasses import dataclass, field
+from difflib import SequenceMatcher
+from pathlib import Path
 
 import numpy as np
 from scipy.optimize import linprog
 
 CORNELL = "Cornell On-Farm Composting Handbook, Apéndice A, Tabla A.1"
+URL_CORNELL = (
+    "https://ecommons.cornell.edu/server/api/core/bitstreams/e842ee1c-3814-4195-817f-cdd36bd28e37/content"
+)
 MMAYA = "Guía para el Aprovechamiento de Residuos Sólidos Orgánicos (MMAyA, 2010)"
+URL_MMAYA = "https://www.anesapa.org/data/files/GuiaResiduosSolidosOrganicos.pdf"
 LB_YD3_A_KG_M3 = 0.593276421
+_CORNELL_JSON = Path(__file__).resolve().parents[2] / "data" / "processed" / "cornell_materiales.json"
+_CATALOGO_CORNELL_CACHE: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -339,6 +350,279 @@ _EXPLICACION = {
     "capacidad": "La planta llegó a su capacidad diaria.",
 }
 
+_EXPLICACION_CAPACIDAD = {
+    "cn_min": "Tope operativo por C/N mínimo: para sumar más material rico en N hace falta carbono seco.",
+    "cn_max": (
+        "Tope operativo por C/N máximo: para procesar más carbono/húmedos "
+        "haría falta un aporte rico en N (tomate, pasto)."
+    ),
+    "humedad_max": (
+        "Tope operativo por humedad máxima segura: para recibir más residuo húmedo "
+        "habría que sumar material seco."
+    ),
+    "humedad_min": (
+        "Tope operativo por humedad mínima: para sumar más material seco haría falta residuo húmedo o riego."
+    ),
+    "capacidad": "La planta llegó a su capacidad diaria configurada.",
+}
+
+
+def _cargar_cornell_json() -> dict:
+    global _CATALOGO_CORNELL_CACHE
+    if _CATALOGO_CORNELL_CACHE is None:
+        if _CORNELL_JSON.exists():
+            _CATALOGO_CORNELL_CACHE = json.loads(_CORNELL_JSON.read_text(encoding="utf-8"))
+        else:
+            _CATALOGO_CORNELL_CACHE = {"fuente": CORNELL, "url": URL_CORNELL, "materiales": []}
+    return _CATALOGO_CORNELL_CACHE
+
+
+def _norm_busqueda(texto: str) -> str:
+    s = unicodedata.normalize("NFD", (texto or "").strip().lower())
+    s = "".join(c for c in s if unicodedata.category(c) != "Mn")
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9\s]", " ", s)).strip()
+
+
+_STOPWORDS_MAT = {
+    "de",
+    "del",
+    "la",
+    "el",
+    "los",
+    "las",
+    "y",
+    "e",
+    "o",
+    "en",
+    "con",
+    "sin",
+    "para",
+    "por",
+    "un",
+    "una",
+    "unos",
+    "unas",
+    "residuo",
+    "residuos",
+    "desecho",
+    "desechos",
+    "resto",
+    "restos",
+    "material",
+    "materiales",
+    "waste",
+    "wastes",
+    "basura",
+    "organico",
+    "organica",
+}
+_GENERICOS_MAT = {
+    "cascara",
+    "cascaras",
+    "cascarilla",
+    "estiercol",
+    "hoja",
+    "hojas",
+    "paja",
+    "bagazo",
+    "pulpa",
+    "torta",
+    "harina",
+    "polvo",
+    "lodo",
+    "lodos",
+}
+
+
+def _tokens_signif(texto_norm: str) -> list[str]:
+    out = []
+    for t in texto_norm.split():
+        if len(t) < 2 or t in _STOPWORDS_MAT:
+            continue
+        if len(t) > 4 and t.endswith("s") and not t.endswith(("is", "us", "ss")):
+            t = t[:-1]
+        out.append(t)
+    return out
+
+
+def buscar_material_referencia(consulta: str) -> dict:
+    """Busca un material por nombre en la Tabla A.1 de Cornell sin inventar datos faltantes."""
+    datos = _cargar_cornell_json()
+    q = _norm_busqueda(consulta)
+    fuente = datos.get("fuente", CORNELL)
+    url = datos.get("url", URL_CORNELL)
+    if not q:
+        return {
+            "encontrado": False,
+            "completo": False,
+            "consulta": consulta,
+            "material": None,
+            "faltantes": [],
+            "fuente": fuente,
+            "url": url,
+            "mensaje": "Escribe el nombre del material para buscarlo en Cornell Tabla A.1.",
+        }
+
+    mejor_item = None
+    mejor_score = 0.0
+    toks_q_all = _tokens_signif(q)
+    set_q = set(toks_q_all)
+    if set_q:
+        for item in datos.get("materiales", []):
+            candidatos = [
+                item.get("nombre_es", ""),
+                item.get("nombre_cornell", ""),
+                *(item.get("aliases") or []),
+            ]
+            score = 0.0
+            for cand in candidatos:
+                cn = _norm_busqueda(cand)
+                if not cn:
+                    continue
+                if cn == q:
+                    score = max(score, 1.0)
+                    continue
+                toks_c = set(_tokens_signif(cn))
+                if not toks_c:
+                    continue
+                comunes = set_q & toks_c
+                comunes_spec = comunes - _GENERICOS_MAT
+                if comunes_spec:
+                    if toks_c <= set_q:
+                        score = max(score, 0.92)
+                    jaccard = len(comunes) / len(set_q | toks_c)
+                    score = max(score, 0.56 + 0.40 * jaccard)
+                if len(toks_q_all) == 1 and toks_q_all[0] not in _GENERICOS_MAT and len(q) >= 4:
+                    if q in cn:
+                        score = max(score, 0.86)
+                    ratio = SequenceMatcher(None, q, cn).ratio()
+                    if ratio >= 0.82:
+                        score = max(score, ratio)
+                elif comunes_spec:
+                    ratio = SequenceMatcher(None, q, cn).ratio()
+                    if ratio >= 0.82:
+                        score = max(score, ratio)
+            if score > mejor_score:
+                mejor_score = score
+                mejor_item = item
+
+    if mejor_item is None or mejor_score < 0.72:
+        return {
+            "encontrado": False,
+            "completo": False,
+            "consulta": consulta.strip(),
+            "material": None,
+            "faltantes": ["n_pct", "cn", "humedad_pct"],
+            "fuente": fuente,
+            "url": url,
+            "mensaje": (
+                f"No hay datos publicados para «{consulta.strip()}» en Cornell Tabla A.1 ni en la "
+                "Guía MMAyA. Minka no inventa propiedades: puedes ingresar %N, C/N y % humedad "
+                "manualmente si los conoces."
+            ),
+        }
+
+    faltantes = []
+    if mejor_item.get("n_pct") is None:
+        faltantes.append("n_pct")
+    if mejor_item.get("cn") is None:
+        faltantes.append("cn")
+    if mejor_item.get("humedad_pct") is None:
+        faltantes.append("humedad_pct")
+    completo = len(faltantes) == 0
+
+    nombres_falt = {"n_pct": "% N", "cn": "C/N", "humedad_pct": "% humedad"}
+    if completo:
+        msg = (
+            f"Referencia encontrada en Cornell Tabla A.1 ({mejor_item['nombre_cornell']}): "
+            f"%N {mejor_item['n_pct']} · C/N {mejor_item['cn']} · Humedad {mejor_item['humedad_pct']} %."
+        )
+    else:
+        lista_f = ", ".join(nombres_falt[f] for f in faltantes)
+        msg = (
+            f"Encontrado en Cornell Tabla A.1 ({mejor_item['nombre_cornell']}), pero la tabla original omite "
+            f"{lista_f} ('-'/'--'). Minka no inventa valores: ingrésalo manualmente para usar este material."
+        )
+
+    return {
+        "encontrado": True,
+        "completo": completo,
+        "consulta": consulta.strip(),
+        "material": mejor_item,
+        "faltantes": faltantes,
+        "fuente": fuente,
+        "url": url,
+        "mensaje": msg,
+    }
+
+
+def _reemplazar_limitantes_seguros(
+    res: Resultado, filas: dict[str, np.ndarray], marginals, disponibles: list[Disponible], sol_x
+) -> None:
+    if not res.cumple:
+        return
+    notas: list[str] = []
+    for nombre, precio in zip(filas, marginals, strict=True):
+        if abs(precio) > 1e-9:
+            notas.append(_EXPLICACION_CAPACIDAD[nombre])
+    for d, x, precio in zip(disponibles, sol_x, strict=True):
+        _ = x
+        if not d.entrante and abs(precio) > 1e-9:
+            notas.append(f"Se aprovechó todo el inventario de {d.material.nombre.lower()}.")
+    res.limitantes = list(dict.fromkeys(notas)) or res.limitantes
+
+
+def optimizar_segura(
+    disponibles: list[Disponible],
+    capacidad_kg: float,
+    rangos: Rangos = Rangos(),
+    costo_secos: float = 1e-4,
+    receta_base: dict[str, float] | None = None,
+) -> Resultado:
+    """Optimiza manteniendo margen preventivo anti-anaeróbico cuando sigue superando la línea base."""
+    opt_exacta = optimizar(disponibles, capacidad_kg, rangos, costo_secos=1e-3)
+    if not opt_exacta.cumple:
+        return opt_exacta
+
+    base_aceptado = 0.0
+    if (
+        receta_base
+        and all(receta_base.get(k, 0) > 0 for k in receta_base)
+        and all(k in {d.material.clave for d in disponibles} for k in receta_base)
+    ):
+        base_fija = receta_fija(disponibles, receta_base, capacidad_kg, rangos)
+        if base_fija.cumple:
+            base_aceptado = base_fija.aceptado_kg
+
+    # Si el rango admite margen operativo seguro, evitar quedar al filo exacto de humedad/CN
+    if (rangos.humedad_max - rangos.humedad_min >= 8.0) and (rangos.cn_max - rangos.cn_min >= 4.0):
+        r_seg = Rangos(
+            cn_min=min(rangos.cn_min + 0.5, rangos.cn_max - 1.0),
+            cn_max=max(rangos.cn_min + 1.0, rangos.cn_max - 0.5),
+            humedad_min=min(rangos.humedad_min + 2.0, rangos.humedad_max - 2.0),
+            humedad_max=max(rangos.humedad_min + 2.0, rangos.humedad_max - 1.0),
+        )
+        try:
+            opt_seg = optimizar(disponibles, capacidad_kg, r_seg, costo_secos=costo_secos)
+            if opt_seg.cumple and opt_seg.aceptado_kg > 0:
+                supera_base = base_aceptado <= 0 or opt_seg.aceptado_kg >= base_aceptado + 1e-3
+                retiene_suficiente = opt_seg.aceptado_kg >= 0.80 * opt_exacta.aceptado_kg
+                if supera_base and retiene_suficiente:
+                    opt_seg.limitantes = [
+                        (
+                            f"Margen operativo preventivo aplicado (≤{r_seg.humedad_max:.0f} % humedad "
+                            f"y C/N ≤{r_seg.cn_max:.1f}) para reducir riesgo anaeróbico."
+                        )
+                    ]
+                    return opt_seg
+        except RuntimeError:
+            pass
+
+    entrante_kg = sum(d.kg for d in disponibles if d.entrante)
+    if entrante_kg > 1e-6 and opt_exacta.aceptado_kg >= entrante_kg - 1e-6:
+        opt_exacta.limitantes = ["Se aceptó todo el residuo entrante dentro de rangos seguros."]
+    return opt_exacta
+
 
 def _resultado(disponibles: list[Disponible], kg: np.ndarray, r: Rangos) -> Resultado:
     mezcla = [(d.material, float(x)) for d, x in zip(disponibles, kg, strict=True) if x > 1e-6]
@@ -437,6 +721,74 @@ def escenario_demo() -> tuple[list[Disponible], float, dict[str, float]]:
     ]
     receta = {"verduras": 100, "cascarilla_arroz": 62, "residuo_tomate": 40}
     return disponibles, 7000, receta
+
+
+def perfil_bioquimico_material(mat: Material) -> dict:
+    """Describe función física y grupos bioquímicos cualitativos (sin inventar cinéticas individuales)."""
+    nom = (mat.nombre or "").lower()
+    if mat.categoria == "cobertura_mineral":
+        return {
+            "funcion": "Cobertura mineral e inóculo microbiano superficial (MMAyA pp. 21, 35, 37).",
+            "compuestos_dominantes": ["minerales_arcilla", "humus_residual"],
+            "clase_degradacion_conceptual": "mineral_inerte",
+            "nota": "Aporta peso térmico y microorganismos nativos; dosis alta compacta y enfría la pila.",
+        }
+    if mat.clave in ("cascarilla_arroz", "poda_arbustos", "aserrin", "carton", "paja"):
+        comp = (
+            ["celulosa", "hemicelulosa", "lignina", "silice"]
+            if mat.clave == "cascarilla_arroz"
+            else ["celulosa", "hemicelulosa", "lignina"]
+        )
+        return {
+            "funcion": "Estructurante carbonado: aporta porosidad para el ingreso de O₂ y absorbe humedad.",
+            "compuestos_dominantes": comp,
+            "clase_degradacion_conceptual": "lignocelulosa_lenta",
+            "nota": (
+                "La lignocelulosa (celulosa, hemicelulosa y lignina) suele degradarse más lento "
+                "que los azúcares simples; sostiene la estructura porosa durante el proceso."
+            ),
+        }
+    if mat.clave == "hojas_secas":
+        return {
+            "funcion": "Carbono estructurante intermedio para equilibrar humedad y C/N.",
+            "compuestos_dominantes": ["celulosa", "hemicelulosa", "cuticulas", "lignina_moderada"],
+            "clase_degradacion_conceptual": "celulosa_intermedia",
+            "nota": (
+                "Hojas secas con C/N intermedio (Cornell ~54); su lignocelulosa se fragmenta gradualmente."
+            ),
+        }
+    if mat.categoria == "estiercol":
+        return {
+            "funcion": "Fuente nitrogenada y aporte de microbiota activa (requiere higienización ≥55 °C).",
+            "compuestos_dominantes": ["proteinas", "compuestos_nitrogenados", "carbohidratos", "fibra"],
+            "clase_degradacion_conceptual": "nitrogenado_activo",
+            "nota": "Compuestos nitrogenados participan en mineralización/amonificación (MMAyA pp. 19, 22).",
+        }
+    if "fruta" in nom or "naranja" in nom or mat.clave == "fruta":
+        return {
+            "funcion": (
+                "Residuo húmedo rico en carbohidratos simples; aportar estructurante para evitar acidez."
+            ),
+            "compuestos_dominantes": ["azucares_simples", "carbohidratos", "pectinas", "agua_libre"],
+            "clase_degradacion_conceptual": "azucares_y_pectinas_rapido",
+            "nota": "Azúcares y carbohidratos solubles asimilables rápidamente en etapa inicial aeróbica.",
+        }
+    if mat.categoria == "rico_nitrogeno":
+        return {
+            "funcion": "Aporte rico en nitrógeno orgánico y agua celular para sostener síntesis microbiana.",
+            "compuestos_dominantes": ["proteinas", "azucares_simples", "carbohidratos", "agua_celular"],
+            "clase_degradacion_conceptual": "facil_degradacion_rico_n",
+            "nota": (
+                "Proteínas y carbohidratos solubles de rápida colonización inicial; en exceso (C/N < 20) "
+                "aumentan riesgo de volatilización de NH₃ (MMAyA p. 19)."
+            ),
+        }
+    return {
+        "funcion": "Residuo orgánico húmedo rico en carbohidratos fácilmente fermentables.",
+        "compuestos_dominantes": ["azucares_simples", "carbohidratos", "celulosa_blanda", "lipidos_menores"],
+        "clase_degradacion_conceptual": "tejidos_blandos_rapido",
+        "nota": "Tejidos vegetales tiernos con alta humedad libre; pierden estructura rápido al inicio.",
+    }
 
 
 def resumen_mezcla(
@@ -1571,13 +1923,133 @@ def generar_combinaciones(
     }
 
 
+def _interpretar_ajuste_regional(
+    rangos_base: Rangos,
+    prefs_base: dict[str, float],
+    contexto: dict | None,
+) -> tuple[Rangos, dict[str, float], dict | None]:
+    """Ajusta rangos y preferencias de pila según clima real (NASA POWER) y suelo (SoilGrids)."""
+    if not contexto or not contexto.get("encontrado"):
+        return rangos_base, dict(prefs_base), None
+
+    clasif = contexto["clasificacion"]
+    clima = contexto["clima"]
+    suelo = contexto["suelo"]
+
+    cn_min = rangos_base.cn_min
+    cn_max = rangos_base.cn_max
+    hum_min = rangos_base.humedad_min
+    hum_max = rangos_base.humedad_max
+    prefs = dict(prefs_base)
+    motivos: list[str] = []
+
+    termico = clasif["clima_termico"]
+    hidrico = clasif["clima_hidrico"]
+
+    if termico == "frío":
+        hum_max = min(hum_max, 56.0)
+        cn_max = min(cn_max, 28.0)
+        if cn_min >= cn_max:
+            cn_min = max(20.0, cn_max - 4.0)
+        for k in ("residuo_tomate", "pasto", "estiercol_equino"):
+            prefs[k] = round(prefs.get(k, 1.0) + 0.04, 3)
+        motivos.append(
+            f"Clima frío (T media {clima['t2m_c']} °C, mín. {clima['t2m_min_c']} °C): "
+            "baja el tope de humedad a ≤56 % y C/N ≤28 con más aporte nitrogenado para evitar "
+            "pérdida de calor en agua fría y lograr fase termófila ≥55 °C (MMAyA Cuadro 3 p. 19)."
+        )
+    elif termico == "cálido" and hidrico == "húmedo / lluvioso":
+        hum_max = min(hum_max, 57.0)
+        for k in ("cascarilla_arroz", "poda_arbustos", "hojas_secas", "paja"):
+            prefs[k] = round(prefs.get(k, 1.0) + 0.04, 3)
+        motivos.append(
+            f"Clima cálido y húmedo/lluvioso (T {clima['t2m_c']} °C, HR {clima['rh2m_pct']} %, "
+            f"{clima['precip_anual_mm']} mm/año): limita humedad inicial a ≤57 % y refuerza "
+            "estructurante seco para mantener porosidad con O₂ y prevenir olores (MMAyA p. 20)."
+        )
+    else:
+        motivos.append(
+            f"Clima {termico} {hidrico} (T media {clima['t2m_c']} °C, HR {clima['rh2m_pct']} %, "
+            f"{clima['precip_anual_mm']} mm/año): se mantiene ventana térmica equilibrada."
+        )
+
+    if hidrico == "seco / semiárido":
+        hum_min = max(hum_min, 48.0)
+        if hum_min >= hum_max:
+            hum_min = max(44.0, hum_max - 4.0)
+        motivos.append(
+            f"Baja humedad ambiental / lluvia ({clima['rh2m_pct']} % HR, "
+            f"{clima['precip_anual_mm']} mm/año): arrancar en ≥48 % de humedad y cubrir/proteger "
+            "la pila del viento para no frenar la actividad microbiana (<40 %)."
+        )
+
+    textura = clasif["suelo_textura"]
+    if "arcilloso" in textura or "alta" in clasif["suelo_compactacion"]:
+        for k in ("poda_arbustos", "cascarilla_arroz", "hojas_secas"):
+            prefs[k] = round(prefs.get(k, 1.0) + 0.03, 3)
+        cn_min = max(cn_min, 24.0)
+        motivos.append(
+            f"Suelo receptor compacto/arcilloso (arcilla {suelo.get('arcilla_pct')} %, densidad "
+            f"{suelo.get('densidad_aparente_kg_dm3')} kg/dm³): prioriza fibra estructurante "
+            "porosa para soltar el suelo."
+        )
+    elif "arenoso" in textura:
+        cn_min = max(cn_min, 24.0)
+        for k in ("hojas_secas", "poda_arbustos", "estiercol_bovino"):
+            prefs[k] = round(prefs.get(k, 1.0) + 0.03, 3)
+        motivos.append(
+            f"Suelo receptor arenoso/muy poroso (arena {suelo.get('arena_pct')} %): conviene "
+            "compost bien maduro y rico en humus estable (C/N arranque ≥24) para retener agua."
+        )
+
+    if clasif.get("suelo_bajo_carbono"):
+        motivos.append(
+            f"Carbono orgánico bajo en suelo ({suelo.get('soc_g_kg')} g/kg < 15 g/kg): "
+            "según Guía MMAyA p. 53, en suelos desgastados la dosis de composta debe incrementarse."
+        )
+
+    if clasif["suelo_ph_tipo"] == "ácido":
+        motivos.append(
+            f"Suelo ácido (pH {suelo.get('ph')}): moderar cáscaras cítricas frescas y aplicar "
+            "solo compost maduro (pH 7–8, MMAyA p. 22)."
+        )
+    elif clasif["suelo_ph_tipo"] == "alcalino":
+        motivos.append(
+            f"Suelo alcalino (pH {suelo.get('ph')}): moderar estiércoles frescos salinos "
+            "y asegurar maduración completa."
+        )
+
+    r_ajustado = Rangos(cn_min=cn_min, cn_max=cn_max, humedad_min=hum_min, humedad_max=hum_max)
+    resumen_ajuste = {
+        "departamento": contexto["departamento"],
+        "municipio": contexto["municipio"],
+        "municipio_datos": contexto["municipio_datos"],
+        "es_referencia_cercana": contexto["es_referencia_cercana"],
+        "distancia_referencia_km": contexto["distancia_referencia_km"],
+        "nota_busqueda": contexto["nota_busqueda"],
+        "lat": contexto["lat"],
+        "lon": contexto["lon"],
+        "clima": clima,
+        "suelo": suelo,
+        "clasificacion": clasif,
+        "rangos_modificados": r_ajustado != rangos_base,
+        "explicacion_ajuste": " ".join(motivos),
+        "fuentes": contexto["fuentes"],
+    }
+    return r_ajustado, prefs, resumen_ajuste
+
+
 def recomendar_para_uso(
     uso: str,
     disponibles: list[Disponible],
     capacidad_kg: float = 7000.0,
     rangos_base: Rangos | None = None,
+    *,
+    departamento: str | None = None,
+    region: str | None = None,
+    consultar_en_vivo: bool = False,
 ) -> dict:
-    """Calcula la mejor composta para el cultivo/planta elegido con los materiales disponibles."""
+    """Calcula la mejor composta para cultivo + región de Bolivia con los materiales disponibles."""
     if capacidad_kg <= 0:
         raise ValueError("capacidad_kg debe ser mayor que cero.")
     activos = _fusionar_disponibles(disponibles)
@@ -1586,15 +2058,26 @@ def recomendar_para_uso(
 
     clave_uso, nota_mapeo = interpretar_uso_cultivo(uso)
     perfil = USOS_CULTIVO[clave_uso]
-    r_ideal: Rangos = (
+    r_cultivo: Rangos = (
         rangos_base if (clave_uso == "general" and rangos_base is not None) else perfil["rangos_objetivo"]
     )
+
+    contexto_reg = None
+    if (departamento and departamento.strip()) or (region and region.strip()):
+        from minka.territorio.regiones import resolver_contexto_regional
+
+        contexto_reg = resolver_contexto_regional(departamento, region, consultar_en_vivo=consultar_en_vivo)
+
+    r_ideal, prefs_ideal, info_regional = _interpretar_ajuste_regional(
+        r_cultivo, perfil["preferencias"], contexto_reg
+    )
+
     combo = generar_combinaciones(
         activos,
         capacidad_kg,
         r_ideal,
         max_recetas=4,
-        preferencias=perfil["preferencias"],
+        preferencias=prefs_ideal,
         limite_estiercol_frac=perfil["max_estiercol_frac"],
     )
     uso_fallback = False
@@ -1607,7 +2090,7 @@ def recomendar_para_uso(
             capacidad_kg,
             rangos_aplicados,
             max_recetas=4,
-            preferencias=perfil["preferencias"],
+            preferencias=prefs_ideal,
             limite_estiercol_frac=None,
         )
 
@@ -1620,6 +2103,21 @@ def recomendar_para_uso(
         if principal
         else ([], [])
     )
+    if info_regional and principal:
+        clasif_reg = info_regional["clasificacion"]
+        pasos.append(
+            f"Adaptación para {info_regional['municipio']} ({info_regional['departamento']}): "
+            f"{clasif_reg['clima_etiqueta']} · suelo {clasif_reg['suelo_textura']}. "
+            f"{info_regional['explicacion_ajuste']}"
+        )
+
+    fuentes_det = [
+        {"nombre": CORNELL, "url": URL_CORNELL, "licencia": "Publicación académica"},
+        {"nombre": MMAYA, "url": URL_MMAYA, "licencia": "Publicación pública oficial"},
+    ]
+    if info_regional:
+        fuentes_det.extend(info_regional["fuentes"])
+
     return {
         "uso_clave": clave_uso,
         "uso_ingresado": uso,
@@ -1635,13 +2133,15 @@ def recomendar_para_uso(
         "si_cambia_por_planta": perfil["si_cambia_por_planta"],
         "dosis_referencia": perfil["dosis_referencia"],
         "notas_especificas": perfil["notas_especificas"],
+        "contexto_regional": info_regional,
         "recetas": combo["recetas"],
         "planes": combo["planes"],
         "receta_principal": principal,
         "diagnostico": combo["diagnostico"],
         "paso_a_paso": pasos,
         "plan_control": plan_control,
-        "fuentes": [CORNELL, MMAYA],
+        "fuentes": [f["nombre"] for f in fuentes_det],
+        "fuentes_detalladas": fuentes_det,
     }
 
 
