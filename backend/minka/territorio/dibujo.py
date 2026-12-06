@@ -38,6 +38,19 @@ FONDOS = ("Esri World Imagery", "Sentinel-2")
 MODOS_VISTA = {"swir": SWIR, "rgb": RGB}
 AREA_MIN_HA, AREA_MAX_HA = 0.1, 200.0
 AREA_MIN_EVAL_HA = 0.5
+# En una copia pública (MINKA_SOLO_LECTURA=1) nadie de afuera puede cambiar la referencia de la evaluación.
+SOLO_LECTURA = os.environ.get("MINKA_SOLO_LECTURA", "") not in ("", "0")
+AVISO_SOLO_LECTURA = (
+    "Esta versión pública es de solo lectura: "
+    "los contornos de referencia los dibuja el equipo en su copia local."
+)
+
+
+def _permitir_escritura() -> None:
+    if SOLO_LECTURA:
+        raise HTTPException(403, AVISO_SOLO_LECTURA)
+
+
 DISTANCIA_MAX_M = 3000
 META_WILCOXON = 6
 META_OBJETIVO = 12
@@ -133,6 +146,7 @@ def prioridades() -> dict:
     return {
         "meta_wilcoxon": META_WILCOXON,
         "meta_objetivo": META_OBJETIVO,
+        "solo_lectura": SOLO_LECTURA,
         "total_listos": listos_todos,
         "faltan_wilcoxon": max(0, META_WILCOXON - listos_todos),
         "faltan_objetivo": max(0, META_OBJETIVO - listos_todos),
@@ -202,6 +216,7 @@ def vista_recorte(sitio_id: str, anio: int, modo: str = "swir", completo: bool =
 def guardar(sitio_id: str, c: ContornoIn) -> dict:
     from shapely.geometry import Polygon
 
+    _permitir_escritura()
     sitio = next((s for s in cargar_sitios() if s.id == sitio_id), None)
     if sitio is None:
         raise HTTPException(404, f"Sitio desconocido: {sitio_id}")
@@ -252,6 +267,7 @@ def guardar(sitio_id: str, c: ContornoIn) -> dict:
 
 @router.delete("/{sitio_id}")
 def borrar(sitio_id: str) -> dict:
+    _permitir_escritura()
     datos = leer()
     antes = len(datos["features"])
     datos["features"] = [f for f in datos["features"] if f["properties"].get("sitio_id") != sitio_id]

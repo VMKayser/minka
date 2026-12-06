@@ -677,7 +677,10 @@ function pintarPanelDibujo() {
 
 function bloqueEquipo() {
   const f = equipoDe(estado.sitio);
-  const accion = el("button", { type: "button", class: "boton-principal", onclick: iniciarDibujo }, f ? "Volver a dibujar el contorno" : "✏️ Dibujar el contorno aquí");
+  const soloLectura = Boolean(PRIORIDADES?.solo_lectura);
+  const accion = soloLectura
+    ? el("p", { class: "fuente" }, "Versión pública de solo lectura: los contornos de referencia los dibuja el equipo en su copia local.")
+    : el("button", { type: "button", class: "boton-principal", onclick: iniciarDibujo }, f ? "Volver a dibujar el contorno" : "✏️ Dibujar el contorno aquí");
   const sig = bloquePrioridades({ compacto: true });
   if (!f) return [accion, sig, el("p", { class: "fuente" }, "Dibujar a mano el borde visible del botadero permite medir la IA en este sitio.")].filter(Boolean);
   const q = f.properties;
@@ -687,7 +690,7 @@ function bloqueEquipo() {
       { class: "equipo-ok" },
       el("b", {}, `Contorno del equipo: ${fmt(q.area_ha, 2)} ha`),
       el("span", {}, ` · imagen ${q.anio_imagen} · ${q.fondo === "Sentinel-2" ? "sobre Sentinel-2" : "sobre Esri"}`),
-      el("button", { type: "button", class: "enlace", onclick: borrarEquipo }, "Borrar"),
+      soloLectura ? null : el("button", { type: "button", class: "enlace", onclick: borrarEquipo }, "Borrar"),
     ),
     sig,
     accion,

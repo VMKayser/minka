@@ -1,0 +1,9 @@
+# deploy/instalar.sh reemplaza @DOMINIO@ y lo copia a /etc/caddy/Caddyfile.
+# Caddy pide el certificado HTTPS a Let's Encrypt y lo renueva solo.
+@DOMINIO@ {
+	encode zstd gzip
+	request_body {
+		max_size 10MB
+	}
+	reverse_proxy 127.0.0.1:8000
+}
