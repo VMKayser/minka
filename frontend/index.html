@@ -81,6 +81,7 @@
         <div class="pila-izq">
           <form id="form-mezcla" class="panel">
             <h2>Lo que llegó y lo que hay hoy</h2>
+            <div class="tatu-dice tatu-escena" data-tatu="mezcla"><button type="button" class="tatu-boton" aria-label="Pedir un consejo a Tatú" title="Toca a Tatú para un consejo"><img src="/static/tatu-pala.svg" alt="" width="116" height="61"></button><p><b>¡Armemos la pila!</b> Dime qué llegó hoy y busco la mezcla que más residuo acepta sin salir de los rangos de la guía.</p></div>
             <p class="ayuda">Marca como <b>entrante</b> el residuo que quieres aceptar. El resto son materiales disponibles para mezclar. Los kg precargados son un <b>escenario de prueba ingresado</b>, no mediciones de una planta: cámbialos por los de tu planta.</p>
             <table class="tabla-materiales">
               <thead><tr><th>Material</th><th>kg</th><th>Entrante</th><th></th></tr></thead>
@@ -143,6 +144,12 @@
             </article>
           </div>
 
+          <article id="tarjeta-pila" class="tarjeta oculto">
+            <div class="tarjeta-cab"><h3>Así se arma tu pila <span class="etiqueta">Minka Mezcla</span></h3></div>
+            <div id="pila-mezcla" class="pila-mezcla"></div>
+            <p class="fuente">Cada capa es proporcional a los kg de ese material en la mezcla optimizada (cálculo determinista, sin IA). Los secos van abajo para que entre aire.</p>
+          </article>
+
           <article id="tarjeta-recomendacion" class="tarjeta oculto">
             <div class="tarjeta-cab">
               <div>
@@ -165,7 +172,7 @@
       <div class="conecta">
         <aside class="panel-t panel-c" aria-label="Conectar un residuo con una planta">
           <h2>¿A qué planta va este residuo?</h2>
-          <div class="tatu-dice"><img src="/static/tatu.svg" alt="" width="74" height="51"><p><b>¡Hola, soy Tatú!</b> Publica lo que tienes hoy y busco las plantas que pueden recibirlo sin arruinar su pila de compost.</p></div>
+          <div class="tatu-dice tatu-escena" data-tatu="conecta"><button type="button" class="tatu-boton" aria-label="Pedir un consejo a Tatú" title="Toca a Tatú para un consejo"><img src="/static/tatu-carretilla.svg" alt="" width="124" height="61"></button><p><b>¡Hola, soy Tatú!</b> Publica lo que tienes hoy y busco las plantas que pueden recibirlo sin arruinar su pila de compost.</p></div>
           <form id="form-conecta">
             <label class="campo">¿Dónde está el residuo?
               <select id="c-origen"></select>
@@ -210,6 +217,7 @@
         <aside class="panel-t" aria-label="Botaderos de Santa Cruz">
           <div id="t-general">
             <h2>¿Dónde crecen los botaderos?</h2>
+            <div class="tatu-dice tatu-escena" data-tatu="territorio"><button type="button" class="tatu-boton" aria-label="Pedir un consejo a Tatú" title="Toca a Tatú para un consejo"><img src="/static/tatu-lupa.svg" alt="" width="96" height="66"></button><p><b>Tatú explora desde el satélite.</b> Toca un botadero para ver cómo cambió desde 2018. Lo que estima la IA va marcado para que el técnico lo revise.</p></div>
             <p class="ayuda">Botaderos de Santa Cruz del Inventario Nacional 2025, medidos con imágenes satelitales Sentinel-2 e IA, de 2018 a 2026.</p>
             <div class="kpis" id="kpis"></div>
             <p class="fuente" id="kpis-nota"></p>
@@ -613,5 +621,6 @@
   <script src="/static/dibujo.js"></script>
   <script src="/static/app.js"></script>
   <script src="/static/animacion.js"></script>
+  <script src="/static/tatu.js"></script>
 </body>
 </html>

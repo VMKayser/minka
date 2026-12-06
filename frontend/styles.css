@@ -762,3 +762,37 @@ button.principal:hover, .boton-principal:hover { transform: translateY(-2px); bo
 .swir-op input { width: 84px; accent-color: var(--verde); }
 .swir-op span { min-width: 2.5rem; text-align: right; color: var(--texto); font-weight: 600; }
 .swir-credito { flex-basis: 100%; text-align: center; font-size: .68rem; color: var(--suave); }
+
+/* ==================== Tatú protagonista (Territorio, Conecta, Mezcla) ==================== */
+.tatu-escena { position: relative; }
+.tatu-boton {
+  flex: none; border: 0; background: none; padding: 0; cursor: pointer; border-radius: 14px; min-height: 0;
+  transition: transform .18s cubic-bezier(.3, 1.6, .5, 1);
+}
+.tatu-boton:hover { transform: translateY(-3px) rotate(-3deg); }
+.tatu-boton:active { transform: scale(.94); }
+.tatu-dice .tatu-boton img { display: block; margin: 0; }
+.tatu-escena[data-tatu="territorio"] .tatu-boton img { width: 96px; }
+.tatu-escena[data-tatu="conecta"] .tatu-boton img { width: 124px; }
+.tatu-escena[data-tatu="mezcla"] .tatu-boton img { width: 116px; }
+.tatu-escena.reacciona p { animation: globo .5s cubic-bezier(.3, 1.6, .5, 1); }
+.tatu-escena.reacciona .tatu-boton img { animation: saltito .55s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes globo { from { transform: scale(.88); opacity: .3; } }
+.confeti { position: absolute; left: 56px; top: 24px; width: 0; height: 0; pointer-events: none; z-index: 3; }
+.confeti i { position: absolute; width: 9px; height: 6px; border-radius: 3px 0; animation: confeti 1.3s cubic-bezier(.15, .7, .35, 1) forwards; }
+@keyframes confeti {
+  60% { opacity: 1; }
+  to { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; }
+}
+
+/* Mezcla: la pila por capas */
+.pila-mezcla { display: flex; gap: 1.4rem; align-items: center; flex-wrap: wrap; margin-top: .6rem; }
+.pila-mezcla svg { width: min(100%, 340px); height: auto; flex: none; overflow: visible; }
+.pila-capa { animation: capa-cae .65s cubic-bezier(.3, 1.35, .5, 1) both; }
+@keyframes capa-cae { from { transform: translateY(-70px); opacity: 0; } }
+.pila-brote { transform-box: fill-box; transform-origin: 50% 100%; animation: brote-sale .6s cubic-bezier(.3, 1.6, .5, 1) .7s both; }
+@keyframes brote-sale { from { transform: scale(0); } }
+.pila-leyenda { list-style: none; padding: 0; margin: 0; display: grid; gap: .45rem; flex: 1; min-width: 190px; }
+.pila-leyenda li { display: flex; align-items: center; gap: .55rem; font-size: .92rem; }
+.pila-leyenda i { width: 16px; height: 16px; border-radius: 5px; border: 2px solid var(--cafe); flex: none; }
+.pila-leyenda b { font-family: var(--fuente-titulo); margin-left: auto; font-variant-numeric: tabular-nums; color: var(--cafe); }
