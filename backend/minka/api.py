@@ -11,7 +11,7 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from minka.conecta import Lote, asignar, cargar_plantas, cargar_rutas
 from minka.doctor import diagnosticar_pila, evaluar_doctor_vs_reglas, obtener_control_operativo
@@ -111,6 +111,15 @@ class RangosIn(BaseModel):
     humedad_min: float = 40
     humedad_max: float = 60
 
+    @model_validator(mode="after")
+    def _minimo_bajo_maximo(self) -> RangosIn:
+        # Con el mínimo sobre el máximo no hay mezcla posible y el optimizador culparía al material.
+        if self.cn_min >= self.cn_max:
+            raise ValueError("El C/N mínimo tiene que ser menor que el máximo.")
+        if self.humedad_min >= self.humedad_max:
+            raise ValueError("La humedad mínima tiene que ser menor que la máxima.")
+        return self
+
 
 class MezclaIn(BaseModel):
     disponibles: list[DisponibleIn]
@@ -142,6 +151,8 @@ def mezcla_demo() -> dict:
 @app.post("/api/mezcla")
 def mezcla(datos: MezclaIn) -> dict:
     disponibles = _construir_disponibles(datos.disponibles)
+    if not any(d.kg > 0 for d in disponibles):
+        raise HTTPException(422, "Agrega al menos un material con cantidad mayor que cero.")
     rangos = Rangos(**datos.rangos.model_dump())
     opt = optimizar(disponibles, datos.capacidad_kg, rangos)
     fija = None

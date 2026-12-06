@@ -6,6 +6,8 @@ const fmt = (n, d = 0) =>
   n == null || !Number.isFinite(Number(n))
     ? "—"
     : Number(n).toLocaleString("es-BO", { maximumFractionDigits: d, minimumFractionDigits: d });
+// Límite de un rango tal como se ingresó: 20 o 22,5 (sin redondear 22,5 a 23).
+const fmtLim = (n) => fmt(n, Number.isInteger(Number(n)) ? 0 : 1);
 
 function el(tag, attrs = {}, ...hijos) {
   const e = document.createElement(tag);
@@ -37,11 +39,14 @@ async function api(ruta, opciones) {
     let txt = "";
     try {
       const j = await r.json();
-      txt = j.detail || JSON.stringify(j);
+      // FastAPI devuelve un texto (HTTPException) o una lista de errores de validación (Pydantic).
+      txt = Array.isArray(j.detail)
+        ? j.detail.map((d) => String(d.msg || "").replace(/^Value error, /, "")).join(" ")
+        : j.detail || JSON.stringify(j);
     } catch {
-      txt = await r.text();
+      txt = "";
     }
-    throw new Error(`${ruta}: ${r.status} ${txt}`);
+    throw new Error(r.status >= 500 || !txt ? `El servidor no pudo responder (${r.status}). Intenta de nuevo.` : txt);
   }
   return r.json();
 }
@@ -108,9 +113,9 @@ function filaMaterial({ clave, kg, entrante, personalizado = false, nombre = "",
       "div",
       { class: "custom-box" },
       el("label", { class: "full" }, "Material (ingresado)", el("input", { type: "text", class: "custom-nombre", value: nombre || "Material local", placeholder: "Ej: borra, rastrojo..." })),
-      el("label", {}, "% N", el("input", { type: "number", class: "custom-n", min: "0", max: "20", step: "0.1", value: n_pct })),
-      el("label", {}, "C/N", el("input", { type: "number", class: "custom-cn", min: "0", max: "1000", step: "1", value: cn })),
-      el("label", {}, "Hum %", el("input", { type: "number", class: "custom-hum", min: "0", max: "95", step: "1", value: humedad_pct }))
+      el("label", {}, "% N", el("input", { type: "number", class: "custom-n", min: "0", max: "20", step: "any", value: n_pct })),
+      el("label", {}, "C/N", el("input", { type: "number", class: "custom-cn", min: "0", max: "1500", step: "any", value: cn })),
+      el("label", {}, "Hum %", el("input", { type: "number", class: "custom-hum", min: "0", max: "99", step: "any", value: humedad_pct }))
     );
     return el(
       "tr",
@@ -407,10 +412,12 @@ async function calcularPorUso(evOrOpts = {}) {
           ? el("p", { style: "margin:0 0 .35rem;color:var(--alerta)" }, "Con tus materiales actuales no se cumple el sub-rango estricto de este cultivo; se aplicaron los rangos generales MMAyA (20–30 C/N).")
           : null,
         el("p", { style: "margin:0 0 .35rem" }, el("b", {}, "¿Cambia la composta? "), res.si_cambia_por_planta),
-        el("p", { style: "margin:0 0 .25rem" }, el("b", {}, "Objetivo de pila: "), `C/N ${fmt(rObj.cn_min, 0)}–${fmt(rObj.cn_max, 0)} · Humedad ${fmt(rObj.humedad_min, 0)}–${fmt(rObj.humedad_max, 0)} %`),
+        el("p", { style: "margin:0 0 .25rem" }, el("b", {}, "Objetivo de pila: "), `C/N ${fmtLim(rObj.cn_min)}–${fmtLim(rObj.cn_max)} · Humedad ${fmtLim(rObj.humedad_min)}–${fmtLim(rObj.humedad_max)} %`),
         el("p", { style: "margin:0;color:var(--suave)" }, res.dosis_referencia)
       ),
       planesContenedor,
+      // Sin receta posible no hay paso a paso ni plan de control: el diagnóstico de arriba dice qué falta.
+      ...(!res.paso_a_paso.length ? [] : [
       el("h4", { style: "margin:1rem 0 .3rem;font-size:.9rem" }, "Paso a paso de elaboración"),
       el("ol", { class: "pasos-lista" }, res.paso_a_paso.map((p) => el("li", {}, String(p).replace(/^\d+\.\s*/, "")))),
       el("h4", { style: "margin:1rem 0 .3rem;font-size:.9rem" }, "Plan de control recomendado"),
@@ -429,7 +436,8 @@ async function calcularPorUso(evOrOpts = {}) {
             )
           )
         )
-      )
+      ),
+      ])
     );
     if (notificar) {
       const topPct = res.planes?.[0]?.aprovechamiento_total_pct;
@@ -532,17 +540,17 @@ async function iniciarMezcla() {
     if (!e.target.closest(".combo-input-wrap")) cerrarMenu();
   });
 
+  const SIN_RECETA = "No hay una mezcla dentro de los rangos para simular. Primero ajusta tus materiales.";
   $("#btn-opt-a-lab").addEventListener("click", () => {
-    if (ESTADO.ultimaMezcla?.respuesta?.optimizada?.kg) {
-      enviarMezclaALab(ESTADO.ultimaMezcla.respuesta.optimizada.kg, "Mezcla optimizada");
-    }
+    const opt = ESTADO.ultimaMezcla?.respuesta?.optimizada;
+    if (opt?.kg && opt.total_kg > 0) enviarMezclaALab(opt.kg, "Mezcla optimizada");
+    else avisar(SIN_RECETA);
   });
   $("#btn-uso-a-lab").addEventListener("click", () => {
     const loteTop = ESTADO.ultimoUso?.planes?.[0]?.lotes?.[0]?.resumen?.kg;
     const kgEnviar = loteTop || ESTADO.ultimoUso?.receta_principal?.resumen?.kg;
-    if (kgEnviar) {
-      enviarMezclaALab(kgEnviar, ESTADO.ultimoUso.titulo);
-    }
+    if (kgEnviar) enviarMezclaALab(kgEnviar, ESTADO.ultimoUso.titulo);
+    else avisar(SIN_RECETA);
   });
 
   await calcularMezcla();
